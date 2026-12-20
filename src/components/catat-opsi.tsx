@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { daftarPertanyaan, type Jawaban, type Pertanyaan } from "@/lib/form";
-import { simpanOpsi121 } from "@/lib/aksi-catat";
+import { simpanOpsi121, tambahOpsi } from "@/lib/aksi-catat";
 import { Isian, hapusTurunan } from "./form-isi";
 import { PilihFile } from "./pilih-file";
 
@@ -34,7 +34,6 @@ export function CatatOpsi({ profileId, nama, bank, aiAktif }: { profileId: strin
       else setGalat(r.galat);
     });
   if (!q) return null;
-  const kosong = j[q.kunci] === undefined || j[q.kunci] === "" || (Array.isArray(j[q.kunci]) && !(j[q.kunci] as unknown[]).length);
 
   return (
     <div style={{ marginTop: 16 }}>
@@ -44,7 +43,7 @@ export function CatatOpsi({ profileId, nama, bank, aiAktif }: { profileId: strin
       <div className="qcard">
         <div className="sub">{nama} · {idx + 1} dari {Q.length}</div>
         <h2 id="qh">{q.teks}</h2>
-        <Isian q={q} j={j} kontak={[]} ubah={ubah} lanjut={lanjut} />
+        <Isian q={q} j={j} kontak={[]} ubah={ubah} lanjut={lanjut} tambah={(x, nilai, induk) => { void tambahOpsi(x.kunci, nilai, induk); }} />
         {q.tipe === "catatan" && (
           <div className="row">
             <PilihFile onIsi={(f) => ubah(q.kunci, [String(j[q.kunci] ?? ""), f.teks].filter(Boolean).join("\n\n"))} onGalat={setGalat} />
@@ -58,7 +57,7 @@ export function CatatOpsi({ profileId, nama, bank, aiAktif }: { profileId: strin
           <span className="sp" />
           {akhir
             ? <button type="button" className="btn" onClick={kirim} disabled={sibuk}>{sibuk ? (j.c_catatan ? "AI merapikan…" : "Menyimpan…") : "Simpan"}</button>
-            : <button type="button" className="btn" onClick={lanjut}>{kosong ? "Lewati" : "Lanjut"}</button>}
+            : <button type="button" className="btn" onClick={lanjut}>Lanjut</button>}
         </div>
       </div>
       {!akhir && <button type="button" className="btn sm line" style={{ marginTop: 10 }} onClick={kirim} disabled={sibuk}>Simpan sekarang</button>}

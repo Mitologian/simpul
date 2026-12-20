@@ -4,8 +4,8 @@ import { db, schema as s } from "@/db";
 import { wajibCoach } from "./auth";
 import { bacaJSON, tanya } from "./ai";
 import { DALAM_OPSI, KOSONG, TANYA_121, promptEkstrak, rapikanCatat, type HasilCatat } from "./catat";
-import { bankPertanyaan } from "./bank";
-import { bankUntuk, daftarPertanyaan, jawabanKeProfil, type Jawaban } from "./form";
+import { bankPertanyaan, opsiTambahan } from "./bank";
+import { bankUntuk, daftarPertanyaan, jawabanKeProfil, pakaiTambahan, type Jawaban } from "./form";
 import { hariIni } from "./format";
 import { KOLOM_INTI } from "./data";
 import { buatLink } from "./link";
@@ -102,7 +102,7 @@ async function bankProfil121(p: typeof s.profiles.$inferSelect) {
   const kolom = KOLOM_INTI.filter(([k]) => !p[k]).map(([k]) => String(k));
   const profil = kolom.length ? bankUntuk(await bankPertanyaan(), { klien: p.klien, kolom }).filter((q) => q.tipe !== "izin" && q.tipe !== "kontak") : [];
   // Ditanyakan ke Coach, jadi "Anda" menjadi "dia".
-  return [...profil.map((q) => ({ ...q, teks: q.teks.replace(/\bAnda\b/g, "dia") })), ...TANYA_121];
+  return [...profil.map((q) => ({ ...q, teks: q.teks.replace(/\bAnda\b/g, "dia") })), ...pakaiTambahan(TANYA_121, await opsiTambahan())];
 }
 
 const daftar = (v: unknown) => (Array.isArray(v) ? v.map(String) : typeof v === "string" && v ? [v] : []);
@@ -115,7 +115,7 @@ export async function simpanOpsi121(profileId: string, jawaban: Jawaban): Promis
   const bank = await bankProfil121(p);
   const tampil = daftarPertanyaan(bank, jawaban);
   const sah = (k: string) => tampil.find((q) => q.kunci === k);
-  const pilih = (k: string) => { const q = sah(k); return q ? daftar(jawaban[k]).filter((x) => q.opsi.includes(x)) : []; };
+  const pilih = (k: string) => (sah(k) ? [...new Set(daftar(jawaban[k]).map((x) => x.replace(/\s+/g, " ").trim().slice(0, 80)).filter(Boolean))] : []);
 
   const h = jawabanKeProfil(bank.filter((q) => !q.kunci.startsWith("c_")), jawaban, []);
   const sesi: Record<string, string> = {};
@@ -152,4 +152,17 @@ export async function simpanOpsi121(profileId: string, jawaban: Jawaban): Promis
     data: h.data,
     kedalaman: dalam || undefined,
   });
+}
+
+/** Coach menambah opsi jawaban sendiri ke daftar, supaya muncul lagi di form berikutnya. */
+export async function tambahOpsi(kunci: string, nilai: string, induk?: string) {
+  await wajibCoach();
+  const v = nilai.replace(/\s+/g, " ").trim().slice(0, 80);
+  const k = kunci.replace(/[^a-z0-9_]/gi, "").slice(0, 40) + (induk ? `::${induk.trim().slice(0, 80)}` : "");
+  if (!v || !kunci) return;
+  const t = await opsiTambahan();
+  if (t[k]?.some((x) => x.toLowerCase() === v.toLowerCase())) return;
+  const nilaiBaru = { ...t, [k]: [...(t[k] ?? []), v] };
+  await db.insert(s.settings).values({ kunci: "opsi_tambahan", nilai: nilaiBaru })
+    .onConflictDoUpdate({ target: s.settings.kunci, set: { nilai: nilaiBaru, updatedAt: new Date() } });
 }

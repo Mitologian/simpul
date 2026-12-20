@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
-import { LABEL_KONTAK, daftarPertanyaan, type Jawaban, type Pertanyaan } from "@/lib/form";
+import { LABEL_KONTAK, bisaTambah, daftarPertanyaan, type Jawaban, type Pertanyaan } from "@/lib/form";
 import { simpanIsian } from "@/lib/publik";
 
 type Props = {
@@ -78,14 +78,51 @@ export function FormIsi({ token, bank, kontak, awal = {} }: Props) {
           <span className="sp" />
           {akhir
             ? <button type="button" className="btn" onClick={kirim} disabled={sibuk}>{sibuk ? "Menyimpan…" : "Simpan"}</button>
-            : <button type="button" className="btn" onClick={lanjut}>{j[q.kunci] === undefined && q.tipe !== "kontak" ? "Lewati" : "Lanjut"}</button>}
+            : <button type="button" className="btn" onClick={lanjut}>Lanjut</button>}
         </div>
       </div>
     </>
   );
 }
 
-export function Isian({ q, j, kontak, ubah, lanjut }: { q: Pertanyaan; j: Jawaban; kontak: string[]; ubah: (k: string, v: Jawaban[string]) => void; lanjut: () => void }) {
+type PropsIsian = {
+  q: Pertanyaan; j: Jawaban; kontak: string[];
+  ubah: (k: string, v: Jawaban[string]) => void; lanjut: () => void;
+  /** Coach: simpan jawaban sendiri ke daftar pilihan. */
+  tambah?: (q: Pertanyaan, nilai: string, induk?: string) => void;
+};
+
+export function Isian(props: PropsIsian) {
+  const { q, j, ubah } = props;
+  if (!bisaTambah(q)) return <IsianDasar {...props} />;
+  const v = j[q.kunci];
+  const daftar = Array.isArray(v) ? (v as string[]) : typeof v === "string" && v ? [v] : [];
+  const lain = daftar.filter((x) => !q.opsi.includes(x));
+  const induk = q.syarat.opsiDari ? (([] as string[]).concat((j[q.syarat.opsiDari] as string | string[]) ?? [])[0]) : undefined;
+  return (
+    <>
+      <IsianDasar {...props} q={{ ...q, opsi: [...q.opsi, ...lain] }} />
+      <Lainnya onTambah={(x) => {
+        ubah(q.kunci, q.tipe === "multi" ? [...new Set([...daftar, x])] : x);
+        props.tambah?.(q, x, induk);
+      }} />
+    </>
+  );
+}
+
+function Lainnya({ onTambah }: { onTambah: (v: string) => void }) {
+  const [t, setT] = useState("");
+  const kirim = () => { const v = t.replace(/\s+/g, " ").trim(); if (v) { onTambah(v); setT(""); } };
+  return (
+    <div className="row" style={{ flexWrap: "nowrap" }}>
+      <input type="text" value={t} onChange={(e) => setT(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); kirim(); } }}
+        placeholder="Lainnya, ketik sendiri" aria-label="Jawaban lain" maxLength={80} />
+      <button type="button" className="btn sm line" onClick={kirim} disabled={!t.trim()}>Tambah</button>
+    </div>
+  );
+}
+
+function IsianDasar({ q, j, kontak, ubah, lanjut }: PropsIsian) {
   const v = j[q.kunci];
   const daftar = Array.isArray(v) ? (v as string[]) : [];
 
@@ -143,7 +180,6 @@ export function Isian({ q, j, kontak, ubah, lanjut }: { q: Pertanyaan; j: Jawaba
               </li>
             ))}
           </ol>
-          {!daftar.length && <button type="button" className="btn sm line" onClick={() => ubah(q.kunci, [...q.opsi])}>Urutan ini sudah pas</button>}
         </div>
       );
     }

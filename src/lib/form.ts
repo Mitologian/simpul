@@ -23,6 +23,8 @@ export type Syarat = {
   kiri?: string;
   kanan?: string;
   tengah?: string;
+  /** Tanpa isian "ketik sendiri". */
+  tanpaLain?: boolean;
   /** teks: placeholder. */
   petunjuk?: string;
 };
@@ -87,7 +89,7 @@ export const FORM_DASAR: Pertanyaan[] = [
   p(70, "nilai", "pilihan", "Kisaran nilai satu transaksi", "nilaiTransaksi", ["Di bawah Rp 10 jt", "Rp 10 jt sampai 50 jt", "Rp 50 jt sampai 250 jt", "Rp 250 jt sampai 1 M", "Di atas Rp 1 M"]),
   p(80, "cari", "multi", "Sedang mencari apa sekarang?", "sedangMencari", ["Klien", "Supplier", "Partner", "Karyawan", "Investor"]),
   p(81, "urgensi", "swipe", "Seberapa mendesak?", "urgensi", ["Sekadar terbuka", "Sekarang", "3 bulan lagi"], { kiri: "Sekadar terbuka", kanan: "Sekarang", tengah: "3 bulan lagi" }),
-  p(90, "mitra", "urut", "Mitra Searah: urutkan bidang yang melayani klien yang sama dengan Anda", "mitraSearah", ["Desain interior", "Kontraktor", "Agensi digital", "Konsultan pajak", "Training", "Event organizer"]),
+  p(90, "mitra", "multi", "Mitra Searah: bidang apa yang melayani klien yang sama dengan Anda, sebelum atau sesudah Anda?", "mitraSearah", ["Desain interior", "Arsitek", "Kontraktor", "Furnitur", "Agensi digital", "Event organizer", "Percetakan", "Konsultan pajak", "Akuntan", "Notaris", "Lawyer", "Asuransi", "Training", "Rekrutmen", "Software house", "Logistik", "Katering"]),
   // Tambahan untuk klien Coach
   p(110, "klien_terbaik", "teks", "Klien terbaik Anda", null, [], { klien: true, petunjuk: "Siapa dan kenapa cocok" }),
   p(111, "sinyal", "multi", "Tanda calon pembeli sedang butuh", null, ["Buka cabang", "Menang tender", "Rekrutmen besar", "Renovasi", "Ganti manajemen", "Dapat pendanaan"], { klien: true }),
@@ -104,6 +106,28 @@ const sebagaiDaftar = (v: Jawaban[string] | undefined): string[] =>
 function kunciAsal(q: Pertanyaan): string[] {
   const k = q.syarat.jawaban ? Object.keys(q.syarat.jawaban) : [];
   return q.syarat.opsiDari ? [...k, q.syarat.opsiDari] : k;
+}
+
+/** Pertanyaan pilihan yang boleh ditambah jawaban sendiri. */
+export const bisaTambah = (q: Pertanyaan) => (q.tipe === "pilihan" || q.tipe === "multi") && !q.syarat.tanpaLain;
+
+/**
+ * Gabungkan opsi tambahan Coach ke bank. Kunci "sub" atau "fokus" (opsi dari peta)
+ * disimpan sebagai "kunci::induk".
+ */
+export function pakaiTambahan(bank: Pertanyaan[], tambahan: Record<string, string[]>): Pertanyaan[] {
+  return bank.map((q) => {
+    if (q.syarat.opsiDari) {
+      const peta = { ...(q.syarat.peta ?? {}) };
+      for (const [k, v] of Object.entries(tambahan)) {
+        const [kunci, induk] = k.split("::");
+        if (kunci === q.kunci && induk) peta[induk] = [...new Set([...(peta[induk] ?? []), ...v])];
+      }
+      return { ...q, syarat: { ...q.syarat, peta } };
+    }
+    const t = tambahan[q.kunci];
+    return t?.length ? { ...q, opsi: [...new Set([...q.opsi, ...t])] } : q;
+  });
 }
 
 /** Kolom profil yang diisi sebuah pertanyaan. */
@@ -193,14 +217,19 @@ export function jawabanKeProfil(bank: Pertanyaan[], jawaban: Jawaban, kolomKonta
         }
         continue;
       }
-      case "pilihan":
       case "swipe": {
         const s = bersih(v);
         if (q.opsi.includes(s)) { nilai = s; simpan = s; }
         break;
       }
+      // Pilihan dan multi boleh berisi jawaban sendiri ("Lainnya"), dibersihkan dan dibatasi panjangnya.
+      case "pilihan": {
+        const s = bersih(v, 80);
+        if (s) { nilai = s; simpan = s; }
+        break;
+      }
       case "multi": {
-        const d = sebagaiDaftar(v).filter((x) => q.opsi.includes(x));
+        const d = [...new Set(sebagaiDaftar(v).map((x) => bersih(x, 80)).filter(Boolean))].slice(0, 30);
         if (d.length) { nilai = d.join(", "); simpan = d; }
         break;
       }

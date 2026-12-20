@@ -32,22 +32,23 @@ describe("form adaptif", () => {
     expect(kunci(q)).toEqual(["industri", "sub", "fokus", "wilayah", "izin"]);
   });
 
-  it("jawaban diubah jadi kolom profil dan data, opsi asing ditolak", () => {
+  it("jawaban diubah jadi kolom profil dan data, jawaban sendiri diterima", () => {
     const bank = bankUntuk(FORM_DASAR, { klien: true });
     const h = jawabanKeProfil(bank, {
       kontak: { nama: " Rina ", wa: "0812 3456 7890", email: "salah", bisnis: "Lumina" },
       industri: "Interior & properti",
       sub: "Pencahayaan",
       b2: "B2B",
-      pembeli: ["Hotel", "F&B", "Bukan opsi"],
+      pembeli: ["Hotel", "F&B", " Galangan  kapal "],
       wilayah: ["Bali"],
-      nilai: "Rp 1 T", // tidak ada di opsi
+      b2x: "abaikan",
+      urgensi: "Besok", // swipe hanya terima opsi
       mitra: ["Kontraktor", "Desain interior"],
       kapasitas: "4 sampai 10",
       izin: ["Produk dan layanan", "Wilayah"],
     });
-    expect(h.profil).toMatchObject({ nama: "Rina", wa: "0812 3456 7890", bisnis: "Lumina", industri: "Interior & properti", subIndustri: "Pencahayaan", b2: "B2B", pembeliIdeal: "Hotel, F&B", wilayah: "Bali", mitraSearah: "Kontraktor > Desain interior" });
-    expect(h.profil.nilaiTransaksi).toBeUndefined();
+    expect(h.profil).toMatchObject({ nama: "Rina", wa: "0812 3456 7890", bisnis: "Lumina", industri: "Interior & properti", subIndustri: "Pencahayaan", b2: "B2B", pembeliIdeal: "Hotel, F&B, Galangan kapal", wilayah: "Bali", mitraSearah: "Kontraktor, Desain interior" });
+    expect(h.profil.urgensi).toBeUndefined();
     expect(h.profil.email).toBeUndefined();
     expect(h.galat).toContain("Format email belum benar");
     expect(h.data).toEqual({ kapasitas: "4 sampai 10" });

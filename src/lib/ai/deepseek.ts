@@ -15,7 +15,7 @@ export function deepseek(kunci: string, model = "deepseek-flash"): Penyedia {
       const tools = p.alat?.map((a) => ({ type: "function", function: { name: a.nama, description: a.deskripsi, parameters: a.skema } }));
       const dipakai: Jawaban["alatDipakai"] = [];
       for (let putaran = 0; putaran < (p.maksPutaran ?? 6); putaran++) {
-        const r = await fetch("https://api.deepseek.com/chat/completions", {
+        const r = await fetch(`${process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com"}/chat/completions`, {
           method: "POST",
           headers: { "content-type": "application/json", authorization: `Bearer ${kunci}` },
           body: JSON.stringify({

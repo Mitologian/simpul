@@ -10,6 +10,7 @@ Acuan produk: dokumen "Konsep Final: Platform Business Matching" dan mockup v4 (
 - Postgres di Supabase (region Singapura), akses lewat Drizzle ORM
 - Login Coach: Supabase Auth, link masuk ke email (`COACH_EMAIL` saja)
 - Hosting: Cloudflare Workers lewat adapter OpenNext (menyusul)
+- Model AI: lapisan penyedia yang bisa diganti lewat `AI_PENYEDIA` (deepseek bawaan, atau claude)
 
 ## Menjalankan di lokal
 

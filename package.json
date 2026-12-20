@@ -12,7 +12,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:contoh": "tsx --env-file=.env.local scripts/seed-contoh.ts",
-    "impor:121": "tsx --env-file=.env.local scripts/impor-121.ts"
+    "impor:121": "tsx --env-file=.env.local scripts/impor-121.ts",
+    "db:pertanyaan": "tsx --env-file=.env.local scripts/seed-pertanyaan.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

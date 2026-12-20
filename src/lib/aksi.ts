@@ -1,30 +1,13 @@
 "use server";
-import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { wajibCoach } from "./auth";
+import { buatLink } from "./link";
 
 const segarkan = () => {
   revalidatePath("/", "layout");
 };
-
-const buatToken = () => randomBytes(16).toString("base64url");
-
-/** Link sekali pakai, berlaku 7 hari. */
-async function buatLink(v: { jenis: "optin" | "isi"; matchId?: string; sisi?: "a" | "b"; profileId?: string; kolom?: string[] }) {
-  const token = buatToken();
-  await db.insert(s.links).values({
-    token,
-    jenis: v.jenis,
-    matchId: v.matchId,
-    sisi: v.sisi,
-    profileId: v.profileId,
-    kolom: v.kolom ?? [],
-    kedaluwarsaAt: new Date(Date.now() + 7 * 864e5),
-  });
-  return token;
-}
 
 /** Coach menyetujui simpul. Japri ke pembeli (sisi b) dulu. */
 export async function setujuiSimpul(id: string) {

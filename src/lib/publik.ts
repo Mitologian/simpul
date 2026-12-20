@@ -1,0 +1,105 @@
+"use server";
+/**
+ * Aksi halaman publik (tanpa login): isi profil sendiri dan opt-in perkenalan.
+ * Keamanan bergantung pada token: acak 128 bit, sekali pakai, berlaku 7 hari.
+ * Tanpa revalidatePath: halaman Coach selalu dirender per permintaan, dan halaman
+ * publik harus tetap menampilkan ucapan terima kasih setelah link terpakai.
+ */
+import { and, eq, isNull } from "drizzle-orm";
+import { db, schema as s } from "@/db";
+import { bacaLink, bankPertanyaan } from "./bank";
+import { KOLOM_KONTAK, bankUntuk, jawabanKeProfil, type Jawaban } from "./form";
+import { buatLink } from "./link";
+import { ALASAN_OPTIN } from "./optin";
+
+type Hasil = { ok: true } | { ok: false; galat: string[] };
+
+const PESAN_LINK = {
+  tidak_ada: "Link tidak dikenal.",
+  dipakai: "Link ini sudah dipakai. Terima kasih!",
+  kedaluwarsa: "Link ini sudah kedaluwarsa. Minta link baru ke Coach.",
+} as const;
+
+const depan = (n: string) => n.trim().split(/\s+/)[0];
+
+async function kabariCoach(isi: string) {
+  await db.insert(s.chatMessages).values({ peran: "asisten", isi, jenis: "pengingat" });
+}
+
+/** Tandai link terpakai secara atomik. false kalau sudah dipakai lebih dulu. */
+async function pakaiLink(token: string) {
+  const r = await db.update(s.links).set({ dipakaiAt: new Date() }).where(and(eq(s.links.token, token), isNull(s.links.dipakaiAt))).returning({ token: s.links.token });
+  return r.length === 1;
+}
+
+export async function simpanIsian(token: string, jawaban: Jawaban): Promise<Hasil> {
+  const r = await bacaLink(token, "isi");
+  if (r.status !== "ok") return { ok: false, galat: [PESAN_LINK[r.status]] };
+  const l = r.link;
+  const [prof] = l.profileId ? await db.select().from(s.profiles).where(eq(s.profiles.id, l.profileId)) : [];
+  const bank = bankUntuk(await bankPertanyaan(), { klien: prof?.klien ?? false, kolom: l.kolom });
+  const kontak = l.kolom.length ? KOLOM_KONTAK.filter((k) => l.kolom.includes(k)) : [...KOLOM_KONTAK];
+  const h = jawabanKeProfil(bank, jawaban, kontak);
+  if (!prof && (!h.profil.nama || !h.profil.bisnis)) h.galat.push("Nama dan nama bisnis wajib diisi");
+  if (h.galat.length) return { ok: false, galat: [...new Set(h.galat)] };
+  if (!(await pakaiLink(token))) return { ok: false, galat: [PESAN_LINK.dipakai] };
+
+  const asal = Object.fromEntries([...Object.keys(h.profil), ...Object.keys(h.data)].map((k) => [k, "isi_sendiri"]));
+  const jumlah = Object.keys(asal).length;
+  if (prof) {
+    await db.update(s.profiles).set({
+      ...h.profil,
+      data: { ...prof.data, ...h.data },
+      asalKolom: { ...prof.asalKolom, ...asal },
+      izinBagikan: h.izinBagikan ?? prof.izinBagikan,
+      ragu: prof.ragu.filter((k) => !(k in asal)),
+      updatedAt: new Date(),
+    }).where(eq(s.profiles.id, prof.id));
+    await kabariCoach(`${prof.nama} mengisi profil lewat link: ${jumlah} isian tersimpan.`);
+  } else {
+    const { nama, bisnis, ...lain } = h.profil;
+    await db.insert(s.profiles).values({ nama, bisnis, ...lain, data: h.data, asalKolom: asal, izinBagikan: h.izinBagikan ?? [], sumber: "isi_sendiri" });
+    await kabariCoach(`Profil baru masuk lewat link: ${nama} (${bisnis}).`);
+  }
+  return { ok: true };
+}
+
+/**
+ * Jawaban opt-in. Pembeli (sisi b) dulu. Kalau pembeli mau, link untuk klien Coach
+ * (sisi a) dibuat dan Coach dikabari. Kalau keduanya mau, simpul siap dibuatkan grup.
+ */
+export async function jawabOptin(token: string, jawab: "mau" | "tidak", alasan: string[] = []): Promise<Hasil> {
+  if (jawab !== "mau" && jawab !== "tidak") return { ok: false, galat: ["Jawaban tidak dikenal."] };
+  const r = await bacaLink(token, "optin");
+  if (r.status !== "ok") return { ok: false, galat: [PESAN_LINK[r.status]] };
+  const l = r.link;
+  if (!l.matchId || (l.sisi !== "a" && l.sisi !== "b")) return { ok: false, galat: [PESAN_LINK.tidak_ada] };
+  const [m] = await db.select().from(s.matches).where(eq(s.matches.id, l.matchId));
+  if (!m || ["dilewati", "gagal"].includes(m.status)) return { ok: false, galat: ["Perkenalan ini sudah ditutup Coach."] };
+  if (l.sisi === "a" && m.jawabB !== "mau") return { ok: false, galat: ["Perkenalan ini belum dibuka."] };
+  if (!(await pakaiLink(token))) return { ok: false, galat: [PESAN_LINK.dipakai] };
+
+  const alasanBersih = alasan.filter((x) => ALASAN_OPTIN.includes(x)).join(", ") || null;
+  const [a] = await db.select().from(s.profiles).where(eq(s.profiles.id, m.aId));
+  const [b] = await db.select().from(s.profiles).where(eq(s.profiles.id, m.bId));
+  const kini = new Date();
+
+  if (l.sisi === "b") {
+    if (jawab === "mau") {
+      await db.update(s.matches).set({ jawabB: "mau", updatedAt: kini }).where(eq(s.matches.id, m.id));
+      const adaA = (await db.select().from(s.links).where(and(eq(s.links.matchId, m.id), eq(s.links.sisi, "a")))).length > 0;
+      if (!adaA) await buatLink({ jenis: "optin", matchId: m.id, sisi: "a" });
+      await kabariCoach(`${b.nama} mau kenalan dengan ${a.nama}. Japri untuk ${depan(a.nama)} sudah siap dikirim dari halaman Simpul.`);
+    } else {
+      await db.update(s.matches).set({ jawabB: "tidak", alasanB: alasanBersih, status: "dilewati", alasanLewati: `Pembeli lewati: ${alasanBersih ?? "tanpa alasan"}`, updatedAt: kini }).where(eq(s.matches.id, m.id));
+      await kabariCoach(`${b.nama} melewati perkenalan dengan ${a.nama}${alasanBersih ? ` (${alasanBersih})` : ""}.`);
+    }
+  } else if (jawab === "mau") {
+    await db.update(s.matches).set({ jawabA: "mau", status: "grup", updatedAt: kini }).where(eq(s.matches.id, m.id));
+    await kabariCoach(`${a.nama} dan ${b.nama} sama-sama mau kenalan. Saatnya buat grup WhatsApp bertiga.`);
+  } else {
+    await db.update(s.matches).set({ jawabA: "tidak", alasanA: alasanBersih, status: "dilewati", alasanLewati: `Klien lewati: ${alasanBersih ?? "tanpa alasan"}`, updatedAt: kini }).where(eq(s.matches.id, m.id));
+    await kabariCoach(`${a.nama} melewati perkenalan dengan ${b.nama}${alasanBersih ? ` (${alasanBersih})` : ""}.`);
+  }
+  return { ok: true };
+}

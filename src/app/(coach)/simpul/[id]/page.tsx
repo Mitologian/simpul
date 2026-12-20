@@ -88,6 +88,10 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
         </>
       )}
 
+      {m.status === "dilewati" && (
+        <p className="hint" style={{ marginTop: 14 }}>Dilewati. {m.alasanLewati}</p>
+      )}
+
       {["bertemu", "proposal", "deal"].includes(m.status) && (
         <>
           <div className="lab">Hasil intro</div>

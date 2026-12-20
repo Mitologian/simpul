@@ -11,7 +11,7 @@ export async function kirimPesan(form: FormData) {
   await db.insert(s.chatMessages).values({ peran: "coach", isi });
   const jawab = process.env.ANTHROPIC_API_KEY
     ? "Asisten AI sedang disiapkan. Jawaban dari database akan muncul di sini."
-    : "Asisten AI aktif setelah kunci Claude API dipasang di pengaturan Vercel.";
+    : "Asisten AI aktif setelah kunci DeepSeek dipasang di pengaturan Cloudflare.";
   await db.insert(s.chatMessages).values({ peran: "asisten", isi: jawab });
   revalidatePath("/");
 }

@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { desc, inArray } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { wajibCoach } from "./auth";
-import { jawabAsisten } from "./asisten";
+import { jawabAsisten, jawabTanpaAI } from "./asisten";
 import { MAKS_HURUF } from "./baca-file";
 
 /** Isi pesan untuk model. Hanya file terbaru yang dikirim utuh, supaya hemat token. */
@@ -23,8 +23,14 @@ export async function kirimPesan(form: FormData) {
   const isi = String(form.get("isi") ?? "").trim().slice(0, 4000) || (lampiran ? "Tolong analisa file ini." : "");
   if (!isi) return;
   await db.insert(s.chatMessages).values({ peran: "coach", isi, lampiran });
+  const cepat = lampiran ? null : await jawabTanpaAI(isi);
+  if (cepat) {
+    await db.insert(s.chatMessages).values({ peran: "asisten", isi: cepat });
+    revalidatePath("/");
+    return;
+  }
   const riwayat = (
-    await db.select().from(s.chatMessages).where(inArray(s.chatMessages.jenis, ["chat", "laporan_pagi"])).orderBy(desc(s.chatMessages.createdAt)).limit(16)
+    await db.select().from(s.chatMessages).where(inArray(s.chatMessages.jenis, ["chat", "laporan_pagi"])).orderBy(desc(s.chatMessages.createdAt)).limit(10)
   ).reverse();
   // Riwayat harus dimulai dari pesan Coach.
   while (riwayat.length && riwayat[0].peran !== "coach") riwayat.shift();

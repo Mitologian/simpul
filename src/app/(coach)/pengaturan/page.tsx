@@ -59,7 +59,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
 
       <form action={simpan} className="card" style={{ marginTop: 12 }}>
         <label className="l" htmlFor="riset" style={{ marginTop: 0 }}>Batas riset AI per hari</label>
-        <input id="riset" name="riset" type="number" min={0} max={200} defaultValue={Number(r?.nilai ?? 25)} style={{ maxWidth: 140 }} />
+        <input id="riset" name="riset" type="number" min={0} max={200} defaultValue={Number(r?.nilai ?? 10)} style={{ maxWidth: 140 }} />
         <p className="sub" style={{ marginTop: 6 }}>Riset luar paling banyak memakai token. Hari ini terpakai {kuota.terpakai} dari {kuota.batas}.</p>
         <button className="btn sm" style={{ marginTop: 12 }}>Simpan</button>
       </form>

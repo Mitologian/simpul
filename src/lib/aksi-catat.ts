@@ -127,10 +127,20 @@ export async function simpanOpsi121(profileId: string, jawaban: Jawaban): Promis
   const dalam = DALAM_OPSI.indexOf(pilih("c_dalam")[0] ?? "") + 1;
   const cocok = ({ Ya: "ya", Mungkin: "mungkin", Tidak: "tidak" } as const)[pilih("c_cocok")[0] as "Ya"] ?? "";
   const next = pilih("c_next")[0] ?? "";
+  const feeAda = pilih("c_fee_ada")[0];
+  const feeIsi = (jawaban.c_fee && typeof jawaban.c_fee === "object" && !Array.isArray(jawaban.c_fee) ? jawaban.c_fee : {}) as Record<string, string>;
+  const feeJenis = feeIsi.jenis === "rupiah" ? "rupiah" : "persen";
+  // "5.000.000" (rupiah) atau "7,5" (persen)
+  const feeAngka = Number(feeJenis === "rupiah" ? String(feeIsi.nilai ?? "").replace(/[.,]/g, "") : String(feeIsi.nilai ?? "").replace(",", "."));
+  const komisi = feeAda === "Ada" || feeAda === "Tidak ada" || feeAda === "Belum dibahas"
+    ? { ada: feeAda, ...(feeAda === "Ada" && feeAngka > 0 ? { jenis: feeJenis, nilai: feeAngka } : {}) } : null;
+  if (komisi) h.data.komisi = komisi;
   const catatan = String(jawaban.c_catatan ?? "").trim().slice(0, 20_000);
 
   let ai: HasilCatat = KOSONG;
-  if (catatan) {
+  // Catatan pendek disimpan apa adanya tanpa AI, supaya hemat token.
+  if (catatan.length < 80) { if (catatan) sesi.notes = catatan; }
+  else {
     const r = await ekstrakCatatan(p.id, catatan);
     ai = r.hasil;
     if (!Object.keys(ai.sesi).length && !Object.keys(ai.profil).length) sesi.notes = catatan.slice(0, 600);

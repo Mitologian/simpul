@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { daftarPertanyaan, type Jawaban, type Pertanyaan } from "@/lib/form";
+import { daftarPertanyaan, indeksDari, type Jawaban, type Posisi, type Pertanyaan } from "@/lib/form";
 import { simpanOpsi121, tambahOpsi } from "@/lib/aksi-catat";
 import { Isian, hapusTurunan } from "./form-isi";
 import { PilihFile } from "./pilih-file";
@@ -10,11 +10,11 @@ import { PilihFile } from "./pilih-file";
 export function CatatOpsi({ profileId, nama, bank, aiAktif }: { profileId: string; nama: string; bank: Pertanyaan[]; aiAktif: boolean }) {
   const router = useRouter();
   const [j, setJ] = useState<Jawaban>({});
-  const [i, setI] = useState(0);
+  const [pos, setPos] = useState<Posisi>({ kunci: null, geser: 0 });
   const [galat, setGalat] = useState("");
   const [sibuk, mulai] = useTransition();
   const Q = daftarPertanyaan(bank, j);
-  const idx = Math.min(i, Q.length - 1);
+  const idx = indeksDari(Q, pos);
   const q = Q[idx];
   const akhir = idx === Q.length - 1;
 
@@ -26,7 +26,7 @@ export function CatatOpsi({ profileId, nama, bank, aiAktif }: { profileId: strin
     });
     setGalat("");
   };
-  const lanjut = () => setI((x) => Math.min(x + 1, Q.length - 1));
+  const lanjut = () => setPos({ kunci: q.kunci, geser: 1 });
   const kirim = () =>
     mulai(async () => {
       const r = await simpanOpsi121(profileId, j);
@@ -53,7 +53,7 @@ export function CatatOpsi({ profileId, nama, bank, aiAktif }: { profileId: strin
         <span className="sp" />
         {galat && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600 }}>{galat}</p>}
         <div className="row">
-          <button type="button" className="btn gray" onClick={() => setI(Math.max(0, idx - 1))} disabled={idx === 0 || sibuk}>Kembali</button>
+          <button type="button" className="btn gray" onClick={() => setPos({ kunci: q.kunci, geser: -1 })} disabled={idx === 0 || sibuk}>Kembali</button>
           <span className="sp" />
           {akhir
             ? <button type="button" className="btn" onClick={kirim} disabled={sibuk}>{sibuk ? (j.c_catatan ? "AI merapikan…" : "Menyimpan…") : "Simpan"}</button>

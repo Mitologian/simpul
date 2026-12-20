@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
-import { LABEL_KONTAK, bisaTambah, daftarPertanyaan, type Jawaban, type Pertanyaan } from "@/lib/form";
+import { LABEL_KONTAK, bisaTambah, daftarPertanyaan, indeksDari, type Jawaban, type Posisi, type Pertanyaan } from "@/lib/form";
 import { simpanIsian } from "@/lib/publik";
 
 type Props = {
@@ -24,12 +24,12 @@ export function hapusTurunan(bank: Pertanyaan[], j: Jawaban, kunci: string) {
 
 export function FormIsi({ token, bank, kontak, awal = {} }: Props) {
   const [j, setJ] = useState<Jawaban>(awal);
-  const [i, setI] = useState(0);
+  const [pos, setPos] = useState<Posisi>({ kunci: null, geser: 0 });
   const [galat, setGalat] = useState<string[]>([]);
   const [selesai, setSelesai] = useState(false);
   const [sibuk, mulai] = useTransition();
   const Q = daftarPertanyaan(bank, j);
-  const idx = Math.min(i, Q.length - 1);
+  const idx = indeksDari(Q, pos);
   const q = Q[idx];
   const akhir = idx === Q.length - 1;
 
@@ -41,7 +41,7 @@ export function FormIsi({ token, bank, kontak, awal = {} }: Props) {
     });
     setGalat([]);
   };
-  const lanjut = () => setI(idx + 1);
+  const lanjut = () => setPos({ kunci: q.kunci, geser: 1 });
 
   const kirim = () => {
     if (!j.izin || (Array.isArray(j.izin) && !j.izin.length)) { setGalat(["Izin data wajib dicentang"]); return; }
@@ -74,7 +74,7 @@ export function FormIsi({ token, bank, kontak, awal = {} }: Props) {
         <span className="sp" />
         {galat.length > 0 && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600 }}>{galat.join(". ")}</p>}
         <div className="row">
-          <button type="button" className="btn gray" onClick={() => setI(Math.max(0, idx - 1))} disabled={idx === 0 || sibuk}>Kembali</button>
+          <button type="button" className="btn gray" onClick={() => setPos({ kunci: q.kunci, geser: -1 })} disabled={idx === 0 || sibuk}>Kembali</button>
           <span className="sp" />
           {akhir
             ? <button type="button" className="btn" onClick={kirim} disabled={sibuk}>{sibuk ? "Menyimpan…" : "Simpan"}</button>
@@ -143,6 +143,26 @@ function IsianDasar({ q, j, kontak, ubah, lanjut }: PropsIsian) {
     }
     case "teks":
       return <input aria-labelledby="qh" type="text" value={typeof v === "string" ? v : ""} placeholder={q.syarat.petunjuk} onChange={(e) => ubah(q.kunci, e.target.value)} />;
+    case "fee": {
+      const f = (v && typeof v === "object" && !Array.isArray(v) ? v : { jenis: "persen", nilai: "" }) as Record<string, string>;
+      const jenis = f.jenis === "rupiah" ? "rupiah" : "persen";
+      return (
+        <div>
+          <div className="opts" role="radiogroup" aria-label="Jenis fee">
+            {(["persen", "rupiah"] as const).map((x) => (
+              <button key={x} type="button" role="radio" aria-checked={jenis === x} className={`opt${jenis === x ? " on" : ""}`} onClick={() => ubah(q.kunci, { ...f, jenis: x })}>{x === "persen" ? "Persen (%)" : "Rupiah (tetap)"}</button>
+            ))}
+          </div>
+          <label className="l" htmlFor="f-fee">{jenis === "persen" ? "Berapa persen dari nilai deal?" : "Berapa rupiah per deal?"}</label>
+          <div className="row" style={{ flexWrap: "nowrap" }}>
+            {jenis === "rupiah" && <span>Rp</span>}
+            <input id="f-fee" type="text" inputMode="decimal" value={f.nilai ?? ""} placeholder={jenis === "persen" ? "10" : "5.000.000"}
+              onChange={(e) => ubah(q.kunci, { ...f, jenis, nilai: e.target.value.replace(/[^0-9.,]/g, "") })} />
+            {jenis === "persen" && <span>%</span>}
+          </div>
+        </div>
+      );
+    }
     case "catatan":
       return <textarea aria-labelledby="qh" rows={6} value={typeof v === "string" ? v : ""} placeholder={q.syarat.petunjuk} onChange={(e) => ubah(q.kunci, e.target.value)} />;
     case "pilihan":

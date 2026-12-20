@@ -1,3 +1,4 @@
+import { nilaiFee } from "@/lib/catat";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
@@ -105,7 +106,7 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
           </form>
           {m.status === "deal" && (
             <div className="row" style={{ marginTop: 12 }}>
-              <span>Fee {Number(m.feePersen ?? 10)}%: <b>{rp(((m.nilai ?? 0) * Number(m.feePersen ?? 10)) / 100)}</b></span>
+              <span>Fee {m.feeRupiah ? "tetap" : `${Number(m.feePersen ?? 10)}%`}: <b>{rp(nilaiFee(m))}</b></span>
               {m.feeStatus === "masuk" ? <span className="tag g">Fee sudah masuk</span> : <form action={feeMasuk.bind(null, m.id)}><button className="btn sm gray">Tandai fee masuk</button></form>}
             </div>
           )}

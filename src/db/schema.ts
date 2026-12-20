@@ -140,6 +140,8 @@ export const matches = pgTable("matches", {
   tanyaHasilAt: ts("tanya_hasil_at"),
   nilai: bigint("nilai", { mode: "number" }),
   feePersen: numeric("fee_persen", { precision: 5, scale: 2 }),
+  /** Fee tetap dalam rupiah. Kalau ada, dipakai menggantikan persen. */
+  feeRupiah: bigint("fee_rupiah", { mode: "number" }),
   feeStatus: text("fee_status"), // belum | masuk
   feeMasukAt: ts("fee_masuk_at"),
   createdAt: created(),

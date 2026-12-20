@@ -36,6 +36,20 @@ export const COCOK = ["ya", "mungkin", "tidak"] as const;
 const q121 = (urutan: number, kunci: string, tipe: Pertanyaan["tipe"], teks: string, opsi: string[] = [], syarat: Pertanyaan["syarat"] = {}): Pertanyaan =>
   ({ kunci: `c_${kunci}`, teks, tipe, opsi, syarat, kolomProfil: null, urutan });
 
+export type Komisi = { ada: "Ada" | "Tidak ada" | "Belum dibahas"; jenis?: "persen" | "rupiah"; nilai?: number };
+
+/** Fee dari komisi seorang penjual, untuk simpul baru. */
+export function feeDariKomisi(k: unknown): { feePersen: string | null; feeRupiah: number | null } | null {
+  const x = (k && typeof k === "object" ? k : {}) as Komisi;
+  if (x.ada === "Tidak ada") return { feePersen: "0", feeRupiah: null };
+  if (x.ada !== "Ada" || !x.nilai || x.nilai <= 0) return null;
+  return x.jenis === "rupiah" ? { feePersen: null, feeRupiah: Math.round(x.nilai) } : { feePersen: String(Math.min(100, x.nilai)), feeRupiah: null };
+}
+
+/** Nilai fee satu simpul: rupiah tetap kalau ada, kalau tidak persen dari nilai deal (bawaan 10%). */
+export const nilaiFee = (m: { nilai: number | null; feePersen: string | null; feeRupiah?: number | null }) =>
+  m.feeRupiah ?? ((m.nilai ?? 0) * Number(m.feePersen ?? 10)) / 100;
+
 export const DALAM_OPSI = ["Kenal", "Paham bisnisnya", "Sudah saling referral"];
 export const NEXT_OPSI = ["Jadwalkan 121 lagi", "Kenalkan ke seseorang", "Follow up lewat WA", "Kirim link isi sendiri", "Tawarkan jadi klien", "Belum ada"];
 
@@ -44,8 +58,10 @@ export const TANYA_121: Pertanyaan[] = [
   q121(300, "dalam", "pilihan", "Hubungan Coach dengan dia sekarang?", DALAM_OPSI, { tanpaLain: true }),
   q121(320, "ref", "multi", "Referral antara Coach dan dia", ["Dia pernah kasih saya referral", "Saya pernah kasih dia referral"], { tanpaLain: true }),
   q121(330, "cocok", "swipe", "Cocok jadi klien Coach?", ["Tidak", "Ya", "Mungkin"], { kiri: "Tidak", kanan: "Ya", tengah: "Mungkin" }),
+  q121(335, "fee_ada", "pilihan", "Ada commission fee kalau terjadi deal?", ["Ada", "Tidak ada", "Belum dibahas"], { tanpaLain: true }),
+  q121(336, "fee", "fee", "Berapa fee-nya?", [], { jawaban: { c_fee_ada: ["Ada"] } }),
   q121(340, "next", "pilihan", "Next step", NEXT_OPSI),
-  q121(350, "catatan", "catatan", "Catatan tambahan (boleh kosong)", [], { petunjuk: "Produk dan harga (bread, cheese, meat), trigger words, contoh klien, siapa yang dia kenal. AI yang merapikan ke kolomnya." }),
+  q121(350, "catatan", "catatan", "Catatan tambahan (boleh kosong)", [], { petunjuk: "Produk dan harga (bread, cheese, meat), trigger words, contoh klien, siapa yang dia kenal. Catatan panjang dirapikan AI ke kolomnya." }),
 ];
 
 export type HasilCatat = {

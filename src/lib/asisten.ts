@@ -197,3 +197,30 @@ export async function buatLaporanPagi() {
   return { dibuat: true };
 }
 
+
+/**
+ * Pertanyaan rutin (tombol cepat) dijawab langsung dari database tanpa AI, supaya hemat token.
+ * Kembalikan null kalau pertanyaannya bukan salah satu yang dikenal.
+ */
+export async function jawabTanpaAI(isi: string): Promise<string | null> {
+  const q = isi.trim().toLowerCase().replace(/\?+$/, "");
+  if (q === "target 121 minggu ini") {
+    const [r, jadwal] = await Promise.all([ringkasan(), jadwalMendatang(6)]);
+    const kurang = Math.max(0, 4 - r.minggu121);
+    const pekan = jadwal.filter((j) => j.j.mulai.getTime() - Date.now() < 7 * 864e5);
+    return [
+      `Minggu ini sudah ${r.minggu121} dari target 4 sesi 121.${kurang ? ` Kurang ${kurang} lagi.` : " Target tercapai."}`,
+      pekan.length ? `Jadwal terdekat:\n${pekan.map((j) => `- ${fmtJadwal(j.j.mulai)} dengan ${j.p.nama}${j.j.tempat ? `, ${j.j.tempat}` : ""}`).join("\n")}` : "Belum ada jadwal 121 dalam 7 hari ke depan.",
+    ].join("\n\n");
+  }
+  if (q === "siapa yang belum jawab intro") {
+    const rows = await introMenunggu(0);
+    if (!rows.length) return "Tidak ada intro yang menunggu jawaban.";
+    return `Ada ${rows.length} intro yang belum dijawab:\n${rows.slice(0, 10).map((r) => {
+      const siapa = r.m.jawabB === "belum" ? r.b : r.a;
+      const sejak = r.m.disetujuiAt ? Math.floor((Date.now() - r.m.disetujuiAt.getTime()) / 864e5) : 0;
+      return `- ${siapa.nama} (${siapa.bisnis}), intro ${r.a.bisnis} × ${r.b.bisnis}, ${sejak} hari`;
+    }).join("\n")}`;
+  }
+  return null;
+}

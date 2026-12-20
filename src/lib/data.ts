@@ -58,7 +58,7 @@ export async function ringkasan() {
     jumlahAntrean(),
     db.select({ n: sql<number>`count(*)::int` }).from(s.matches).where(inArray(s.matches.status, [...JALAN])),
     db
-      .select({ n: sql<number>`coalesce(sum(${s.matches.nilai} * coalesce(${s.matches.feePersen}, 10) / 100), 0)::float` })
+      .select({ n: sql<number>`coalesce(sum(coalesce(${s.matches.feeRupiah}, ${s.matches.nilai} * coalesce(${s.matches.feePersen}, 10) / 100)), 0)::float` })
       .from(s.matches)
       .where(and(eq(s.matches.status, "deal"), or(isNull(s.matches.feeStatus), eq(s.matches.feeStatus, "belum")))),
     db.select({ n: sql<number>`count(*)::int` }).from(s.sessions121).where(gte(s.sessions121.tanggal, seninIni())),

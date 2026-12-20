@@ -1,8 +1,8 @@
 import "server-only";
 import { and, eq, ilike, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { db, schema as s } from "@/db";
-import { aiAktif, bacaJSON, tanya } from "./ai";
-import { BOBOT_DASAR, FAKTOR, cariKandidat, pelajariBobot, type Bobot, type Kandidat, type Konteks } from "./cocok";
+import { feeDariKomisi } from "./catat";
+import { BOBOT_DASAR, FAKTOR, cariKandidat, pelajariBobot, type Bobot, type Konteks } from "./cocok";
 
 export async function bacaBobot(): Promise<Bobot> {
   const rows = await db.select().from(s.scoreWeights);
@@ -35,28 +35,6 @@ async function petaRiwayat() {
   return new Map([...n].map(([k, v]) => [k, (v.ok + 1) / (v.total + 2)]));
 }
 
-/** Haluskan alasan dan peluang dengan AI (opsional, satu panggilan untuk semua). */
-async function poles(k: Kandidat[], nama: Map<string, string>) {
-  if (!aiAktif() || !k.length) return k;
-  try {
-    const j = await tanya({
-      sistem: "Kamu membantu Coach Dedy Dahlan menulis alasan singkat kenapa dua bisnis cocok dikenalkan. Bahasa Indonesia, maksimal 25 kata per alasan, tanpa em dash, jangan menambah fakta baru. Balas JSON saja.",
-      riwayat: [{ peran: "coach", isi: `Perhalus tiap alasan dan peluang. JSON: {"hasil": [{"i": 0, "alasan": "", "peluang": ""}]}\n\n${k.map((x, i) => `${i}. ${nama.get(x.aId)} × ${nama.get(x.bId)} (${x.jalur}). Alasan: ${x.alasan} Peluang: ${x.peluang}`).join("\n")}` }],
-      json: true,
-    });
-    const o = bacaJSON<{ hasil?: { i: number; alasan?: string; peluang?: string }[] }>(j?.teks ?? "");
-    for (const h of o?.hasil ?? []) {
-      const x = k[h.i];
-      if (!x) continue;
-      if (h.alasan && h.alasan.length > 10) x.alasan = h.alasan.slice(0, 300);
-      if (h.peluang && h.peluang.length > 5) x.peluang = h.peluang.slice(0, 200);
-    }
-  } catch (e) {
-    console.error("poles", e);
-  }
-  return k;
-}
-
 /** Jalankan pencocokan: kandidat baru masuk antrean Simpul untuk disetujui Coach. */
 export async function jalankanPencocokan() {
   const profil = await db.select().from(s.profiles).where(isNull(s.profiles.dihapusAt));
@@ -69,11 +47,17 @@ export async function jalankanPencocokan() {
   };
   const kandidat = cariKandidat(profil.map((p) => ({ ...p, data: p.data as Record<string, unknown> })), k);
   if (!kandidat.length) return { baru: 0 };
-  await poles(kandidat, new Map(profil.map((p) => [p.id, p.bisnis])));
+  // Alasan dan peluang ditulis dari aturan (tanpa AI) supaya kerja malam tidak memakai token.
   const fee = new Map((await db.select().from(s.clients)).map((c) => [c.profileId, c.feePersen]));
+  const feeAwal = (id: string) => {
+    const a = profil.find((p) => p.id === id);
+    const k = feeDariKomisi((a?.data as Record<string, unknown> | undefined)?.komisi);
+    if (fee.has(id)) return { feePersen: fee.get(id)!, feeRupiah: null };
+    return k ?? { feePersen: a?.klien ? "10" : null, feeRupiah: null };
+  };
   await db.insert(s.matches).values(kandidat.map((x) => ({
     aId: x.aId, bId: x.bId, viaId: x.viaId, jalur: x.jalur, skor: x.skor, faktor: x.faktor, alasan: x.alasan, peluang: x.peluang,
-    feePersen: fee.get(x.aId) ?? (profil.find((p) => p.id === x.aId)?.klien ? "10" : null),
+    ...feeAwal(x.aId),
   })));
   return { baru: kandidat.length };
 }

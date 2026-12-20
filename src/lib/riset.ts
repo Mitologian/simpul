@@ -28,6 +28,7 @@ export async function cariWeb(query: string, topik: "general" | "news" = "genera
 }
 
 const bahan = (h: HasilCari[]) => h.map((x, i) => `[${i + 1}] ${x.title}\n${x.url}\n${x.content}`).join("\n\n");
+const PEMICU = /cabang|ekspansi|buka|rekrut|lowongan|tender|lelang|renovasi|pindah|pendanaan|investasi|kantor baru|gerai baru/;
 const ATURAN = "Hanya pakai informasi dari hasil pencarian di bawah. Hanya data bisnis yang terbuka untuk umum, tanpa data pribadi (nomor HP pribadi, alamat rumah, agama, kesehatan). Jangan mengarang. Bahasa Indonesia, tanpa em dash. Balas JSON saja.";
 
 async function catatJob(jenis: string, profileId: string | null, kerja: () => Promise<{ hasil: unknown; sumber: string[] }>) {
@@ -45,8 +46,10 @@ async function catatJob(jenis: string, profileId: string | null, kerja: () => Pr
 /** Lengkapi profil yang masih banyak kosong. Isian riset ditandai ragu supaya Coach cek. */
 export async function lengkapiProfil(p: typeof s.profiles.$inferSelect) {
   return catatJob("lengkapi", p.id, async () => {
-    const h = await cariWeb(`${p.bisnis} ${p.kota ?? ""} ${p.subIndustri ?? p.industri ?? ""}`.trim());
-    if (!h.length) return { hasil: { kosong: true }, sumber: [] };
+    const semua = await cariWeb(`${p.bisnis} ${p.kota ?? ""} ${p.subIndustri ?? p.industri ?? ""}`.trim());
+    // Tanpa hasil yang menyebut nama bisnisnya, AI tidak dipanggil.
+    const h = semua.filter((x) => `${x.title} ${x.content}`.toLowerCase().includes(p.bisnis.toLowerCase()));
+    if (!h.length) return { hasil: { kosong: true, tanpaAI: true }, sumber: [] };
     const j = await tanya({
       sistem: `Kamu meriset profil bisnis ${p.bisnis}. ${ATURAN}`,
       riwayat: [{ peran: "coach", isi: `Isi JSON: {"cocok": true|false (apakah hasil benar-benar tentang bisnis ini), "situs": "", "linkedin": "", "lama_usaha": "", "ukuran": "", "berita_terbaru": "", "produk": "", "wilayah": "", "industri": "salah satu: ${Object.keys(BIDANG).join(", ")}", "sumber": ["url yang dipakai"]}\n\nHasil pencarian:\n${bahan(h)}` }],
@@ -115,8 +118,11 @@ export async function cariProspek(klien: typeof s.profiles.$inferSelect) {
 /** Pantau sinyal beli (buka cabang, tender, rekrutmen besar) di berita. */
 export async function pantauSinyal(p: typeof s.profiles.$inferSelect) {
   return catatJob("sinyal", p.id, async () => {
-    const h = await cariWeb(`"${p.bisnis}" cabang baru OR ekspansi OR rekrutmen OR tender OR renovasi`, "news");
-    if (!h.length) return { hasil: { sinyal: [] }, sumber: [] };
+    const semua = await cariWeb(`"${p.bisnis}" cabang baru OR ekspansi OR rekrutmen OR tender OR renovasi`, "news");
+    // Saring dengan kode dulu: hanya berita yang menyebut nama bisnis dan kata pemicu yang dikirim ke AI.
+    const nama = p.bisnis.toLowerCase();
+    const h = semua.filter((x) => { const t = `${x.title} ${x.content}`.toLowerCase(); return t.includes(nama) && PEMICU.test(t); });
+    if (!h.length) return { hasil: { sinyal: [], tanpaAI: true }, sumber: [] };
     const j = await tanya({
       sistem: `Kamu memantau berita tentang ${p.bisnis}. ${ATURAN}`,
       riwayat: [{ peran: "coach", isi: `Apakah ada sinyal berikut yang jelas tentang ${p.bisnis} (bukan bisnis lain)? Pilihan: ${SINYAL.join(", ")}. JSON: {"sinyal": [], "ringkas": "satu kalimat", "sumber": ["url"]}\n\nHasil pencarian:\n${bahan(h)}` }],
@@ -135,7 +141,7 @@ export async function pantauSinyal(p: typeof s.profiles.$inferSelect) {
 
 export async function batasRiset() {
   const [r] = await db.select().from(s.settings).where(eq(s.settings.kunci, "riset_per_hari"));
-  const batas = Number(r?.nilai ?? 25);
+  const batas = Number(r?.nilai ?? 10);
   const [n] = await db.select({ n: sql<number>`count(*)::int` }).from(s.researchJobs).where(gte(s.researchJobs.createdAt, sql`date_trunc('day', now() at time zone 'Asia/Jakarta') at time zone 'Asia/Jakarta'`));
   return { batas, terpakai: n?.n ?? 0, sisa: Math.max(0, batas - (n?.n ?? 0)) };
 }

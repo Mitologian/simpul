@@ -9,7 +9,7 @@
  * - Pintu 121: hanya kolom yang masih kosong.
  */
 
-export type Tipe = "kontak" | "pilihan" | "multi" | "swipe" | "urut" | "teks" | "catatan" | "skor" | "izin";
+export type Tipe = "kontak" | "pilihan" | "multi" | "swipe" | "urut" | "teks" | "catatan" | "fee" | "skor" | "izin";
 
 export type Syarat = {
   /** Hanya untuk klien Coach. */
@@ -130,6 +130,16 @@ function kunciAsal(q: Pertanyaan): string[] {
   return q.syarat.opsiDari ? [...k, q.syarat.opsiDari] : k;
 }
 
+/**
+ * Posisi di form disimpan sebagai kunci pertanyaan + langkah, bukan nomor urut,
+ * karena daftar bisa bertambah atau berkurang setelah sebuah jawaban.
+ */
+export type Posisi = { kunci: string | null; geser: number };
+export function indeksDari(Q: Pertanyaan[], pos: Posisi) {
+  const dasar = pos.kunci ? Q.findIndex((q) => q.kunci === pos.kunci) : 0;
+  return Math.max(0, Math.min(Q.length - 1, (dasar < 0 ? 0 : dasar) + pos.geser));
+}
+
 /** Pertanyaan pilihan yang boleh ditambah jawaban sendiri. */
 export const bisaTambah = (q: Pertanyaan) => (q.tipe === "pilihan" || q.tipe === "multi") && !q.syarat.tanpaLain;
 
@@ -200,15 +210,16 @@ export function daftarPertanyaan(bank: Pertanyaan[], jawaban: Jawaban): Pertanya
     }
     hasil.push({ ...q, opsi });
   }
-  return batasi(hasil);
+  return batasi(hasil, jawaban);
 }
 
 /**
  * Maksimal MAKS_PERTANYAAN. Izin, bagian Coach (kunci c_), dan pertanyaan klien tidak pernah dibuang.
  * Pertanyaan cadangan dibuang lebih dulu (dari belakang), lalu sisanya dari belakang.
  */
-function batasi(hasil: Pertanyaan[]): Pertanyaan[] {
-  const tetap = (q: Pertanyaan) => q.tipe === "izin" || q.kunci.startsWith("c_") || Boolean(q.syarat.klien);
+function batasi(hasil: Pertanyaan[], jawaban: Jawaban): Pertanyaan[] {
+  // Yang sudah dijawab juga tidak dibuang, supaya jawabannya tidak hilang saat daftar berubah.
+  const tetap = (q: Pertanyaan) => q.tipe === "izin" || q.kunci.startsWith("c_") || Boolean(q.syarat.klien) || jawaban[q.kunci] !== undefined;
   let lebih = hasil.length - MAKS_PERTANYAAN;
   if (lebih <= 0) return hasil;
   const buang = new Set<Pertanyaan>();

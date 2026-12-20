@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { nilaiFee } from "@/lib/catat";
 import { setujuiSimpul, lewatiSimpul, feeMasuk } from "@/lib/aksi";
 import { inisial, depan, rp, waUrl } from "@/lib/format";
 import type { Simpul } from "@/lib/data";
@@ -70,7 +71,7 @@ export function KartuMenunggu({ r }: { r: Simpul }) {
 
 export function KartuFee({ r }: { r: Simpul }) {
   const { m, a, b } = r;
-  const fee = ((m.nilai ?? 0) * Number(m.feePersen ?? 10)) / 100;
+  const fee = nilaiFee(m);
   return (
     <div className="acard">
       <div className="row" style={{ flexWrap: "nowrap", alignItems: "flex-start" }}>

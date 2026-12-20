@@ -9,7 +9,7 @@
  * - Pintu 121: hanya kolom yang masih kosong.
  */
 
-export type Tipe = "kontak" | "pilihan" | "multi" | "swipe" | "urut" | "teks" | "skor" | "izin";
+export type Tipe = "kontak" | "pilihan" | "multi" | "swipe" | "urut" | "teks" | "catatan" | "skor" | "izin";
 
 export type Syarat = {
   /** Hanya untuk klien Coach. */
@@ -214,6 +214,7 @@ export function jawabanKeProfil(bank: Pertanyaan[], jawaban: Jawaban, kolomKonta
         if (n >= 1 && n <= 5) { nilai = String(n); simpan = n; }
         break;
       }
+      case "catatan":
       case "teks": {
         const s = bersih(v, 500);
         if (s) { nilai = s; simpan = s; }

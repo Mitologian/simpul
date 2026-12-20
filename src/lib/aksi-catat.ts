@@ -3,7 +3,9 @@ import { eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { wajibCoach } from "./auth";
 import { bacaJSON, tanya } from "./ai";
-import { KOSONG, promptEkstrak, rapikanCatat, type HasilCatat } from "./catat";
+import { DALAM_OPSI, KOSONG, TANYA_121, promptEkstrak, rapikanCatat, type HasilCatat } from "./catat";
+import { bankPertanyaan } from "./bank";
+import { bankUntuk, daftarPertanyaan, jawabanKeProfil, type Jawaban } from "./form";
 import { hariIni } from "./format";
 import { KOLOM_INTI } from "./data";
 import { buatLink } from "./link";
@@ -33,6 +35,10 @@ export type SimpanCatat = HasilCatat & {
   refKeluar: boolean;
   /** "dua": setelah simpan, buat link untuk kolom yang masih kosong. "jadwal": lanjut ke jadwal. */
   lanjut: "" | "dua" | "jadwal";
+  /** Jawaban opsi yang tidak punya kolom profil sendiri (fokus, pemutus, dll). */
+  data?: Record<string, unknown>;
+  /** 1 kenal, 2 paham, 3 referral. */
+  kedalaman?: number;
 };
 
 export async function simpanCatatan(d: SimpanCatat): Promise<{ ok: true; ke: string } | { ok: false; galat: string }> {
@@ -42,6 +48,7 @@ export async function simpanCatatan(d: SimpanCatat): Promise<{ ok: true; ke: str
   const bersih = rapikanCatat({ profil: d.profil, sesi: d.sesi, siapa_dikenal: d.siapaDikenal, cocok_jadi_klien: d.cocokJadiKlien, next_step: d.nextStep, ragu: d.ragu });
   const sumber = ["brief", "rekam", "zoom", "manual"].includes(d.sumber) ? d.sumber : "manual";
   const tanggal = hariIni();
+  const dalam = d.kedalaman && d.kedalaman >= 1 && d.kedalaman <= 3 ? Math.round(d.kedalaman) : Math.max(1, p.kedalaman);
   const asal = Object.fromEntries(Object.keys(bersih.profil).map((k) => [k, "121"]));
 
   await db.transaction(async (tx) => {
@@ -49,7 +56,7 @@ export async function simpanCatatan(d: SimpanCatat): Promise<{ ok: true; ke: str
       profileId: p.id,
       tanggal,
       chapter: String((p.data as Record<string, unknown>)?.chapter ?? "") || null,
-      kedalaman: Math.max(1, p.kedalaman),
+      kedalaman: dalam,
       catatan: bersih.sesi,
       siapaDikenal: bersih.siapaDikenal || null,
       cocokJadiKlien: bersih.cocokJadiKlien || null,
@@ -60,7 +67,8 @@ export async function simpanCatatan(d: SimpanCatat): Promise<{ ok: true; ke: str
     await tx.update(s.profiles).set({
       ...bersih.profil,
       kenalCoach: true,
-      kedalaman: Math.max(1, p.kedalaman),
+      kedalaman: dalam,
+      ...(d.data && Object.keys(d.data).length ? { data: { ...p.data, ...d.data } } : {}),
       asalKolom: { ...p.asalKolom, ...asal },
       ragu: [...new Set([...p.ragu.filter((k) => !(k in bersih.profil)), ...bersih.ragu.filter((k) => k in bersih.profil)])],
       updatedAt: new Date(),
@@ -80,4 +88,68 @@ export async function simpanCatatan(d: SimpanCatat): Promise<{ ok: true; ke: str
     }
   }
   return { ok: true, ke: `/network/${p.id}?simpan=1` };
+}
+
+/** Pertanyaan pilihan untuk Catat 121: profil yang masih kosong, lalu bagian Coach. */
+export async function bankCatat121(profileId: string) {
+  await wajibCoach();
+  const [p] = await db.select().from(s.profiles).where(eq(s.profiles.id, profileId));
+  if (!p) return [];
+  return bankProfil121(p);
+}
+
+async function bankProfil121(p: typeof s.profiles.$inferSelect) {
+  const kolom = KOLOM_INTI.filter(([k]) => !p[k]).map(([k]) => String(k));
+  const profil = kolom.length ? bankUntuk(await bankPertanyaan(), { klien: p.klien, kolom }).filter((q) => q.tipe !== "izin" && q.tipe !== "kontak") : [];
+  // Ditanyakan ke Coach, jadi "Anda" menjadi "dia".
+  return [...profil.map((q) => ({ ...q, teks: q.teks.replace(/\bAnda\b/g, "dia") })), ...TANYA_121];
+}
+
+const daftar = (v: unknown) => (Array.isArray(v) ? v.map(String) : typeof v === "string" && v ? [v] : []);
+
+/** Simpan Catat 121 versi pilihan. Catatan bebas dirapikan AI ke kolom yang belum terisi pilihan. */
+export async function simpanOpsi121(profileId: string, jawaban: Jawaban): Promise<{ ok: true; ke: string } | { ok: false; galat: string }> {
+  await wajibCoach();
+  const [p] = await db.select().from(s.profiles).where(eq(s.profiles.id, profileId));
+  if (!p) return { ok: false, galat: "Profil tidak ditemukan" };
+  const bank = await bankProfil121(p);
+  const tampil = daftarPertanyaan(bank, jawaban);
+  const sah = (k: string) => tampil.find((q) => q.kunci === k);
+  const pilih = (k: string) => { const q = sah(k); return q ? daftar(jawaban[k]).filter((x) => q.opsi.includes(x)) : []; };
+
+  const h = jawabanKeProfil(bank.filter((q) => !q.kunci.startsWith("c_")), jawaban, []);
+  const sesi: Record<string, string> = {};
+  const good = pilih("c_good"), bad = pilih("c_bad");
+  if (good.length) sesi.good = good.join(", ");
+  if (bad.length) sesi.bad = bad.join(", ");
+  if (h.profil.mitraSearah) sesi.sphere = h.profil.mitraSearah;
+  const ref = pilih("c_ref");
+  const dalam = DALAM_OPSI.indexOf(pilih("c_dalam")[0] ?? "") + 1;
+  const cocok = ({ Ya: "ya", Mungkin: "mungkin", Tidak: "tidak" } as const)[pilih("c_cocok")[0] as "Ya"] ?? "";
+  const next = pilih("c_next")[0] ?? "";
+  const catatan = String(jawaban.c_catatan ?? "").trim().slice(0, 20_000);
+
+  let ai: HasilCatat = KOSONG;
+  if (catatan) {
+    const r = await ekstrakCatatan(p.id, catatan);
+    ai = r.hasil;
+    if (!Object.keys(ai.sesi).length && !Object.keys(ai.profil).length) sesi.notes = catatan.slice(0, 600);
+  }
+  const ambilAI = <T extends Record<string, string>>(dari: T, ke: Record<string, string>) => { for (const [k, v] of Object.entries(dari)) if (!ke[k]) ke[k] = v; };
+  const profil = { ...h.profil };
+  ambilAI(ai.profil, profil);
+  ambilAI(ai.sesi, sesi);
+
+  return simpanCatatan({
+    profil, sesi, ragu: ai.ragu.filter((k) => !(k in h.profil)),
+    siapaDikenal: ai.siapaDikenal,
+    cocokJadiKlien: cocok || ai.cocokJadiKlien,
+    nextStep: next && next !== "Belum ada" ? next : ai.nextStep,
+    profileId: p.id, sumber: "manual", transkrip: catatan,
+    refMasuk: ref.includes("Dia pernah kasih saya referral"),
+    refKeluar: ref.includes("Saya pernah kasih dia referral"),
+    lanjut: next === "Jadwalkan 121 lagi" ? "jadwal" : next === "Kirim link isi sendiri" ? "dua" : "",
+    data: h.data,
+    kedalaman: dalam || undefined,
+  });
 }

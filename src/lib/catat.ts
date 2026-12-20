@@ -1,3 +1,4 @@
+import type { Pertanyaan } from "./form";
 /**
  * Catat 121: kolom yang diisi dari rekaman, dan perapian hasil ekstraksi AI.
  * Fungsi murni, dipakai server (simpan) dan browser (form cek hasil).
@@ -31,6 +32,23 @@ export const KOLOM_SESI = [
 ] as const;
 
 export const COCOK = ["ya", "mungkin", "tidak"] as const;
+
+const q121 = (urutan: number, kunci: string, tipe: Pertanyaan["tipe"], teks: string, opsi: string[] = [], syarat: Pertanyaan["syarat"] = {}): Pertanyaan =>
+  ({ kunci: `c_${kunci}`, teks, tipe, opsi, syarat, kolomProfil: null, urutan });
+
+export const DALAM_OPSI = ["Kenal", "Paham bisnisnya", "Sudah saling referral"];
+export const NEXT_OPSI = ["Jadwalkan 121 lagi", "Kenalkan ke seseorang", "Follow up lewat WA", "Kirim link isi sendiri", "Tawarkan jadi klien", "Belum ada"];
+
+/** Pertanyaan khusus Coach saat Catat 121 versi pilihan. Muncul setelah pertanyaan profil yang masih kosong. */
+export const TANYA_121: Pertanyaan[] = [
+  q121(300, "dalam", "pilihan", "Hubungan Coach dengan dia sekarang?", DALAM_OPSI),
+  q121(310, "good", "multi", "Referral yang bagus untuk dia: siapa yang mau dia temui?", ["Pemilik usaha", "HRD", "Procurement", "Marketing", "Developer properti", "Kontraktor", "Hotel", "F&B", "Manufaktur", "Ritel", "Korporat jasa", "Kesehatan", "Pendidikan", "Pemerintah"]),
+  q121(311, "bad", "multi", "Referral yang tidak cocok untuk dia?", ["Usaha mikro", "Perorangan", "Budget kecil", "Startup awal", "Pesaing langsung", "Luar wilayah layanan", "Pemerintah"]),
+  q121(320, "ref", "multi", "Referral antara Coach dan dia", ["Dia pernah kasih saya referral", "Saya pernah kasih dia referral"]),
+  q121(330, "cocok", "swipe", "Cocok jadi klien Coach?", ["Tidak", "Ya", "Mungkin"], { kiri: "Tidak", kanan: "Ya", tengah: "Mungkin" }),
+  q121(340, "next", "pilihan", "Next step", NEXT_OPSI),
+  q121(350, "catatan", "catatan", "Catatan tambahan (boleh kosong)", [], { petunjuk: "Produk dan harga (bread, cheese, meat), trigger words, contoh klien, siapa yang dia kenal. AI yang merapikan ke kolomnya." }),
+];
 
 export type HasilCatat = {
   profil: Record<string, string>;

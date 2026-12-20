@@ -314,3 +314,4 @@ details.lw[open]{flex-basis:100%}
 .astrip{margin-top:18px}
 .grid2{gap:18px 24px}
 .bniw .chap{display:none}.bniw:has(input[name=bni]:checked) .chap{display:block}
+.rank{display:flex;flex-direction:column;align-items:stretch}.rank>.btn{align-self:flex-start;margin-top:10px;white-space:nowrap}

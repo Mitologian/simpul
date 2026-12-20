@@ -12,9 +12,10 @@ import { CatatSaya } from "@/components/catat-saya";
 import { KOLOM_PROFIL_CATAT } from "@/lib/catat";
 import { aiAktif } from "@/lib/ai";
 import { transkripAktif } from "@/lib/transkrip";
+import { bankCatat121 } from "@/lib/aksi-catat";
 
 const CARA = [
-  ["saya", "mic", "", "Saya yang isi", "Rekam brief atau obrolan. AI mengisi kolom."],
+  ["saya", "mic", "", "Saya yang isi", "Jawab pilihan, upload catatan, atau rekam. AI merapikan."],
   ["dia", "send", "g", "Minta dia yang isi", "Kirim link lewat WhatsApp. Dia hanya melihat kolom yang kosong."],
   ["dua", "simpul", "k", "Keduanya", "Coach rekam sekarang, sisanya dia isi lewat link."],
 ] as const;
@@ -58,6 +59,7 @@ export default async function Catat({ searchParams }: { searchParams: Promise<{ 
   const chap = p ? String((p.data as Record<string, unknown>)?.chapter ?? "") : "";
   const cara = sp.cara ?? "saya";
   const kosong = p ? kolomKosong(p) : [];
+  const bank = p && cara !== "dia" ? await bankCatat121(p.id) : [];
   const url = sp.t ? `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/i/${sp.t}` : null;
 
   return (
@@ -116,7 +118,7 @@ export default async function Catat({ searchParams }: { searchParams: Promise<{ 
               <form action={buatLinkIsi}><input type="hidden" name="p" value={p.id} /><button className="btn full wa" style={{ marginTop: 20, minHeight: 56 }}>Buat link isi sendiri</button></form>
             )
           ) : (
-            <CatatSaya key={`${p.id}-${cara}`} p={{ id: p.id, nama: p.nama, bisnis: p.bisnis }} dua={cara === "dua"} aiAktif={aiAktif()} transkripAktif={transkripAktif()}
+            <CatatSaya key={`${p.id}-${cara}`} p={{ id: p.id, nama: p.nama, bisnis: p.bisnis }} dua={cara === "dua"} aiAktif={aiAktif()} transkripAktif={transkripAktif()} bank={bank}
               sudah={Object.fromEntries(KOLOM_PROFIL_CATAT.map(([k]) => [k, p[k] ?? ""]).filter(([, v]) => v))} />
           )}
         </>

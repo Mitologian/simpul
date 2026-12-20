@@ -12,7 +12,7 @@ type Props = {
 };
 
 /** Pertanyaan turunan dihapus kalau jawaban asalnya berubah. */
-function hapusTurunan(bank: Pertanyaan[], j: Jawaban, kunci: string) {
+export function hapusTurunan(bank: Pertanyaan[], j: Jawaban, kunci: string) {
   for (const q of bank) {
     const asal = [q.syarat.opsiDari, ...Object.keys(q.syarat.jawaban ?? {})];
     if (asal.includes(kunci) && q.kunci in j) {
@@ -85,7 +85,7 @@ export function FormIsi({ token, bank, kontak, awal = {} }: Props) {
   );
 }
 
-function Isian({ q, j, kontak, ubah, lanjut }: { q: Pertanyaan; j: Jawaban; kontak: string[]; ubah: (k: string, v: Jawaban[string]) => void; lanjut: () => void }) {
+export function Isian({ q, j, kontak, ubah, lanjut }: { q: Pertanyaan; j: Jawaban; kontak: string[]; ubah: (k: string, v: Jawaban[string]) => void; lanjut: () => void }) {
   const v = j[q.kunci];
   const daftar = Array.isArray(v) ? (v as string[]) : [];
 
@@ -106,6 +106,8 @@ function Isian({ q, j, kontak, ubah, lanjut }: { q: Pertanyaan; j: Jawaban; kont
     }
     case "teks":
       return <input aria-labelledby="qh" type="text" value={typeof v === "string" ? v : ""} placeholder={q.syarat.petunjuk} onChange={(e) => ubah(q.kunci, e.target.value)} />;
+    case "catatan":
+      return <textarea aria-labelledby="qh" rows={6} value={typeof v === "string" ? v : ""} placeholder={q.syarat.petunjuk} onChange={(e) => ubah(q.kunci, e.target.value)} />;
     case "pilihan":
       return (
         <div className="opts" role="radiogroup" aria-labelledby="qh">

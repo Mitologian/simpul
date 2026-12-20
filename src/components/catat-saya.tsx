@@ -3,10 +3,12 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { COCOK, KOLOM_PROFIL_CATAT, KOLOM_SESI, KOSONG, type HasilCatat } from "@/lib/catat";
 import { PilihFile } from "./pilih-file";
+import { CatatOpsi } from "./catat-opsi";
+import type { Pertanyaan } from "@/lib/form";
 import { ekstrakCatatan, simpanCatatan, type SimpanCatat } from "@/lib/aksi-catat";
 
-type Sumber = SimpanCatat["sumber"];
-const SUMBER: [Sumber, string][] = [["manual", "Isi form manual"], ["zoom", "Tempel / upload file"], ["brief", "Brief suara"], ["rekam", "Rekam obrolan"]];
+type Sumber = SimpanCatat["sumber"] | "opsi";
+const SUMBER: [Sumber, string][] = [["opsi", "Pilih opsi"], ["zoom", "Tempel / upload file"], ["brief", "Brief suara"], ["rekam", "Rekam obrolan"], ["manual", "Ketik semua kolom"]];
 const POTONG_MS = 10 * 60 * 1000; // rekaman dipotong per 10 menit supaya tiap file kecil
 
 type Props = {
@@ -16,15 +18,17 @@ type Props = {
   transkripAktif: boolean;
   /** Isi profil saat ini, sebagai petunjuk di form cek. */
   sudah: Record<string, string>;
+  /** Pertanyaan pilihan untuk mode "Pilih opsi". */
+  bank: Pertanyaan[];
 };
 
 const depan = (n: string) => n.trim().split(/\s+/)[0];
 const menit = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 
-export function CatatSaya({ p, dua, aiAktif, transkripAktif, sudah }: Props) {
+export function CatatSaya({ p, dua, aiAktif, transkripAktif, sudah, bank }: Props) {
   const router = useRouter();
   const [tahap, setTahap] = useState<"awal" | "rekam" | "proses" | "cek">("awal");
-  const [sumber, setSumber] = useState<Sumber>("manual");
+  const [sumber, setSumber] = useState<Sumber>("opsi");
   const [izin, setIzin] = useState(false);
   const [tempel, setTempel] = useState("");
   const [namaFile, setNamaFile] = useState("");
@@ -134,7 +138,7 @@ export function CatatSaya({ p, dua, aiAktif, transkripAktif, sudah }: Props) {
 
   const simpan = (lanjut: SimpanCatat["lanjut"]) =>
     mulai(async () => {
-      const r = await simpanCatatan({ ...h, profileId: p.id, sumber, transkrip, refMasuk: ref.masuk, refKeluar: ref.keluar, lanjut });
+      const r = await simpanCatatan({ ...h, profileId: p.id, sumber: sumber === "opsi" ? "manual" : sumber, transkrip, refMasuk: ref.masuk, refKeluar: ref.keluar, lanjut });
       if (r.ok) router.push(r.ke);
       else setGalat(r.galat);
     });
@@ -212,7 +216,7 @@ export function CatatSaya({ p, dua, aiAktif, transkripAktif, sudah }: Props) {
           return <button key={k} type="button" role="radio" aria-checked={sumber === k} className={sumber === k ? "on" : ""} disabled={mati} onClick={() => setSumber(k)}>{t}</button>;
         })}
       </div>
-      {!transkripAktif && <p className="sub" style={{ marginTop: 6 }}>Rekam suara aktif setelah kunci transkripsi (OpenAI) dipasang.</p>}
+      {!transkripAktif && (sumber === "brief" || sumber === "rekam") && <p className="sub" style={{ marginTop: 6 }}>Rekam suara aktif setelah kunci transkripsi (OpenAI) dipasang.</p>}
       {sumber === "rekam" && <label className="row small" style={{ marginTop: 12 }}><input type="checkbox" checked={izin} onChange={(e) => setIzin(e.target.checked)} /> {depan(p.nama)} tahu dan setuju direkam</label>}
       {sumber === "zoom" && (
         <>
@@ -224,11 +228,12 @@ export function CatatSaya({ p, dua, aiAktif, transkripAktif, sudah }: Props) {
         </>
       )}
       {!aiAktif && sumber !== "manual" && <p className="sub" style={{ marginTop: 6 }}>Asisten AI belum aktif, jadi kolom diisi manual setelah transkrip jadi.</p>}
-      {sumber === "manual" && <p className="sub" style={{ marginTop: 10 }}>Form berisi profil bisnis (produk, pembeli ideal, dll), catatan 121 (bread, cheese, meat, trigger, referral), dan next step.</p>}
+      {sumber === "opsi" && <CatatOpsi profileId={p.id} nama={depan(p.nama)} bank={bank} aiAktif={aiAktif} />}
+      {sumber === "manual" && <p className="sub" style={{ marginTop: 10 }}>Semua kolom diketik satu per satu, seperti tracker lama.</p>}
       {galat && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600, marginTop: 10 }}>{galat}</p>}
-      <button type="button" className="btn full" style={{ marginTop: 20, minHeight: 56, fontSize: 16 }} onClick={mulaiTombol} disabled={sumber === "zoom" && !tempel.trim()}>
+      {sumber !== "opsi" && <button type="button" className="btn full" style={{ marginTop: 20, minHeight: 56, fontSize: 16 }} onClick={mulaiTombol} disabled={sumber === "zoom" && !tempel.trim()}>
         {sumber === "zoom" ? "Proses dengan AI" : sumber === "manual" ? "Buka form" : "● Mulai rekam"}
-      </button>
+      </button>}
     </>
   );
 }

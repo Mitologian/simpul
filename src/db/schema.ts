@@ -81,7 +81,7 @@ export const sessions121 = pgTable("sessions_121", {
   idLama: text("id_lama"),
   createdAt: created(),
   updatedAt: updated(),
-}, (t) => [index("s121_profile_idx").on(t.profileId), index("s121_tanggal_idx").on(t.tanggal)]);
+}, (t) => [index("s121_profile_idx").on(t.profileId), index("s121_tanggal_idx").on(t.tanggal), uniqueIndex("s121_id_lama_idx").on(t.idLama)]);
 
 export const schedules = pgTable("schedules", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -92,8 +92,10 @@ export const schedules = pgTable("schedules", {
   gcalEventId: text("gcal_event_id"),
   pengingatAt: ts("pengingat_at"),
   batalAt: ts("batal_at"),
+  selesaiAt: ts("selesai_at"),
+  idLama: text("id_lama"),
   createdAt: created(),
-});
+}, (t) => [uniqueIndex("schedules_id_lama_idx").on(t.idLama)]);
 
 /** Referral pribadi dan Givers Gain (gratis). Intro berbayar ada di `matches`. */
 export const referrals = pgTable("referrals", {
@@ -104,8 +106,9 @@ export const referrals = pgTable("referrals", {
   deskripsi: text("deskripsi").notNull(),
   status: text("status").default("diproses").notNull(), // diproses | jadi | gagal
   nilai: bigint("nilai", { mode: "number" }),
+  idLama: text("id_lama"),
   createdAt: created(),
-});
+}, (t) => [uniqueIndex("referrals_id_lama_idx").on(t.idLama)]);
 
 export const statusSimpul = pgEnum("status_simpul", [
   "antrean", "dilewati", "japri", "grup", "bertemu", "proposal", "deal", "gagal",

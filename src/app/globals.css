@@ -303,3 +303,13 @@ details.lw[open]{flex-basis:100%}
 .card,.acard{background:var(--cardbg);box-shadow:none}
 .av.foto{padding:0;overflow:hidden;background:var(--bg2);border-radius:50%;cursor:pointer}
 .av.foto img{width:100%;height:100%;object-fit:cover;display:block}
+/* Jarak antar kartu sedikit lebih lega */
+.chatl{gap:16px;margin-top:20px}
+.aside{gap:16px}
+.pgrid{gap:14px}
+.li{margin-bottom:10px}
+.wa2{gap:16px}
+.kp3{gap:10px}
+.asst{gap:14px}
+.astrip{margin-top:18px}
+.grid2{gap:18px 24px}

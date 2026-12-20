@@ -104,7 +104,7 @@ export default async function Halaman121({ searchParams }: { searchParams: Promi
           <div className="card" key={c.id}>
             <div className="row" style={{ flexWrap: "nowrap" }}><div className="av">{inisial(p.nama)}</div><div className="sp"><b>{p.nama}</b><div className="sub">{p.bisnis} · {tgl(c.tanggal)}</div></div></div>
             <div style={{ background: "var(--red2)", color: "var(--redt)", borderRadius: 10, padding: "6px 10px", fontSize: 13, marginTop: 10 }}>→ {c.nextStep}</div>
-            <div className="row" style={{ marginTop: 10 }}><Link className="btn sm" href={`/121?tab=jadwal&p=${p.id}`}>Jadwalkan</Link></div>
+            <div className="row" style={{ marginTop: 10 }}><Link className="btn sm" scroll={false} href={`/121?tab=jadwal&p=${p.id}`}>Jadwalkan</Link></div>
           </div>
         ))}
         {lama.map(({ p, last }) => (
@@ -112,7 +112,7 @@ export default async function Halaman121({ searchParams }: { searchParams: Promi
             <div className="row" style={{ flexWrap: "nowrap" }}><div className="av g">{inisial(p.nama)}</div><div className="sp"><b>{p.nama}</b><div className="sub">{p.bisnis} · {DALAM[p.kedalaman]}</div></div></div>
             <div style={{ background: "var(--bg2)", borderRadius: 10, padding: "6px 10px", fontSize: 13, marginTop: 10 }}>→ {last ? `Terakhir 121 ${tgl(last)}` : "Belum pernah 121"}</div>
             <div className="row" style={{ marginTop: 10 }}>
-              <Link className="btn sm" href={`/121?tab=jadwal&p=${p.id}`}>Jadwalkan</Link>
+              <Link className="btn sm" scroll={false} href={`/121?tab=jadwal&p=${p.id}`}>Jadwalkan</Link>
               {p.wa && <a className="btn sm wa" target="_blank" rel="noopener" href={waUrl(p.wa, `Halo ${depan(p.nama)}, apa kabar? Kapan bisa 121 lagi?`)}>WhatsApp</a>}
             </div>
           </div>
@@ -150,7 +150,7 @@ export default async function Halaman121({ searchParams }: { searchParams: Promi
         </div>
       </div>
       <nav className="seg2" aria-label="Bagian 121">
-        {TAB.map(([k, l]) => <Link key={k} href={`/121?tab=${k}`} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined}>{l}</Link>)}
+        {TAB.map(([k, l]) => <Link key={k} scroll={false} href={`/121?tab=${k}`} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined}>{l}</Link>)}
       </nav>
       {isi}
     </>

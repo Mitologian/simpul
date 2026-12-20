@@ -63,8 +63,8 @@ export default async function Catat({ searchParams }: { searchParams: Promise<{ 
   return (
     <div style={{ maxWidth: 560, margin: "0 auto" }}>
       <div className="row"><h1 className="sp">Catat 121</h1><Link className="ib" href="/" aria-label="Tutup">✕</Link></div>
-      <form action="/catat" className="row" style={{ marginTop: 12, flexWrap: "nowrap" }}>
-        <label className="l" htmlFor="nama" style={{ margin: 0, flex: "none" }}>Dengan</label>
+      <label className="l" htmlFor="nama">Dengan siapa?</label>
+      <form action="/catat" className="row" style={{ flexWrap: "nowrap" }}>
         <input id="nama" name="nama" type="text" list="dl-nama" autoComplete="off" defaultValue={p?.nama ?? baru} placeholder="Ketik nama" required />
         <datalist id="dl-nama">{semua.map((x) => <option key={x.id} value={x.nama} label={x.bisnis !== "-" ? x.bisnis : undefined} />)}</datalist>
         <input type="hidden" name="cara" value={cara} />
@@ -99,7 +99,7 @@ export default async function Catat({ searchParams }: { searchParams: Promise<{ 
           {kosong.length > 0 && <div className="gapb"><b>Masih kosong:</b> {kosong.join(" · ")}</div>}
           <label className="l">Siapa yang mengisi?</label>
           {CARA.map(([k, ic, cl, t, s2]) => (
-            <Link key={k} href={`/catat?p=${p.id}&cara=${k}`} className={`way${cara === k ? " on" : ""}`} aria-current={cara === k ? "true" : undefined} style={{ textDecoration: "none" }}>
+            <Link key={k} scroll={false} href={`/catat?p=${p.id}&cara=${k}`} className={`way${cara === k ? " on" : ""}`} aria-current={cara === k ? "true" : undefined} style={{ textDecoration: "none" }}>
               <span className={`wi ${cl}`}><Ikon n={ic} /></span>
               <span><b>{k === "dia" ? `Minta ${depan(p.nama)} yang isi` : t}</b><br /><span className="sub">{s2}</span></span>
             </Link>

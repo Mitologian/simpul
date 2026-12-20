@@ -39,9 +39,9 @@ export default async function Network({ searchParams }: { searchParams: Promise<
         {FILTER_NETWORK.map(([k, l]) => {
           const on = f.includes(k);
           const baru = on ? f.filter((x) => x !== k) : [...f, k];
-          return <Link key={k} href={qs(sp, { f: baru.join(",") })} className={on ? "on" : ""} aria-pressed={on}>{l}</Link>;
+          return <Link key={k} scroll={false} href={qs(sp, { f: baru.join(",") })} className={on ? "on" : ""} aria-pressed={on}>{l}</Link>;
         })}
-        {ada && <Link href="/network">Hapus filter</Link>}
+        {ada && <Link scroll={false} href="/network">Hapus filter</Link>}
       </div>
 
       {!ada ? (

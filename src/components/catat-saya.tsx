@@ -6,7 +6,7 @@ import { PilihFile } from "./pilih-file";
 import { ekstrakCatatan, simpanCatatan, type SimpanCatat } from "@/lib/aksi-catat";
 
 type Sumber = SimpanCatat["sumber"];
-const SUMBER: [Sumber, string][] = [["brief", "Brief suara"], ["rekam", "Rekam obrolan"], ["zoom", "Tempel / upload file"], ["manual", "Isi manual"]];
+const SUMBER: [Sumber, string][] = [["manual", "Isi form manual"], ["zoom", "Tempel / upload file"], ["brief", "Brief suara"], ["rekam", "Rekam obrolan"]];
 const POTONG_MS = 10 * 60 * 1000; // rekaman dipotong per 10 menit supaya tiap file kecil
 
 type Props = {
@@ -24,7 +24,7 @@ const menit = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms 
 export function CatatSaya({ p, dua, aiAktif, transkripAktif, sudah }: Props) {
   const router = useRouter();
   const [tahap, setTahap] = useState<"awal" | "rekam" | "proses" | "cek">("awal");
-  const [sumber, setSumber] = useState<Sumber>(transkripAktif ? "brief" : "zoom");
+  const [sumber, setSumber] = useState<Sumber>("manual");
   const [izin, setIzin] = useState(false);
   const [tempel, setTempel] = useState("");
   const [namaFile, setNamaFile] = useState("");
@@ -224,6 +224,7 @@ export function CatatSaya({ p, dua, aiAktif, transkripAktif, sudah }: Props) {
         </>
       )}
       {!aiAktif && sumber !== "manual" && <p className="sub" style={{ marginTop: 6 }}>Asisten AI belum aktif, jadi kolom diisi manual setelah transkrip jadi.</p>}
+      {sumber === "manual" && <p className="sub" style={{ marginTop: 10 }}>Form berisi profil bisnis (produk, pembeli ideal, dll), catatan 121 (bread, cheese, meat, trigger, referral), dan next step.</p>}
       {galat && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600, marginTop: 10 }}>{galat}</p>}
       <button type="button" className="btn full" style={{ marginTop: 20, minHeight: 56, fontSize: 16 }} onClick={mulaiTombol} disabled={sumber === "zoom" && !tempel.trim()}>
         {sumber === "zoom" ? "Proses dengan AI" : sumber === "manual" ? "Buka form" : "● Mulai rekam"}

@@ -48,6 +48,7 @@ export async function simpanCatatan(d: SimpanCatat): Promise<{ ok: true; ke: str
     await tx.insert(s.sessions121).values({
       profileId: p.id,
       tanggal,
+      chapter: String((p.data as Record<string, unknown>)?.chapter ?? "") || null,
       kedalaman: Math.max(1, p.kedalaman),
       catatan: bersih.sesi,
       siapaDikenal: bersih.siapaDikenal || null,

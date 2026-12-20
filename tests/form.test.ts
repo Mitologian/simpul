@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FORM_DASAR, MAKS_PERTANYAAN, bankUntuk, daftarPertanyaan, jawabanKeProfil, type Pertanyaan } from "../src/lib/form";
+import { FORM_DASAR, MAKS_PERTANYAAN, bankUntuk, daftarPertanyaan, jawabanKeProfil, type Pertanyaan } from "@/lib/form";
 
 const kunci = (q: Pertanyaan[]) => q.map((x) => x.kunci);
 

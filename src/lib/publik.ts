@@ -37,7 +37,7 @@ export async function simpanIsian(token: string, jawaban: Jawaban): Promise<Hasi
   if (r.status !== "ok") return { ok: false, galat: [PESAN_LINK[r.status]] };
   const l = r.link;
   const [prof] = l.profileId ? await db.select().from(s.profiles).where(eq(s.profiles.id, l.profileId)) : [];
-  const bank = bankUntuk(await bankPertanyaan(), { klien: prof?.klien ?? false, kolom: l.kolom });
+  const bank = bankUntuk(await bankPertanyaan(), { klien: prof?.klien ?? false, kolom: l.kolom, ...(l.kolom.length && prof ? { dataAda: Object.keys(prof.data ?? {}) } : {}) });
   const kontak = l.kolom.length ? KOLOM_KONTAK.filter((k) => l.kolom.includes(k)) : [...KOLOM_KONTAK];
   const h = jawabanKeProfil(bank, jawaban, kontak);
   if (!prof && (!h.profil.nama || !h.profil.bisnis)) h.galat.push("Nama dan nama bisnis wajib diisi");

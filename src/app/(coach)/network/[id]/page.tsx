@@ -5,6 +5,7 @@ import { desc, eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { daftarSimpul, kolomKosong } from "@/lib/data";
 import { DALAM, tgl, depan, waUrl } from "@/lib/format";
+import { FORM_DASAR } from "@/lib/form";
 
 export default async function Profil({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ simpan?: string }> }) {
   const { simpan } = await searchParams;
@@ -19,8 +20,17 @@ export default async function Profil({ params, searchParams }: { params: Promise
   const baris: [string, string | null][] = [
     ["Bisnis", p.bisnis], ["Industri", [p.industri, p.subIndustri].filter(Boolean).join(" · ") || null], ["Produk", p.produk],
     ["Pembeli ideal", p.pembeliIdeal], ["B2B atau B2C", p.b2], ["Wilayah", p.wilayah], ["Nilai transaksi", p.nilaiTransaksi],
-    ["Sedang mencari", p.sedangMencari], ["Urgensi", p.urgensi], ["Mitra Searah", p.mitraSearah], ["WhatsApp", p.wa], ["Email", p.email],
+    ["Sedang mencari", p.sedangMencari], ["Urgensi", p.urgensi], ["Mitra Searah", p.mitraSearah], ["Kota", p.kota], ["WhatsApp", p.wa], ["Email", p.email],
   ];
+  // Jawaban form tanpa kolom sendiri (butuh, akses, referral, dll), pakai label pertanyaan.
+  const d = (p.data ?? {}) as Record<string, unknown>;
+  const LABEL: Record<string, string> = { jabatan: "Peran", lama: "Lama usaha", tim: "Ukuran tim", contoh_klien: "Contoh klien", sinyal: "Tanda pembeli butuh", good: "Referral bagus", bad: "Referral tidak cocok", dicari: "Yang dicari persis", butuh: "Rutin butuh", market_baru: "Market baru", kenal: "Punya akses ke", fokus: "Fokus", pemutus: "Pemutus beli", chapter: "Chapter BNI" };
+  for (const q of FORM_DASAR) {
+    const v = d[q.kunci];
+    if (q.kolomProfil || v === undefined || v === "" || (Array.isArray(v) && !v.length)) continue;
+    baris.push([LABEL[q.kunci] ?? q.teks, Array.isArray(v) ? v.join(", ") : String(v)]);
+  }
+  if (d.chapter) baris.push(["Chapter BNI", String(d.chapter)]);
   return (
     <div style={{ maxWidth: 760 }}>
       <Link href="/network" className="small">← Network</Link>

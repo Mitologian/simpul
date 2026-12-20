@@ -14,7 +14,7 @@ export default async function IsiSendiri({ params }: { params: Promise<{ token: 
   if (r.status !== "ok") return <LinkTidakBerlaku status={r.status} />;
   const l = r.link;
   const [p] = l.profileId ? await db.select().from(s.profiles).where(eq(s.profiles.id, l.profileId)) : [];
-  const bank = bankUntuk(await bankPertanyaan(), { klien: p?.klien ?? false, kolom: l.kolom });
+  const bank = bankUntuk(await bankPertanyaan(), { klien: p?.klien ?? false, kolom: l.kolom, ...(l.kolom.length && p ? { dataAda: Object.keys(p.data ?? {}) } : {}) });
   const kontak = l.kolom.length ? KOLOM_KONTAK.filter((k) => l.kolom.includes(k)) : [...KOLOM_KONTAK];
   const awal: Jawaban = p && !l.kolom.length ? { kontak: Object.fromEntries(KOLOM_KONTAK.map((k) => [k, p[k] ?? ""])) } : {};
   const sapa = p ? p.nama.trim().split(/\s+/)[0] : undefined;

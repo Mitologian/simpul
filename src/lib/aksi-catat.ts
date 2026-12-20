@@ -100,9 +100,9 @@ export async function bankCatat121(profileId: string) {
 
 async function bankProfil121(p: typeof s.profiles.$inferSelect) {
   const kolom = KOLOM_INTI.filter(([k]) => !p[k]).map(([k]) => String(k));
-  const profil = kolom.length ? bankUntuk(await bankPertanyaan(), { klien: p.klien, kolom }).filter((q) => q.tipe !== "izin" && q.tipe !== "kontak") : [];
+  const profil = bankUntuk(await bankPertanyaan(), { klien: p.klien, kolom, dataAda: Object.keys(p.data ?? {}) }).filter((q) => q.tipe !== "izin" && q.tipe !== "kontak");
   // Ditanyakan ke Coach, jadi "Anda" menjadi "dia".
-  return [...profil.map((q) => ({ ...q, teks: q.teks.replace(/\bAnda\b/g, "dia") })), ...pakaiTambahan(TANYA_121, await opsiTambahan())];
+  return [...profil.map((q) => ({ ...q, teks: q.teks.replace(/^Anda\b/, "Dia").replace(/\bAnda\b/g, "dia") })), ...pakaiTambahan(TANYA_121, await opsiTambahan())];
 }
 
 const daftar = (v: unknown) => (Array.isArray(v) ? v.map(String) : typeof v === "string" && v ? [v] : []);
@@ -119,7 +119,7 @@ export async function simpanOpsi121(profileId: string, jawaban: Jawaban): Promis
 
   const h = jawabanKeProfil(bank.filter((q) => !q.kunci.startsWith("c_")), jawaban, []);
   const sesi: Record<string, string> = {};
-  const good = pilih("c_good"), bad = pilih("c_bad");
+  const good = daftar(h.data.good), bad = daftar(h.data.bad);
   if (good.length) sesi.good = good.join(", ");
   if (bad.length) sesi.bad = bad.join(", ");
   if (h.profil.mitraSearah) sesi.sphere = h.profil.mitraSearah;

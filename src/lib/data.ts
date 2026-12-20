@@ -100,6 +100,7 @@ export const KOLOM_INTI: [keyof typeof s.profiles.$inferSelect, string][] = [
   ["b2", "B2B atau B2C"],
   ["industri", "Industri"],
   ["wa", "Nomor WhatsApp"],
+  ["kota", "Kota"],
 ];
 export function kolomKosong(p: typeof s.profiles.$inferSelect) {
   return KOLOM_INTI.filter(([k]) => !p[k]).map(([, l]) => l);

@@ -68,16 +68,26 @@ export function kata(s: string | null | undefined): Set<string> {
 const irisan = (a: Set<string>, b: Set<string>) => [...a].filter((x) => b.has(x));
 const daftar = (s: string | null) => (s ?? "").split(/,|>/).map((x) => x.trim()).filter(Boolean);
 
+const teksData = (v: unknown) => (Array.isArray(v) ? v.map(String).join(" ") : typeof v === "string" ? v : "");
+
 /** Seberapa jauh B termasuk pembeli ideal A (0..1). */
 export function nilaiKecocokan(a: ProfilCocok, b: ProfilCocok) {
-  const target = kata(a.pembeliIdeal);
+  // Market baru yang mau A buka ikut dihitung sebagai target.
+  const target = kata(`${a.pembeliIdeal ?? ""} ${teksData(a.data.market_baru)}`);
   const diriB = kata([b.industri, b.subIndustri, b.bisnis, b.produk].join(" "));
   const kena = irisan(target, diriB).length;
   let n = target.size ? Math.min(1, kena / Math.min(2, target.size)) : 0;
   // B sedang mencari sesuatu yang A tawarkan
   const cari = kata(b.sedangMencari);
   if (cari.has("supplier") && a.produk) n = Math.min(1, n + 0.2);
-  if (irisan(cari, kata([a.subIndustri, a.produk].join(" "))).length) n = Math.min(1, n + 0.3);
+  const tawaranA = kata([a.industri, a.subIndustri, a.produk].join(" "));
+  if (irisan(cari, tawaranA).length) n = Math.min(1, n + 0.3);
+  // B rutin butuh supplier atau jasa yang A jual
+  if (irisan(kata(teksData(b.data.butuh)), tawaranA).length) n = Math.min(1, n + 0.5);
+  // B persis mencari yang A tawarkan
+  if (irisan(kata(teksData(b.data.dicari)), tawaranA).length) n = Math.min(1, n + 0.3);
+  // A menyebut orang seperti B sebagai referral yang bagus
+  if (irisan(kata(teksData(a.data.good)), kata([b.industri, b.subIndustri, b.bisnis].join(" "))).length) n = Math.min(1, n + 0.2);
   return n;
 }
 

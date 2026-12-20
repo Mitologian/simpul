@@ -23,6 +23,8 @@ export type Syarat = {
   kiri?: string;
   kanan?: string;
   tengah?: string;
+  /** Pertanyaan pelengkap: dibuang lebih dulu kalau melewati batas, ditanyakan di link berikutnya. */
+  cadangan?: boolean;
   /** Tanpa isian "ketik sendiri". */
   tanpaLain?: boolean;
   /** teks: placeholder. */
@@ -76,26 +78,46 @@ const p = (urutan: number, kunci: string, tipe: Tipe, teks: string, kolomProfil:
   ({ kunci, teks, tipe, opsi, syarat, kolomProfil, urutan });
 
 /** Bank pertanyaan awal. Disalin ke tabel questions, lalu AI boleh mengubah. */
+const INDUSTRI_PEMBELI = ["F&B", "Hotel", "Properti", "Manufaktur", "Ritel", "Korporat jasa", "Kesehatan", "Pendidikan", "Pemerintah"];
+export const ORANG_TEMUI = ["Pemilik usaha", "HRD", "Procurement", "Marketing", "Developer properti", "Kontraktor", "Hotel", "F&B", "Manufaktur", "Ritel", "Korporat jasa", "Kesehatan", "Pendidikan", "Pemerintah"];
+const SEMUA_DIJAWAB = (k: string, opsi: string[]) => ({ jawaban: { [k]: opsi } });
+const CARI = ["Klien", "Supplier", "Partner", "Karyawan", "Investor"];
+
+/**
+ * Bank pertanyaan awal. Urutan mengikuti data di Konsep bagian V:
+ * profil, detail bisnis, pembeli, referral, peluang baru, contact sphere, yang dicari sekarang.
+ */
 export const FORM_DASAR: Pertanyaan[] = [
   p(10, "kontak", "kontak", "Kenalan dulu", "nama"),
+  p(12, "jabatan", "pilihan", "Peran Anda di bisnis ini?", null, ["Pemilik", "Direktur", "Manajer", "Sales atau BD"], { cadangan: true }),
+  p(14, "kota", "pilihan", "Kantor atau basis usaha di kota mana?", "kota", ["Jakarta", "Tangerang", "Bekasi", "Depok", "Bogor", "Bandung", "Semarang", "Yogyakarta", "Surabaya", "Denpasar", "Medan", "Makassar"], { cadangan: true }),
+  p(16, "lama", "pilihan", "Sudah berapa lama bisnis ini berjalan?", null, ["Kurang dari 1 tahun", "1 sampai 3 tahun", "3 sampai 10 tahun", "Lebih dari 10 tahun"], { cadangan: true, tanpaLain: true }),
+  p(18, "tim", "pilihan", "Berapa orang di tim Anda?", null, ["1 sampai 5", "6 sampai 20", "21 sampai 100", "Lebih dari 100"], { cadangan: true, tanpaLain: true }),
   p(20, "industri", "pilihan", "Bidang usaha Anda?", "industri", Object.keys(BIDANG)),
   p(21, "sub", "pilihan", "Lebih spesifik, yang mana?", "subIndustri", [], { opsiDari: "industri", peta: BIDANG }),
   p(22, "fokus", "multi", "Fokus Anda?", null, [], { opsiDari: "sub", peta: FOKUS }),
   p(30, "b2", "swipe", "Siapa pembeli Anda?", "b2", ["B2C", "B2B", "Keduanya"], { kiri: "B2C", kanan: "B2B", tengah: "Keduanya" }),
   p(40, "produk", "teks", "Produk atau layanan utama", "produk", [], { petunjuk: "Satu kalimat saja" }),
-  p(50, "pembeli", "multi", "Pembeli ideal: industri mana?", "pembeliIdeal", ["F&B", "Hotel", "Properti", "Manufaktur", "Ritel", "Korporat jasa", "Kesehatan", "Pendidikan", "Pemerintah"]),
-  p(51, "pemutus", "pilihan", "Siapa yang biasanya memutuskan membeli?", null, ["Pemilik", "Direktur", "HR", "Procurement", "Marketing", "Lainnya"], { jawaban: { b2: ["B2B", "Keduanya"] } }),
+  p(42, "contoh_klien", "teks", "Contoh klien Anda", null, [], { petunjuk: "1 sampai 3 nama, pisahkan dengan koma", cadangan: true }),
+  p(50, "pembeli", "multi", "Pembeli ideal: industri mana?", "pembeliIdeal", INDUSTRI_PEMBELI),
+  p(51, "pemutus", "pilihan", "Siapa yang biasanya memutuskan membeli?", null, ["Pemilik", "Direktur", "HR", "Procurement", "Marketing"], { jawaban: { b2: ["B2B", "Keduanya"] } }),
+  p(52, "sinyal", "multi", "Tanda calon pembeli sedang butuh produk Anda?", null, ["Buka cabang", "Menang tender", "Rekrutmen besar", "Renovasi", "Ganti manajemen", "Dapat pendanaan", "Pindah kantor", "Ekspansi ke kota baru"]),
   p(60, "wilayah", "multi", "Wilayah layanan", "wilayah", ["Jabodetabek", "Jawa Barat", "Jawa Tengah & DIY", "Jawa Timur", "Bali", "Sumatra", "Kalimantan", "Sulawesi", "Nasional"]),
-  p(70, "nilai", "pilihan", "Kisaran nilai satu transaksi", "nilaiTransaksi", ["Di bawah Rp 10 jt", "Rp 10 jt sampai 50 jt", "Rp 50 jt sampai 250 jt", "Rp 250 jt sampai 1 M", "Di atas Rp 1 M"]),
-  p(80, "cari", "multi", "Sedang mencari apa sekarang?", "sedangMencari", ["Klien", "Supplier", "Partner", "Karyawan", "Investor"]),
-  p(81, "urgensi", "swipe", "Seberapa mendesak?", "urgensi", ["Sekadar terbuka", "Sekarang", "3 bulan lagi"], { kiri: "Sekadar terbuka", kanan: "Sekarang", tengah: "3 bulan lagi" }),
+  p(70, "nilai", "pilihan", "Kisaran nilai satu transaksi", "nilaiTransaksi", ["Di bawah Rp 10 jt", "Rp 10 jt sampai 50 jt", "Rp 50 jt sampai 250 jt", "Rp 250 jt sampai 1 M", "Di atas Rp 1 M"], { tanpaLain: true }),
+  p(72, "good", "multi", "Referral yang bagus untuk Anda: siapa yang mau Anda temui?", null, ORANG_TEMUI),
+  p(74, "bad", "multi", "Referral yang tidak cocok untuk Anda?", null, ["Usaha mikro", "Perorangan", "Budget kecil", "Startup awal", "Pesaing langsung", "Luar wilayah layanan", "Pemerintah"], { cadangan: true }),
+  p(80, "cari", "multi", "Sedang mencari apa sekarang?", "sedangMencari", CARI),
+  p(81, "dicari", "teks", "Siapa persisnya yang sedang Anda cari?", null, [], { ...SEMUA_DIJAWAB("cari", CARI), petunjuk: "Mis. pemilik hotel di Bali, distributor kemasan" }),
+  p(82, "urgensi", "swipe", "Seberapa mendesak?", "urgensi", ["Sekadar terbuka", "Sekarang", "3 bulan lagi"], { kiri: "Sekadar terbuka", kanan: "Sekarang", tengah: "3 bulan lagi" }),
+  p(84, "butuh", "multi", "Supplier atau jasa apa yang rutin Anda butuhkan?", null, ["Percetakan", "Kemasan", "Logistik", "Agensi digital", "Software", "Akuntan & pajak", "Legal & notaris", "Asuransi", "Training", "Rekrutmen", "Katering", "Event organizer", "Kontraktor & renovasi", "Furnitur & interior", "IT support"]),
+  p(86, "market_baru", "multi", "Market baru yang mau Anda buka?", null, [...INDUSTRI_PEMBELI, "Wilayah baru", "Ekspor"]),
   p(90, "mitra", "multi", "Mitra Searah: bidang apa yang melayani klien yang sama dengan Anda, sebelum atau sesudah Anda?", "mitraSearah", ["Desain interior", "Arsitek", "Kontraktor", "Furnitur", "Agensi digital", "Event organizer", "Percetakan", "Konsultan pajak", "Akuntan", "Notaris", "Lawyer", "Asuransi", "Training", "Rekrutmen", "Software house", "Logistik", "Katering"]),
+  p(92, "kenal", "multi", "Anda punya akses dekat ke siapa saja?", null, ["Pemilik UKM", "HRD korporat", "Procurement korporat", "Pemilik hotel", "Pemilik restoran atau kafe", "Developer properti", "Kontraktor", "Arsitek dan desainer", "Sekolah dan kampus", "Rumah sakit dan klinik", "Pemerintah daerah", "Komunitas bisnis", "Investor"]),
   // Tambahan untuk klien Coach
   p(110, "klien_terbaik", "teks", "Klien terbaik Anda", null, [], { klien: true, petunjuk: "Siapa dan kenapa cocok" }),
-  p(111, "sinyal", "multi", "Tanda calon pembeli sedang butuh", null, ["Buka cabang", "Menang tender", "Rekrutmen besar", "Renovasi", "Ganti manajemen", "Dapat pendanaan"], { klien: true }),
   p(112, "jangan", "teks", "Jangan dijodohkan dengan", null, [], { klien: true, petunjuk: "Pesaing atau pihak yang dihindari" }),
-  p(113, "lama_putus", "pilihan", "Berapa lama pembeli biasanya memutuskan?", null, ["Kurang dari 2 minggu", "2 minggu sampai 2 bulan", "Lebih dari 2 bulan"], { klien: true }),
-  p(114, "kapasitas", "pilihan", "Kapasitas lead per bulan", null, ["1 sampai 3", "4 sampai 10", "11 sampai 25", "Lebih dari 25"], { klien: true }),
+  p(113, "lama_putus", "pilihan", "Berapa lama pembeli biasanya memutuskan?", null, ["Kurang dari 2 minggu", "2 minggu sampai 2 bulan", "Lebih dari 2 bulan"], { klien: true, tanpaLain: true }),
+  p(114, "kapasitas", "pilihan", "Kapasitas lead per bulan", null, ["1 sampai 3", "4 sampai 10", "11 sampai 25", "Lebih dari 25"], { klien: true, tanpaLain: true }),
   p(115, "fee", "pilihan", "Kesepakatan fee", null, ["10% dari nilai deal pertama", "Fee tetap per deal", "Dibahas dengan Coach"], { klien: true }),
   p(200, "izin", "izin", "Izin data", null, BAGIAN_IZIN),
 ];
@@ -140,6 +162,8 @@ export type Opsi = {
   klien?: boolean;
   /** Pintu 121 / link isi: hanya kolom ini. Kosong = form lengkap. */
   kolom?: string[];
+  /** Kunci data yang sudah terisi. Pertanyaan data lain (tanpa kolom profil) ikut ditanyakan. */
+  dataAda?: string[];
 };
 
 /**
@@ -149,10 +173,11 @@ export type Opsi = {
 export function bankUntuk(bank: Pertanyaan[], o: Opsi = {}): Pertanyaan[] {
   const urut = [...bank].sort((a, b) => a.urutan - b.urutan);
   const dasar = urut.filter((q) => !q.syarat.klien || o.klien);
-  if (!o.kolom?.length) return dasar;
+  if (!o.kolom?.length && o.dataAda === undefined) return dasar;
   const ikut = new Set<string>();
   for (const q of dasar) {
-    const langsung = kolomDari(q).some((k) => o.kolom!.includes(k));
+    const dataKosong = o.dataAda !== undefined && !q.kolomProfil && q.tipe !== "kontak" && !kunciAsal(q).length && !o.dataAda.includes(q.kunci);
+    const langsung = dataKosong || kolomDari(q).some((k) => o.kolom!.includes(k));
     const turunan = kunciAsal(q).some((k) => ikut.has(k));
     if (langsung || turunan || q.tipe === "izin") ikut.add(q.kunci);
   }
@@ -175,10 +200,24 @@ export function daftarPertanyaan(bank: Pertanyaan[], jawaban: Jawaban): Pertanya
     }
     hasil.push({ ...q, opsi });
   }
-  // Izin tidak boleh terpotong batas maksimal.
-  if (hasil.length <= MAKS_PERTANYAAN) return hasil;
-  const izin = hasil.filter((q) => q.tipe === "izin");
-  return [...hasil.filter((q) => q.tipe !== "izin").slice(0, MAKS_PERTANYAAN - izin.length), ...izin];
+  return batasi(hasil);
+}
+
+/**
+ * Maksimal MAKS_PERTANYAAN. Izin, bagian Coach (kunci c_), dan pertanyaan klien tidak pernah dibuang.
+ * Pertanyaan cadangan dibuang lebih dulu (dari belakang), lalu sisanya dari belakang.
+ */
+function batasi(hasil: Pertanyaan[]): Pertanyaan[] {
+  const tetap = (q: Pertanyaan) => q.tipe === "izin" || q.kunci.startsWith("c_") || Boolean(q.syarat.klien);
+  let lebih = hasil.length - MAKS_PERTANYAAN;
+  if (lebih <= 0) return hasil;
+  const buang = new Set<Pertanyaan>();
+  for (const pass of [(q: Pertanyaan) => Boolean(q.syarat.cadangan), () => true])
+    for (const q of [...hasil].reverse()) {
+      if (lebih <= 0) break;
+      if (!tetap(q) && !buang.has(q) && pass(q)) { buang.add(q); lebih--; }
+    }
+  return hasil.filter((q) => !buang.has(q));
 }
 
 export type HasilSimpan = {

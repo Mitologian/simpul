@@ -1,0 +1,29 @@
+import Link from "next/link";
+import { wajibCoach } from "@/lib/auth";
+import { jumlahAntrean } from "@/lib/data";
+import { Tabs, BottomNav } from "@/components/nav";
+
+export default async function CoachLayout({ children }: { children: React.ReactNode }) {
+  await wajibCoach();
+  const antrean = await jumlahAntrean();
+  return (
+    <>
+      <header className="top">
+        <div className="tr">
+          <Link className="logo" href="/"><i>●●</i>Simpul</Link>
+          <Tabs antrean={antrean} />
+          <span className="sp" />
+          <Link className="btn sm desk" href="/catat" style={{ minHeight: 40 }}>● Catat 121</Link>
+          <details className="menu">
+            <summary className="av" aria-label="Menu lainnya">DD</summary>
+            <div className="dd">
+              <Link href="/pengaturan">Pengaturan<small>Riset harian, pertanyaan form</small></Link>
+            </div>
+          </details>
+        </div>
+      </header>
+      <main>{children}</main>
+      <BottomNav antrean={antrean} />
+    </>
+  );
+}

@@ -1,0 +1,218 @@
+import {
+  pgTable, uuid, text, boolean, integer, smallint, bigint, numeric, date,
+  timestamp, jsonb, index, uniqueIndex, pgEnum,
+} from "drizzle-orm/pg-core";
+
+const ts = (name: string) => timestamp(name, { withTimezone: true });
+const created = () => ts("created_at").defaultNow().notNull();
+const updated = () => ts("updated_at").defaultNow().notNull();
+
+/** Asal data sebuah kolom atau profil. */
+export const sumberEnum = pgEnum("sumber", ["121", "isi_sendiri", "riset", "impor", "coach"]);
+
+/**
+ * Satu profil per bisnis. Dua label status: kenal Coach atau belum, klien atau bukan.
+ * Kolom inti dipakai pencocokan. Jawaban form lain masuk ke `data`.
+ */
+export const profiles = pgTable("profiles", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nama: text("nama").notNull(),
+  bisnis: text("bisnis").notNull(),
+  industri: text("industri"),
+  subIndustri: text("sub_industri"),
+  wa: text("wa"),
+  email: text("email"),
+  kota: text("kota"),
+  produk: text("produk"),
+  pembeliIdeal: text("pembeli_ideal"),
+  b2: text("b2"), // "B2B" | "B2C" | "keduanya"
+  wilayah: text("wilayah"),
+  nilaiTransaksi: text("nilai_transaksi"),
+  sedangMencari: text("sedang_mencari"),
+  urgensi: text("urgensi"),
+  mitraSearah: text("mitra_searah"),
+  kenalCoach: boolean("kenal_coach").default(false).notNull(),
+  klien: boolean("klien").default(false).notNull(),
+  /** 0 belum kenal, 1 kenal, 2 paham, 3 referral (skala 121 Notebook). */
+  kedalaman: smallint("kedalaman").default(0).notNull(),
+  sumber: sumberEnum("sumber").default("coach").notNull(),
+  sumberUrl: text("sumber_url"),
+  /** Bagian profil yang boleh ditunjukkan ke calon kenalan. */
+  izinBagikan: jsonb("izin_bagikan").$type<string[]>().default([]).notNull(),
+  /** Jawaban form lain, per kunci pertanyaan. */
+  data: jsonb("data").$type<Record<string, unknown>>().default({}).notNull(),
+  /** Asal tiap kolom: { kolom: "121" | "isi_sendiri" | ... }. */
+  asalKolom: jsonb("asal_kolom").$type<Record<string, string>>().default({}).notNull(),
+  /** Kolom yang AI ragukan, menunggu dicek Coach. */
+  ragu: jsonb("ragu").$type<string[]>().default([]).notNull(),
+  idLama: text("id_lama"), // pid dari 121 Notebook
+  dihapusAt: ts("dihapus_at"),
+  createdAt: created(),
+  updatedAt: updated(),
+}, (t) => [
+  index("profiles_industri_idx").on(t.industri),
+  uniqueIndex("profiles_id_lama_idx").on(t.idLama),
+]);
+
+/** Klien Coach dan kesepakatan fee (Coach = agen sales untuk penjual). */
+export const clients = pgTable("clients", {
+  profileId: uuid("profile_id").primaryKey().references(() => profiles.id),
+  feePersen: numeric("fee_persen", { precision: 5, scale: 2 }).default("10").notNull(),
+  mulai: date("mulai"),
+  catatan: text("catatan"),
+  createdAt: created(),
+});
+
+/** Satu baris per sesi 121. Sama dengan tab Sessions di 121 Notebook. */
+export const sessions121 = pgTable("sessions_121", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  profileId: uuid("profile_id").notNull().references(() => profiles.id),
+  tanggal: date("tanggal").notNull(),
+  chapter: text("chapter"),
+  klasifikasi: text("klasifikasi"),
+  kedalaman: smallint("kedalaman"),
+  /** bread, cheese, meat, trigger, sphere, klien, good, bad, notes dan isian lain. */
+  catatan: jsonb("catatan").$type<Record<string, string>>().default({}).notNull(),
+  siapaDikenal: text("siapa_dikenal"),
+  cocokJadiKlien: text("cocok_jadi_klien"), // ya | mungkin | tidak
+  nextStep: text("next_step"),
+  sumber: text("sumber").default("manual").notNull(), // brief | rekam | zoom | manual | impor
+  transkrip: text("transkrip"),
+  idLama: text("id_lama"),
+  createdAt: created(),
+  updatedAt: updated(),
+}, (t) => [index("s121_profile_idx").on(t.profileId), index("s121_tanggal_idx").on(t.tanggal)]);
+
+export const schedules = pgTable("schedules", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  profileId: uuid("profile_id").notNull().references(() => profiles.id),
+  mulai: ts("mulai").notNull(),
+  tempat: text("tempat"),
+  agenda: text("agenda"),
+  gcalEventId: text("gcal_event_id"),
+  pengingatAt: ts("pengingat_at"),
+  batalAt: ts("batal_at"),
+  createdAt: created(),
+});
+
+/** Referral pribadi dan Givers Gain (gratis). Intro berbayar ada di `matches`. */
+export const referrals = pgTable("referrals", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  profileId: uuid("profile_id").notNull().references(() => profiles.id),
+  tanggal: date("tanggal").notNull(),
+  arah: text("arah").notNull(), // masuk | keluar
+  deskripsi: text("deskripsi").notNull(),
+  status: text("status").default("diproses").notNull(), // diproses | jadi | gagal
+  nilai: bigint("nilai", { mode: "number" }),
+  createdAt: created(),
+});
+
+export const statusSimpul = pgEnum("status_simpul", [
+  "antrean", "dilewati", "japri", "grup", "bertemu", "proposal", "deal", "gagal",
+]);
+export const jawabOptin = pgEnum("jawab_optin", ["belum", "mau", "tidak"]);
+
+/**
+ * Simpul = pasangan yang diajukan AI. `a` = pihak penjual (biasanya klien Coach),
+ * `b` = pihak pembeli. Japri dikirim ke pembeli dulu, lalu ke penjual setelah pembeli mau.
+ */
+export const matches = pgTable("matches", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  aId: uuid("a_id").notNull().references(() => profiles.id),
+  bId: uuid("b_id").notNull().references(() => profiles.id),
+  viaId: uuid("via_id").references(() => profiles.id),
+  jalur: text("jalur").notNull(), // cocok_langsung | sinyal_beli | mitra_searah | influencer | jalur_hangat
+  skor: smallint("skor").notNull(),
+  faktor: jsonb("faktor").$type<Record<string, number>>().default({}).notNull(),
+  alasan: text("alasan").notNull(),
+  peluang: text("peluang"),
+  status: statusSimpul("status").default("antrean").notNull(),
+  alasanLewati: text("alasan_lewati"),
+  jawabA: jawabOptin("jawab_a").default("belum").notNull(),
+  jawabB: jawabOptin("jawab_b").default("belum").notNull(),
+  alasanA: text("alasan_a"),
+  alasanB: text("alasan_b"),
+  disetujuiAt: ts("disetujui_at"),
+  grupAt: ts("grup_at"),
+  tanyaHasilAt: ts("tanya_hasil_at"),
+  nilai: bigint("nilai", { mode: "number" }),
+  feePersen: numeric("fee_persen", { precision: 5, scale: 2 }),
+  feeStatus: text("fee_status"), // belum | masuk
+  feeMasukAt: ts("fee_masuk_at"),
+  createdAt: created(),
+  updatedAt: updated(),
+}, (t) => [index("matches_status_idx").on(t.status)]);
+
+/** Link sekali pakai tanpa login: opt-in perkenalan atau isi profil sendiri. */
+export const links = pgTable("links", {
+  token: text("token").primaryKey(),
+  jenis: text("jenis").notNull(), // optin | isi
+  matchId: uuid("match_id").references(() => matches.id),
+  sisi: text("sisi"), // a | b (untuk optin)
+  profileId: uuid("profile_id").references(() => profiles.id),
+  /** Untuk link isi: hanya kolom ini yang ditanyakan. Kosong = form lengkap. */
+  kolom: jsonb("kolom").$type<string[]>().default([]).notNull(),
+  kedaluwarsaAt: ts("kedaluwarsa_at").notNull(),
+  dipakaiAt: ts("dipakai_at"),
+  createdAt: created(),
+});
+
+/** Bank pertanyaan form adaptif. AI boleh mengubah langsung, perubahan dicatat. */
+export const questions = pgTable("questions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  kunci: text("kunci").notNull().unique(),
+  teks: text("teks").notNull(),
+  tipe: text("tipe").notNull(), // swipe | pilihan | urut | skor | teks
+  opsi: jsonb("opsi").$type<string[]>().default([]).notNull(),
+  /** Muncul jika: { industri?: string[], klien?: boolean, jawaban?: {kunci: nilai} } */
+  syarat: jsonb("syarat").$type<Record<string, unknown>>().default({}).notNull(),
+  kolomProfil: text("kolom_profil"), // kolom profil yang diisi jawaban ini
+  urutan: integer("urutan").default(100).notNull(),
+  aktif: boolean("aktif").default(true).notNull(),
+  updatedAt: updated(),
+});
+
+export const questionLog = pgTable("question_log", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  questionId: uuid("question_id").references(() => questions.id),
+  oleh: text("oleh").notNull(), // ai | coach
+  perubahan: text("perubahan").notNull(),
+  alasan: text("alasan"),
+  createdAt: created(),
+});
+
+/** Percakapan Coach dengan asisten. `kartu` = kartu aksi di dalam pesan. */
+export const chatMessages = pgTable("chat_messages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  peran: text("peran").notNull(), // coach | asisten
+  isi: text("isi").notNull(),
+  kartu: jsonb("kartu").$type<unknown[]>().default([]).notNull(),
+  jenis: text("jenis").default("chat").notNull(), // chat | laporan_pagi | pengingat
+  createdAt: created(),
+}, (t) => [index("chat_created_idx").on(t.createdAt)]);
+
+/** Riset AI: melengkapi profil, mencari prospek, memantau sinyal beli. */
+export const researchJobs = pgTable("research_jobs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  jenis: text("jenis").notNull(), // lengkapi | prospek | sinyal
+  profileId: uuid("profile_id").references(() => profiles.id),
+  status: text("status").default("antre").notNull(), // antre | jalan | selesai | gagal
+  hasil: jsonb("hasil"),
+  sumber: jsonb("sumber").$type<string[]>().default([]).notNull(),
+  token: integer("token"),
+  createdAt: created(),
+  selesaiAt: ts("selesai_at"),
+});
+
+/** Bobot faktor skor. Bergeser setelah data deal cukup. */
+export const scoreWeights = pgTable("score_weights", {
+  faktor: text("faktor").primaryKey(),
+  bobot: numeric("bobot", { precision: 6, scale: 3 }).notNull(),
+  updatedAt: updated(),
+});
+
+export const settings = pgTable("settings", {
+  kunci: text("kunci").primaryKey(),
+  nilai: jsonb("nilai").notNull(),
+  updatedAt: updated(),
+});

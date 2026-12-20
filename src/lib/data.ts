@@ -1,0 +1,184 @@
+import "server-only";
+import { and, asc, desc, eq, gte, inArray, isNull, sql, ilike, or } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { db, schema as s } from "@/db";
+import { seninIni } from "./format";
+
+const A = alias(s.profiles, "a");
+const B = alias(s.profiles, "b");
+const V = alias(s.profiles, "v");
+
+export const JALAN = ["japri", "grup", "bertemu", "proposal"] as const;
+
+export type Simpul = Awaited<ReturnType<typeof daftarSimpul>>[number];
+
+/** Simpul beserta profil kedua pihak dan perantara. */
+export async function daftarSimpul(filter?: { status?: (typeof s.statusSimpul.enumValues)[number][]; id?: string }) {
+  const where = [];
+  if (filter?.status) where.push(inArray(s.matches.status, filter.status));
+  if (filter?.id) where.push(eq(s.matches.id, filter.id));
+  return db
+    .select({ m: s.matches, a: A, b: B, via: V })
+    .from(s.matches)
+    .innerJoin(A, eq(A.id, s.matches.aId))
+    .innerJoin(B, eq(B.id, s.matches.bId))
+    .leftJoin(V, eq(V.id, s.matches.viaId))
+    .where(where.length ? and(...where) : undefined)
+    .orderBy(desc(s.matches.skor), desc(s.matches.updatedAt));
+}
+
+export async function satuSimpul(id: string) {
+  return (await daftarSimpul({ id }))[0] ?? null;
+}
+
+export async function jumlahAntrean() {
+  const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(s.matches).where(eq(s.matches.status, "antrean"));
+  return r?.n ?? 0;
+}
+
+/** 121 per minggu untuk n minggu terakhir, minggu ini paling akhir. */
+export async function per121Mingguan(n: number) {
+  const senin = seninIni();
+  const awal = new Date(senin + "T00:00:00Z");
+  awal.setUTCDate(awal.getUTCDate() - 7 * (n - 1));
+  const rows = await db
+    .select({ tanggal: s.sessions121.tanggal })
+    .from(s.sessions121)
+    .where(gte(s.sessions121.tanggal, awal.toISOString().slice(0, 10)));
+  const hasil = Array(n).fill(0) as number[];
+  for (const r of rows) {
+    const i = Math.floor((new Date(r.tanggal + "T00:00:00Z").getTime() - awal.getTime()) / (7 * 864e5));
+    if (i >= 0 && i < n) hasil[i]++;
+  }
+  return hasil;
+}
+
+export async function ringkasan() {
+  const [antrean, jalan, fee, mingguIni] = await Promise.all([
+    jumlahAntrean(),
+    db.select({ n: sql<number>`count(*)::int` }).from(s.matches).where(inArray(s.matches.status, [...JALAN])),
+    db
+      .select({ n: sql<number>`coalesce(sum(${s.matches.nilai} * coalesce(${s.matches.feePersen}, 10) / 100), 0)::float` })
+      .from(s.matches)
+      .where(and(eq(s.matches.status, "deal"), or(isNull(s.matches.feeStatus), eq(s.matches.feeStatus, "belum")))),
+    db.select({ n: sql<number>`count(*)::int` }).from(s.sessions121).where(gte(s.sessions121.tanggal, seninIni())),
+  ]);
+  return { antrean, introJalan: jalan[0]?.n ?? 0, feeBelum: fee[0]?.n ?? 0, minggu121: mingguIni[0]?.n ?? 0 };
+}
+
+export async function jadwalMendatang(limit = 10) {
+  return db
+    .select({ j: s.schedules, p: s.profiles })
+    .from(s.schedules)
+    .innerJoin(s.profiles, eq(s.profiles.id, s.schedules.profileId))
+    .where(and(gte(s.schedules.mulai, sql`now() - interval '2 hours'`), isNull(s.schedules.batalAt)))
+    .orderBy(asc(s.schedules.mulai))
+    .limit(limit);
+}
+
+/** Intro di tahap japri yang belum dijawab lebih dari `hari` hari. */
+export async function introMenunggu(hari = 3) {
+  const rows = await daftarSimpul({ status: ["japri"] });
+  const batas = Date.now() - hari * 864e5;
+  return rows.filter((r) => (r.m.disetujuiAt?.getTime() ?? Date.now()) < batas && (r.m.jawabB === "belum" || (r.m.jawabB === "mau" && r.m.jawabA === "belum")));
+}
+
+export async function feeBelumMasuk() {
+  const rows = await daftarSimpul({ status: ["deal"] });
+  return rows.filter((r) => r.m.feeStatus !== "masuk");
+}
+
+/** Kolom inti yang masih kosong di sebuah profil. */
+export const KOLOM_INTI: [keyof typeof s.profiles.$inferSelect, string][] = [
+  ["produk", "Produk atau jasa"],
+  ["pembeliIdeal", "Pembeli ideal"],
+  ["nilaiTransaksi", "Nilai transaksi"],
+  ["wilayah", "Wilayah layanan"],
+  ["sedangMencari", "Sedang mencari"],
+  ["urgensi", "Urgensi"],
+  ["mitraSearah", "Mitra Searah"],
+  ["b2", "B2B atau B2C"],
+  ["industri", "Industri"],
+  ["wa", "Nomor WhatsApp"],
+];
+export function kolomKosong(p: typeof s.profiles.$inferSelect) {
+  return KOLOM_INTI.filter(([k]) => !p[k]).map(([, l]) => l);
+}
+
+export async function sesiTerakhir(profileIds: string[]) {
+  if (!profileIds.length) return new Map<string, string>();
+  const rows = await db
+    .select({ id: s.sessions121.profileId, t: sql<string>`max(${s.sessions121.tanggal})::text` })
+    .from(s.sessions121)
+    .where(inArray(s.sessions121.profileId, profileIds))
+    .groupBy(s.sessions121.profileId);
+  return new Map(rows.map((r) => [r.id, r.t]));
+}
+
+export type FilterNetwork = { q?: string; f?: string[]; ind?: string };
+export const FILTER_NETWORK: [string, string][] = [
+  ["klien", "Klien"],
+  ["kenal", "Kenal Coach"],
+  ["riset", "Hasil riset AI"],
+  ["lama", "Lama tidak disapa"],
+  ["cari", "Sedang mencari"],
+];
+
+/** Network: hanya mengembalikan data kalau ada filter atau pencarian. */
+export async function cariNetwork(f: FilterNetwork) {
+  const w = [isNull(s.profiles.dihapusAt)];
+  if (f.q) {
+    const q = `%${f.q}%`;
+    w.push(or(ilike(s.profiles.nama, q), ilike(s.profiles.bisnis, q), ilike(s.profiles.produk, q), ilike(s.profiles.subIndustri, q), ilike(s.profiles.sedangMencari, q))!);
+  }
+  if (f.ind) w.push(eq(s.profiles.industri, f.ind));
+  const fl = f.f ?? [];
+  if (fl.includes("klien")) w.push(eq(s.profiles.klien, true));
+  if (fl.includes("kenal")) w.push(eq(s.profiles.kenalCoach, true));
+  if (fl.includes("riset")) w.push(eq(s.profiles.kenalCoach, false));
+  if (fl.includes("cari")) w.push(sql`coalesce(${s.profiles.sedangMencari}, '') <> ''`);
+  if (fl.includes("lama"))
+    w.push(sql`${s.profiles.kenalCoach} and coalesce((select max(tanggal) from sessions_121 x where x.profile_id = ${s.profiles.id}), '1900-01-01') < (now() - interval '90 days')::date`);
+  const rows = await db.select().from(s.profiles).where(and(...w)).orderBy(asc(s.profiles.nama)).limit(300);
+  const last = await sesiTerakhir(rows.map((r) => r.id));
+  return rows.map((p) => ({ p, last: last.get(p.id) ?? null }));
+}
+
+export async function daftarIndustri() {
+  const rows = await db.selectDistinct({ i: s.profiles.industri }).from(s.profiles).where(isNull(s.profiles.dihapusAt));
+  return rows.map((r) => r.i).filter(Boolean).sort() as string[];
+}
+
+export async function jumlahProfil() {
+  const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(s.profiles).where(isNull(s.profiles.dihapusAt));
+  return r?.n ?? 0;
+}
+
+export async function chatTerakhir(limit = 40) {
+  const rows = await db.select().from(s.chatMessages).orderBy(desc(s.chatMessages.createdAt)).limit(limit);
+  return rows.reverse();
+}
+
+export async function referralList() {
+  return db
+    .select({ r: s.referrals, p: s.profiles })
+    .from(s.referrals)
+    .innerJoin(s.profiles, eq(s.profiles.id, s.referrals.profileId))
+    .orderBy(desc(s.referrals.tanggal));
+}
+
+export async function catatanTerakhir(limit = 30) {
+  return db
+    .select({ c: s.sessions121, p: s.profiles })
+    .from(s.sessions121)
+    .innerJoin(s.profiles, eq(s.profiles.id, s.sessions121.profileId))
+    .orderBy(desc(s.sessions121.tanggal))
+    .limit(limit);
+}
+
+/** Orang yang dikenal tapi sudah lama tidak 121, untuk saran tindak lanjut. */
+export async function lamaTidakDisapa(limit = 6) {
+  return (await cariNetwork({ f: ["lama"] })).slice(0, limit);
+}
+
+

@@ -1,0 +1,50 @@
+import Link from "next/link";
+import { Fragment } from "react";
+import { notFound } from "next/navigation";
+import { desc, eq } from "drizzle-orm";
+import { db, schema as s } from "@/db";
+import { daftarSimpul, kolomKosong } from "@/lib/data";
+import { DALAM, tgl, depan, waUrl } from "@/lib/format";
+
+export default async function Profil({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const [p] = await db.select().from(s.profiles).where(eq(s.profiles.id, id));
+  if (!p) notFound();
+  const [sesi, simpul] = await Promise.all([
+    db.select().from(s.sessions121).where(eq(s.sessions121.profileId, id)).orderBy(desc(s.sessions121.tanggal)),
+    daftarSimpul().then((r) => r.filter((x) => x.m.aId === id || x.m.bId === id)),
+  ]);
+  const kosong = kolomKosong(p);
+  const baris: [string, string | null][] = [
+    ["Bisnis", p.bisnis], ["Industri", [p.industri, p.subIndustri].filter(Boolean).join(" · ") || null], ["Produk", p.produk],
+    ["Pembeli ideal", p.pembeliIdeal], ["B2B atau B2C", p.b2], ["Wilayah", p.wilayah], ["Nilai transaksi", p.nilaiTransaksi],
+    ["Sedang mencari", p.sedangMencari], ["Urgensi", p.urgensi], ["Mitra Searah", p.mitraSearah], ["WhatsApp", p.wa], ["Email", p.email],
+  ];
+  return (
+    <div style={{ maxWidth: 760 }}>
+      <Link href="/network" className="small">← Network</Link>
+      <h1 style={{ marginTop: 8 }}>{p.nama}</h1>
+      <div className="row" style={{ margin: "10px 0 14px" }}>
+        {p.klien && <span className="tag">Klien</span>}
+        <span className="tag n">{p.kenalCoach ? DALAM[p.kedalaman] : "Belum kenal"}</span>
+        <span className="sub">sumber: {p.sumber}</span>
+      </div>
+      <dl className="kv">{baris.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v ?? <span className="sub">-</span>}</dd></Fragment>)}</dl>
+      {kosong.length > 0 && <div className="gapb"><b>Masih kosong:</b> {kosong.join(" · ")}</div>}
+      <div className="row" style={{ marginTop: 16 }}>
+        {p.kenalCoach && <Link className="btn sm" href={`/catat?p=${p.id}`}>Catat 121</Link>}
+        {p.kenalCoach && <Link className="btn sm line" href={`/121?tab=jadwal&p=${p.id}`}>Jadwalkan</Link>}
+        {p.wa && <a className="btn sm wa" target="_blank" rel="noopener" href={waUrl(p.wa, `Halo ${depan(p.nama)}, apa kabar bisnisnya?`)}>WhatsApp</a>}
+      </div>
+      <div className="lab" style={{ marginTop: 20 }}>Simpul dan intro <span className="c">{simpul.length}</span></div>
+      {simpul.map(({ m, a, b }) => {
+        const lain = m.aId === id ? b : a;
+        return <Link className="li" key={m.id} href={`/simpul/${m.id}`} style={{ textDecoration: "none", color: "inherit" }}><div className="av">{depan(lain.nama)[0]}</div><div className="sp"><b>{lain.bisnis}</b><span className="s">{m.status} · skor {m.skor}</span></div></Link>;
+      })}
+      {simpul.length === 0 && <p className="sub">Belum ada.</p>}
+      <div className="lab" style={{ marginTop: 20 }}>121 <span className="c">{sesi.length}</span></div>
+      {sesi.map((x) => <div className="li" key={x.id} style={{ cursor: "default" }}><div className="sp"><b>{tgl(x.tanggal)}</b><span className="s">{x.nextStep ? `next: ${x.nextStep}` : x.sumber}</span></div></div>)}
+      {sesi.length === 0 && <p className="sub">Belum pernah.</p>}
+    </div>
+  );
+}

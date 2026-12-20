@@ -1,0 +1,158 @@
+import Link from "next/link";
+import { asc, eq } from "drizzle-orm";
+import { db, schema as s } from "@/db";
+import { per121Mingguan, jadwalMendatang, referralList, catatanTerakhir, lamaTidakDisapa } from "@/lib/data";
+import { tambahJadwal } from "@/lib/aksi";
+import { Ring } from "@/components/ikon";
+import { inisial, depan, tgl, jadwal as fmtJadwal, rp, waUrl, DALAM, hariIni } from "@/lib/format";
+
+const TAB = [["lanjut", "Tindak lanjut"], ["jadwal", "Jadwal"], ["referral", "Referral"], ["catatan", "Catatan"]] as const;
+
+function statistik(w: number[]) {
+  const sel = w.slice(0, -1); // minggu berjalan belum selesai
+  const rata = sel.length ? sel.reduce((a, b) => a + b, 0) / sel.length : 0;
+  const kena = sel.length ? Math.round((sel.filter((x) => x >= 4).length / sel.length) * 100) : 0;
+  let best = 0, cur = 0;
+  for (const x of sel) { cur = x >= 4 ? cur + 1 : 0; best = Math.max(best, cur); }
+  let streak = 0;
+  for (let i = sel.length - 1; i >= 0 && sel[i] >= 4; i--) streak++;
+  return { rata, kena, best, streak };
+}
+
+export default async function Halaman121({ searchParams }: { searchParams: Promise<{ tab?: string; p?: string }> }) {
+  const { tab = "lanjut", p } = await searchParams;
+  const w = await per121Mingguan(26);
+  const n = w[25];
+  const w8 = w.slice(-8);
+  const st = statistik(w);
+  const jadwal = await jadwalMendatang(20);
+
+  let isi: React.ReactNode = null;
+  if (tab === "jadwal") {
+    const kenal = await db.select({ id: s.profiles.id, nama: s.profiles.nama }).from(s.profiles).where(eq(s.profiles.kenalCoach, true)).orderBy(asc(s.profiles.nama));
+    isi = (
+      <div className="grid2" style={{ marginTop: 10, alignItems: "start" }}>
+        <div>
+          {jadwal.length === 0 && <p className="empty-note">Belum ada jadwal.</p>}
+          {jadwal.map(({ j, p }) => (
+            <div className="card" key={j.id} style={{ marginBottom: 10 }}>
+              <div className="row" style={{ flexWrap: "nowrap" }}>
+                <div className="av g">{inisial(p.nama)}</div>
+                <div className="sp"><b>{p.nama}</b><div className="sub">{fmtJadwal(j.mulai)}{j.tempat ? ` · ${j.tempat}` : ""}</div></div>
+                {j.gcalEventId && <span className="tag g">Calendar</span>}
+              </div>
+              {j.agenda && <p className="sub" style={{ marginTop: 8 }}>Agenda: {j.agenda}</p>}
+              {p.wa && <div className="row" style={{ marginTop: 10 }}><a className="btn sm wa" target="_blank" rel="noopener" href={waUrl(p.wa, `Halo ${depan(p.nama)}, mengingatkan 121 kita ${fmtJadwal(j.mulai)}${j.tempat ? " di " + j.tempat : ""}. Sampai ketemu!`)}>Ingatkan</a></div>}
+            </div>
+          ))}
+        </div>
+        <form className="card" action={tambahJadwal}>
+          <h2>Jadwalkan 121</h2>
+          <label className="l" htmlFor="jw">Dengan</label>
+          <select id="jw" name="profileId" defaultValue={p} required>{kenal.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}</select>
+          <div className="row" style={{ flexWrap: "nowrap" }}>
+            <div className="sp"><label className="l" htmlFor="jd">Tanggal</label><input type="date" id="jd" name="tanggal" defaultValue={hariIni()} required /></div>
+            <div className="sp"><label className="l" htmlFor="jt">Jam</label><input type="time" id="jt" name="jam" defaultValue="10:00" /></div>
+          </div>
+          <label className="l" htmlFor="jp">Tempat</label><input type="text" id="jp" name="tempat" placeholder="Zoom, kafe, kantor…" />
+          <label className="l" htmlFor="ja">Agenda</label><input type="text" id="ja" name="agenda" />
+          <p className="sub" style={{ marginTop: 10 }}>Sinkron ke Google Calendar menyusul.</p>
+          <button className="btn full" style={{ marginTop: 14 }}>Simpan jadwal</button>
+        </form>
+      </div>
+    );
+  } else if (tab === "referral") {
+    const refs = await referralList();
+    const nilai = refs.filter((x) => x.r.status === "jadi").reduce((a, x) => a + (x.r.nilai ?? 0), 0);
+    isi = (
+      <>
+        <div className="kp3" style={{ marginTop: 10 }}>
+          <div><b>{refs.filter((x) => x.r.arah === "masuk").length}</b><span>referral diterima</span></div>
+          <div><b>{refs.filter((x) => x.r.arah === "keluar").length}</b><span>referral diberikan</span></div>
+          <div><b>{rp(nilai)}</b><span>nilai jadi</span></div>
+        </div>
+        <p className="hint" style={{ marginTop: 12 }}>Referral pribadi dan Givers Gain, gratis. Intro berbayar ada di menu Simpul.</p>
+        {refs.map(({ r, p }) => (
+          <div className="li" key={r.id} style={{ cursor: "default" }}>
+            <div className={`av ${r.arah === "masuk" ? "gr" : ""}`}>{r.arah === "masuk" ? "⬇" : "⬆"}</div>
+            <div className="sp"><b>{r.deskripsi}</b><span className="s">{tgl(r.tanggal)} · {r.arah === "masuk" ? "dapat dari" : "beri ke"} {p.nama}</span></div>
+            <span className={`tag ${r.status === "jadi" ? "g" : "y"}`}>{r.status}{r.nilai ? ` · ${rp(r.nilai)}` : ""}</span>
+          </div>
+        ))}
+      </>
+    );
+  } else if (tab === "catatan") {
+    const c = await catatanTerakhir();
+    isi = (
+      <div style={{ marginTop: 10 }}>
+        {c.length === 0 && <p className="empty-note">Belum ada catatan 121.</p>}
+        {c.map(({ c, p }) => (
+          <Link className="li" key={c.id} href={`/network/${p.id}`} style={{ textDecoration: "none", color: "inherit" }}>
+            <div className="av">{inisial(p.nama)}</div>
+            <div className="sp"><b>{p.nama}</b><span className="s">{p.bisnis}{c.nextStep ? ` · next: ${c.nextStep}` : ""}</span></div>
+            <span className="s">{tgl(c.tanggal)}</span>
+          </Link>
+        ))}
+      </div>
+    );
+  } else {
+    const [lama, akhir] = await Promise.all([lamaTidakDisapa(6), catatanTerakhir(12)]);
+    const nx = akhir.filter((x) => x.c.nextStep).slice(0, 6);
+    isi = (
+      <div className="pgrid" style={{ marginTop: 10 }}>
+        {nx.map(({ c, p }) => (
+          <div className="card" key={c.id}>
+            <div className="row" style={{ flexWrap: "nowrap" }}><div className="av">{inisial(p.nama)}</div><div className="sp"><b>{p.nama}</b><div className="sub">{p.bisnis} · {tgl(c.tanggal)}</div></div></div>
+            <div style={{ background: "var(--red2)", color: "var(--redt)", borderRadius: 10, padding: "6px 10px", fontSize: 13, marginTop: 10 }}>→ {c.nextStep}</div>
+            <div className="row" style={{ marginTop: 10 }}><Link className="btn sm" href={`/121?tab=jadwal&p=${p.id}`}>Jadwalkan</Link></div>
+          </div>
+        ))}
+        {lama.map(({ p, last }) => (
+          <div className="card" key={p.id}>
+            <div className="row" style={{ flexWrap: "nowrap" }}><div className="av g">{inisial(p.nama)}</div><div className="sp"><b>{p.nama}</b><div className="sub">{p.bisnis} · {DALAM[p.kedalaman]}</div></div></div>
+            <div style={{ background: "var(--bg2)", borderRadius: 10, padding: "6px 10px", fontSize: 13, marginTop: 10 }}>→ {last ? `Terakhir 121 ${tgl(last)}` : "Belum pernah 121"}</div>
+            <div className="row" style={{ marginTop: 10 }}>
+              <Link className="btn sm" href={`/121?tab=jadwal&p=${p.id}`}>Jadwalkan</Link>
+              {p.wa && <a className="btn sm wa" target="_blank" rel="noopener" href={waUrl(p.wa, `Halo ${depan(p.nama)}, apa kabar? Kapan bisa 121 lagi?`)}>WhatsApp</a>}
+            </div>
+          </div>
+        ))}
+        {nx.length + lama.length === 0 && <p className="empty-note">Belum ada yang perlu ditindaklanjuti.</p>}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="row"><h1 className="sp">121</h1><Link className="btn" href="/catat">● Catat 121</Link></div>
+      <div className="grid2" style={{ marginTop: 16, alignItems: "stretch" }}>
+        <div className="hero" style={{ flexDirection: "column", alignItems: "stretch" }}>
+          <div className="row" style={{ flexWrap: "nowrap", gap: 14 }}>
+            <Ring n={n} />
+            <div><small>MINGGU INI</small><b>{n >= 4 ? "Target tercapai" : `${4 - n} lagi untuk target`}</b><div className="sm2">{jadwal.length} terjadwal · streak {st.streak} minggu</div></div>
+          </div>
+          <div className="bars">
+            <div className="tline" style={{ bottom: (4 / 5) * 66 + 18 }} />
+            {w8.map((c, i) => (
+              <div key={i} className={`${c >= 4 ? "hit" : ""} ${i === 7 ? "cur" : ""}`}><span>{c || ""}</span><i style={{ height: (Math.max(Math.min(c, 5), 0.2) / 5) * 66 }} /></div>
+            ))}
+          </div>
+          <div className="sm2">8 minggu terakhir · garis putus = target 4</div>
+        </div>
+        <div className="card">
+          <h2>Konsistensi 26 minggu</h2>
+          <div className="strip">{w.map((c, i) => <i key={i} className={c >= 4 ? "h" : c >= 1 ? "p" : ""} />)}</div>
+          <div className="kp3">
+            <div><b>{st.rata.toFixed(1).replace(".", ",")}</b><span>rata-rata per minggu</span></div>
+            <div><b>{st.kena}%</b><span>minggu kena target</span></div>
+            <div><b>{st.best}</b><span>streak terpanjang</span></div>
+          </div>
+        </div>
+      </div>
+      <nav className="seg2" aria-label="Bagian 121">
+        {TAB.map(([k, l]) => <Link key={k} href={`/121?tab=${k}`} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined}>{l}</Link>)}
+      </nav>
+      {isi}
+    </>
+  );
+}

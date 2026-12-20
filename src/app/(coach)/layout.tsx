@@ -17,7 +17,9 @@ export default async function CoachLayout({ children }: { children: React.ReactN
           <span className="sp" />
           <Link className="btn sm desk" href="/catat" style={{ minHeight: 40 }}>● Catat 121</Link>
           <details className="menu">
-            <summary className="av" aria-label="Menu lainnya">DD</summary>
+            <summary className="av foto" aria-label="Menu lainnya">
+              {/* eslint-disable-next-line @next/next/no-img-element -- foto kecil statis, tanpa optimasi gambar di Workers */}
+              <img src="/ikon/coach.jpg" alt="" width={38} height={38} /></summary>
             <div className="dd">
               <Link href="/pengaturan">Pengaturan<small>Riset harian, pertanyaan form</small></Link>
             </div>

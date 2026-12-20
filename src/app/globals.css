@@ -1,10 +1,11 @@
 /* Gaya diambil dari mockup v4 (gaya 121 Notebook). */
-:root{color-scheme:light dark;
---bg:light-dark(#ffffff,#161314);--bg2:light-dark(#f5f3f3,#221e1f);--ink:light-dark(#1a1718,#f3eeef);--ink2:light-dark(#57504f,#bdb4b4);--abu:light-dark(#8c8584,#958d8c);
---line:light-dark(#ece6e6,#332d2e);--red:#c8102e;--red2:light-dark(#fce8ea,#3c141b);--redt:light-dark(#c8102e,#ff8b9b);
---gold:light-dark(#8a6317,#e7b765);--gold2:light-dark(#f7ebcf,#3a2d12);--green:light-dark(#2f6b4f,#7fd0a6);--green2:light-dark(#e3efe8,#16301f);
+/* Tema terang saja (pilihan C, Abu grafit). Tidak mengikuti mode gelap HP. */
+:root{color-scheme:light;
+--bg:#ffffff;--bg2:#eceef0;--ink:#1c1e21;--ink2:#4f555c;--abu:#8a9097;
+--line:#dfe2e5;--red:#c8102e;--red2:#fce8ea;--redt:#c8102e;
+--gold:#7d5c14;--gold2:#f3ead3;--green:#2f6b4f;--green2:#e2eee8;
+--top:#2b2e33;--cardbg:#f6f7f8;
 --shadow:0 1px 2px rgba(26,23,24,.05),0 10px 26px -16px rgba(26,23,24,.28);--r:18px}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font-jakarta),system-ui,sans-serif;overflow-x:clip}
@@ -115,7 +116,7 @@ input[type=range]{width:100%;accent-color:var(--red)}
 .li.sel{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
 .li.done{opacity:.5}
 .li.done b{text-decoration:line-through}
-.wa{background:var(--green2);color:light-dark(#1e3f2f,#cdeedd);border-radius:14px;padding:12px;font-size:13.5px;white-space:pre-wrap;margin:8px 0 10px}
+.wa{background:var(--green2);color:#1e3f2f;border-radius:14px;padding:12px;font-size:13.5px;white-space:pre-wrap;margin:8px 0 10px}
 /* desktop today: 3 panes */
 .today{display:grid;grid-template-columns:340px minmax(0,1fr) 310px;gap:22px;align-items:start}
 .today .pane{position:sticky;top:84px}
@@ -153,7 +154,7 @@ input[type=range]{width:100%;accent-color:var(--red)}
 .bars .hit i{background:rgba(255,255,255,.75)}.bars .cur i{background:#fff}
 .tline{position:absolute;left:0;right:0;border-top:1.5px dashed rgba(255,255,255,.6)}
 .strip{display:grid;grid-template-columns:repeat(26,1fr);gap:3px;margin-top:10px}
-.strip i{aspect-ratio:1;border-radius:3px;background:var(--line)}.strip i.h{background:var(--red)}.strip i.p{background:var(--red2);box-shadow:inset 0 0 0 1px light-dark(#f4b8c1,#6a2532)}
+.strip i{aspect-ratio:1;border-radius:3px;background:var(--line)}.strip i.h{background:var(--red)}.strip i.p{background:var(--red2);box-shadow:inset 0 0 0 1px #f4b8c1}
 .kp3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .kp3 div{background:var(--bg2);border-radius:14px;padding:10px 12px}.kp3 b{display:block;font-size:22px;font-weight:800}.kp3 span{font-size:12px;color:var(--ink2)}
 .seg2{display:flex;gap:4px;background:var(--bg2);padding:4px;border-radius:14px;margin:16px 0 6px;overflow-x:auto}
@@ -293,3 +294,12 @@ details.lw[open]{flex-basis:100%}
 .fl input[type=text]{border:0;padding:2px 0;min-height:30px;background:transparent;font-weight:600;border-radius:0}
 .fl input[type=text]:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 .fl input::placeholder{color:var(--abu);font-style:italic;font-weight:500}
+
+/* Abu grafit: bar atas gelap, kartu abu muda */
+.top{background:var(--top);border-bottom-color:var(--top);color:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}
+.top .logo{color:#fff}
+.top .tabs a{color:#c9ced4}
+.top .tabs a.on{color:#fff}
+.card,.acard{background:var(--cardbg);box-shadow:none}
+.av.foto{padding:0;overflow:hidden;background:var(--bg2);border-radius:50%;cursor:pointer}
+.av.foto img{width:100%;height:100%;object-fit:cover;display:block}

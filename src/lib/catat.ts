@@ -1,0 +1,85 @@
+/**
+ * Catat 121: kolom yang diisi dari rekaman, dan perapian hasil ekstraksi AI.
+ * Fungsi murni, dipakai server (simpan) dan browser (form cek hasil).
+ */
+
+/** Kolom profil yang bisa diisi dari obrolan 121. */
+export const KOLOM_PROFIL_CATAT = [
+  ["industri", "Industri"],
+  ["subIndustri", "Sub-bidang"],
+  ["produk", "Produk atau jasa"],
+  ["pembeliIdeal", "Pembeli ideal"],
+  ["b2", "B2B atau B2C"],
+  ["wilayah", "Wilayah layanan"],
+  ["nilaiTransaksi", "Nilai transaksi"],
+  ["sedangMencari", "Sedang mencari"],
+  ["urgensi", "Urgensi"],
+  ["mitraSearah", "Mitra Searah"],
+] as const;
+
+/** Kolom sesi, sama dengan 121 Notebook. */
+export const KOLOM_SESI = [
+  ["bread", "Bread", "Produk entry level dan harga"],
+  ["cheese", "Cheese", "Produk utama dan harga"],
+  ["meat", "Meat", "Produk premium atau proyek besar dan harga"],
+  ["trigger", "Trigger words", "Kalimat yang menandakan orang butuh produknya"],
+  ["sphere", "Contact sphere", "Bidang yang melayani klien yang sama"],
+  ["klien", "Contoh klien", "Klien yang pernah dilayani"],
+  ["good", "Good referrals", "Referral yang dia cari"],
+  ["bad", "Bad referrals", "Referral yang tidak dia mau"],
+  ["notes", "Catatan", "Hal lain yang penting"],
+] as const;
+
+export const COCOK = ["ya", "mungkin", "tidak"] as const;
+
+export type HasilCatat = {
+  profil: Record<string, string>;
+  sesi: Record<string, string>;
+  siapaDikenal: string;
+  cocokJadiKlien: "" | (typeof COCOK)[number];
+  nextStep: string;
+  /** Kolom (profil atau sesi) yang AI ragukan. */
+  ragu: string[];
+};
+
+export const KOSONG: HasilCatat = { profil: {}, sesi: {}, siapaDikenal: "", cocokJadiKlien: "", nextStep: "", ragu: [] };
+
+const teks = (v: unknown, maks = 600) => (typeof v === "string" || typeof v === "number" ? String(v) : Array.isArray(v) ? v.join(", ") : "").replace(/\s+/g, " ").trim().slice(0, maks);
+const KUNCI_PROFIL: readonly string[] = KOLOM_PROFIL_CATAT.map(([k]) => k);
+const KUNCI_SESI: readonly string[] = KOLOM_SESI.map(([k]) => k);
+
+/** Rapikan JSON dari model: hanya kunci yang dikenal, teks pendek, nilai kosong dibuang. */
+export function rapikanCatat(x: unknown): HasilCatat {
+  const o = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
+  const ambil = (src: unknown, kunci: readonly string[]) => {
+    const s = (src && typeof src === "object" ? src : {}) as Record<string, unknown>;
+    return Object.fromEntries(kunci.map((k) => [k, teks(s[k])]).filter(([, v]) => v));
+  };
+  const profil = ambil(o.profil, KUNCI_PROFIL);
+  const sesi = ambil(o.sesi, KUNCI_SESI);
+  const c = teks(o.cocok_jadi_klien ?? o.cocokJadiKlien).toLowerCase();
+  const ragu = (Array.isArray(o.ragu) ? o.ragu : []).map(String).filter((k) => (k in profil) || (k in sesi));
+  return {
+    profil,
+    sesi,
+    siapaDikenal: teks(o.siapa_dikenal ?? o.siapaDikenal, 1000),
+    cocokJadiKlien: (COCOK as readonly string[]).includes(c) ? (c as HasilCatat["cocokJadiKlien"]) : "",
+    nextStep: teks(o.next_step ?? o.nextStep, 300),
+    ragu: [...new Set(ragu)],
+  };
+}
+
+export function promptEkstrak(nama: string, bisnis: string) {
+  return `Kamu mencatat hasil 121 (pertemuan satu lawan satu) Coach Dedy Dahlan dengan ${nama} dari ${bisnis}.
+Dari transkrip, isi JSON berikut. Hanya isi yang benar-benar disebut. Kalau tidak disebut, kosongkan (string kosong). Jangan mengarang.
+Tulis singkat dalam Bahasa Indonesia, tanpa em dash. Jangan masukkan data sensitif (agama, kesehatan, omzet pribadi).
+{
+  "profil": { ${KOLOM_PROFIL_CATAT.map(([k, l]) => `"${k}": "${l}"`).join(", ")} },
+  "sesi": { ${KOLOM_SESI.map(([k, , d]) => `"${k}": "${d}"`).join(", ")} },
+  "siapa_dikenal": "Orang atau perusahaan yang dia kenal dan relevan untuk perkenalan",
+  "cocok_jadi_klien": "ya | mungkin | tidak | kosong, kesan apakah dia cocok jadi klien Coach",
+  "next_step": "Langkah berikutnya yang disepakati",
+  "ragu": ["kunci kolom yang isinya kamu ragukan atau hanya tersirat"]
+}
+Catatan: b2 diisi "B2B", "B2C", atau "Keduanya". urgensi diisi "Sekarang", "3 bulan lagi", atau "Sekadar terbuka".`;
+}

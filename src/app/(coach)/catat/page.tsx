@@ -6,6 +6,10 @@ import { linkIsiSendiri } from "@/lib/aksi";
 import { Ikon } from "@/components/ikon";
 import { DALAM, depan, waUrl } from "@/lib/format";
 import { redirect } from "next/navigation";
+import { CatatSaya } from "@/components/catat-saya";
+import { KOLOM_PROFIL_CATAT } from "@/lib/catat";
+import { aiAktif } from "@/lib/ai";
+import { transkripAktif } from "@/lib/transkrip";
 
 const CARA = [
   ["saya", "mic", "", "Saya yang isi", "Rekam brief atau obrolan. AI mengisi kolom."],
@@ -23,7 +27,7 @@ async function buatLinkIsi(form: FormData) {
   redirect(`/catat?p=${pid}&cara=dia&t=${token}`);
 }
 
-export default async function Catat({ searchParams }: { searchParams: Promise<{ p?: string; cara?: string; t?: string }> }) {
+export default async function Catat({ searchParams }: { searchParams: Promise<{ p?: string; cara?: string; t?: string; simpan?: string }> }) {
   const sp = await searchParams;
   const kenal = await db.select().from(s.profiles).where(eq(s.profiles.kenalCoach, true)).orderBy(asc(s.profiles.nama));
   const p = kenal.find((x) => x.id === sp.p) ?? null;
@@ -61,6 +65,7 @@ export default async function Catat({ searchParams }: { searchParams: Promise<{ 
           {cara === "dia" ? (
             url ? (
               <>
+                {sp.simpan && <p className="hint" role="status" style={{ marginTop: 16 }}>Catatan 121 tersimpan. Sisanya kirim ke {depan(p.nama)} lewat link ini.</p>}
                 <div className="wa" style={{ marginTop: 16 }}>{`Halo ${depan(p.nama)}, mohon lengkapi beberapa hal singkat di sini: ${url}`}</div>
                 {p.wa ? <a className="btn full wa" style={{ minHeight: 56 }} target="_blank" rel="noopener" href={waUrl(p.wa, `Halo ${depan(p.nama)}, mohon lengkapi beberapa hal singkat di sini supaya saya bisa mengenalkan Anda ke orang yang tepat: ${url}`)}>Kirim lewat WhatsApp</a>
                   : <p className="sub">Nomor WhatsApp belum ada. Salin link di atas.</p>}
@@ -69,10 +74,8 @@ export default async function Catat({ searchParams }: { searchParams: Promise<{ 
               <form action={buatLinkIsi}><input type="hidden" name="p" value={p.id} /><button className="btn full wa" style={{ marginTop: 20, minHeight: 56 }}>Buat link isi sendiri</button></form>
             )
           ) : (
-            <div className="card" style={{ marginTop: 20 }}>
-              <b>Rekam suara sedang disiapkan.</b>
-              <p className="sub" style={{ marginTop: 4 }}>Aktif setelah kunci transkripsi dipasang. Untuk sementara, minta dia mengisi lewat link.</p>
-            </div>
+            <CatatSaya key={`${p.id}-${cara}`} p={{ id: p.id, nama: p.nama, bisnis: p.bisnis }} dua={cara === "dua"} aiAktif={aiAktif()} transkripAktif={transkripAktif()}
+              sudah={Object.fromEntries(KOLOM_PROFIL_CATAT.map(([k]) => [k, p[k] ?? ""]).filter(([, v]) => v))} />
           )}
         </>
       )}

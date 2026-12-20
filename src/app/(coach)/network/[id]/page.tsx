@@ -6,7 +6,8 @@ import { db, schema as s } from "@/db";
 import { daftarSimpul, kolomKosong } from "@/lib/data";
 import { DALAM, tgl, depan, waUrl } from "@/lib/format";
 
-export default async function Profil({ params }: { params: Promise<{ id: string }> }) {
+export default async function Profil({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ simpan?: string }> }) {
+  const { simpan } = await searchParams;
   const { id } = await params;
   const [p] = await db.select().from(s.profiles).where(eq(s.profiles.id, id));
   if (!p) notFound();
@@ -23,6 +24,7 @@ export default async function Profil({ params }: { params: Promise<{ id: string 
   return (
     <div style={{ maxWidth: 760 }}>
       <Link href="/network" className="small">← Network</Link>
+      {simpan && <p className="hint" role="status" style={{ marginTop: 8 }}>Catatan 121 tersimpan.</p>}
       <h1 style={{ marginTop: 8 }}>{p.nama}</h1>
       <div className="row" style={{ margin: "10px 0 14px" }}>
         {p.klien && <span className="tag">Klien</span>}

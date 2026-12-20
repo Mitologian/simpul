@@ -1,11 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseServer } from "@/lib/supabase";
 
+/** Link versi lama (PKCE): hanya berhasil di browser yang sama dengan tempat email diminta. */
 export async function GET(req: NextRequest) {
   const code = req.nextUrl.searchParams.get("code");
   if (code) {
     const sb = await supabaseServer();
-    await sb.auth.exchangeCodeForSession(code);
+    const { error } = await sb.auth.exchangeCodeForSession(code);
+    if (!error) return NextResponse.redirect(new URL("/", req.url));
   }
-  return NextResponse.redirect(new URL("/", req.url));
+  return NextResponse.redirect(new URL("/login?gagal=1", req.url));
 }

@@ -1,3 +1,5 @@
+// Semua halaman Coach butuh login dan data terbaru, jadi tidak pernah dirender saat build.
+export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { wajibCoach } from "@/lib/auth";
 import { jumlahAntrean } from "@/lib/data";

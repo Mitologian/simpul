@@ -1,0 +1,41 @@
+# Migrasi database Supabase dan impor 121 Notebook.
+# Butuh secret repo: DATABASE_URL (Supabase, Session pooler). Untuk impor: IMPOR_URL dan IMPOR_TOKEN.
+name: Database
+
+on:
+  push:
+    branches: [main]
+    paths: ["drizzle/**", "src/lib/form.ts"]
+  workflow_dispatch:
+    inputs:
+      tugas:
+        description: "Tugas"
+        type: choice
+        options: [migrasi, impor-121]
+        default: migrasi
+
+concurrency: database
+
+jobs:
+  jalan:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Cek secret
+        run: test -n "$DATABASE_URL" || (echo "Secret DATABASE_URL belum diisi" && exit 1)
+      - name: Migrasi skema dan bank pertanyaan
+        if: github.event_name == 'push' || inputs.tugas == 'migrasi'
+        run: |
+          npx drizzle-kit migrate
+          npx tsx scripts/seed-pertanyaan.ts
+      - name: Impor 121 Notebook
+        if: inputs.tugas == 'impor-121'
+        env:
+          IMPOR_URL: ${{ secrets.IMPOR_URL }}
+          IMPOR_TOKEN: ${{ secrets.IMPOR_TOKEN }}
+        run: npx tsx scripts/impor-121.ts

@@ -4,8 +4,11 @@ import { createServerClient } from "@supabase/ssr";
 /**
  * Pemeriksaan awal: perbarui sesi Supabase dan arahkan ke /login bila belum masuk.
  * Pemeriksaan sebenarnya ada di wajibCoach() pada setiap halaman dan aksi.
+ *
+ * Sengaja memakai middleware.ts (runtime edge), bukan proxy.ts: adapter Cloudflare (OpenNext)
+ * baru resmi mendukung middleware edge. proxy.ts (runtime Node) masih eksperimental di sana.
  */
-export async function proxy(req: NextRequest) {
+export async function middleware(req: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return NextResponse.next();

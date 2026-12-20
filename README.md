@@ -9,8 +9,9 @@ Acuan produk: dokumen "Konsep Final: Platform Business Matching" dan mockup v4 (
 - Next.js 16 (App Router) + TypeScript
 - Postgres di Supabase (region Singapura), akses lewat Drizzle ORM
 - Login Coach: Supabase Auth, link masuk ke email (`COACH_EMAIL` saja)
-- Hosting: Cloudflare Workers lewat adapter OpenNext (menyusul)
+- Hosting: Cloudflare Workers lewat adapter OpenNext (`wrangler.jsonc`, `worker.ts` untuk cron)
 - Model AI: lapisan penyedia yang bisa diganti lewat `AI_PENYEDIA` (deepseek bawaan, atau claude)
+- Transkripsi suara: OpenAI (`gpt-transcribe`). Riset internet: pencarian Tavily + model AI
 
 ## Menjalankan di lokal
 
@@ -24,6 +25,23 @@ npm run dev
 
 Tanpa `NEXT_PUBLIC_SUPABASE_URL`, login dilewati di mode pengembangan. Di produksi login selalu wajib.
 
+## Deploy ke Cloudflare
+
+Cloudflare Workers Builds terhubung ke repo ini dan deploy otomatis setiap push ke `main`.
+
+- Build command: `npx opennextjs-cloudflare build`
+- Deploy command: `npx opennextjs-cloudflare deploy`
+- Variabel dan secret (Build variables **dan** Worker settings): semua isi `.env.example`. `NEXT_PUBLIC_*` wajib ada saat build.
+- Cron (UTC, di `wrangler.jsonc`): `0 18 * * *` kerja malam (bobot, riset, pencocokan, 01.00 WIB) dan `30 23 * * *` laporan pagi (06.30 WIB). `worker.ts` memanggil `/api/cron/*` dengan `CRON_SECRET`.
+- Butuh Workers Paid (ukuran bundle dan batas CPU kerja malam).
+- `src/middleware.ts` sengaja tidak diganti ke `proxy.ts`: adapter baru resmi mendukung middleware edge.
+
+Uji di runtime Workers secara lokal: isi `.dev.vars`, lalu `npm run preview`.
+
+## Database produksi
+
+Workflow GitHub `Database` menjalankan migrasi dan bank pertanyaan setiap ada perubahan di `drizzle/`, atau manual dari tab Actions. Butuh secret repo `DATABASE_URL` (Supabase, Session pooler). Pilihan `impor-121` mengimpor 121 Notebook (secret `IMPOR_URL`, `IMPOR_TOKEN`).
+
 ## Struktur
 
 - `src/db/schema.ts`: skema database (profil, sesi 121, jadwal, referral, simpul, link sekali pakai, bank pertanyaan, chat, riset, pengaturan)
@@ -32,6 +50,12 @@ Tanpa `NEXT_PUBLIC_SUPABASE_URL`, login dilewati di mode pengembangan. Di produk
 - `src/app/(coach)`: halaman sisi Coach (Asisten, Simpul, 121, Network, Catat 121)
 - `src/app/i/[token]`: link isi sendiri untuk user (tanpa login)
 - `src/app/o/[token]`: halaman opt-in perkenalan untuk user (tanpa login)
+- `src/lib/form.ts`: form adaptif (bank pertanyaan, cabang jawaban), murni dan teruji
+- `src/lib/cocok.ts`: mesin pencocokan lima jalur dan skor yang belajar, murni dan teruji
+- `src/lib/ai/`: penyedia model AI (DeepSeek, Claude)
+- `src/lib/asisten.ts`: alat baca database untuk asisten, laporan pagi
+- `src/lib/riset.ts`: riset internet dalam batas harian
+- `src/app/api/cron/*`: kerja terjadwal
 
 ## Aturan
 

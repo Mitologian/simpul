@@ -1,15 +1,45 @@
 import "server-only";
-import { drizzle } from "drizzle-orm/postgres-js";
+import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import * as schema from "./schema";
 
-const url = process.env.DATABASE_URL;
-if (!url) throw new Error("DATABASE_URL belum diisi. Lihat .env.example.");
+type DB = PostgresJsDatabase<typeof schema>;
 
-// Supabase pooler (transaction mode) tidak mendukung prepared statements.
-const globalForDb = globalThis as unknown as { sql?: ReturnType<typeof postgres> };
-const sql = globalForDb.sql ?? postgres(url, { prepare: false, max: 5 });
-if (process.env.NODE_ENV !== "production") globalForDb.sql = sql;
+function buat(): DB {
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error("DATABASE_URL belum diisi. Lihat .env.example.");
+  // Supabase pooler (transaction mode) tidak mendukung prepared statements.
+  return drizzle(postgres(url, { prepare: false, max: 5 }), { schema });
+}
 
-export const db = drizzle(sql, { schema });
+/**
+ * Di Cloudflare Workers, koneksi tidak boleh dipakai lintas permintaan, jadi satu klien
+ * per permintaan (disimpan per ExecutionContext). Di Node (lokal), satu klien bersama.
+ */
+const perPermintaan = new WeakMap<object, DB>();
+const global_ = globalThis as unknown as { simpulDb?: DB };
+
+function ambil(): DB {
+  let ctx: object | undefined;
+  try {
+    ctx = getCloudflareContext().ctx as object;
+  } catch {
+    ctx = undefined;
+  }
+  if (ctx) {
+    let d = perPermintaan.get(ctx);
+    if (!d) perPermintaan.set(ctx, (d = buat()));
+    return d;
+  }
+  return (global_.simpulDb ??= buat());
+}
+
+export const db: DB = new Proxy({} as DB, {
+  get(_t, prop) {
+    const d = ambil();
+    const v = Reflect.get(d, prop, d);
+    return typeof v === "function" ? v.bind(d) : v;
+  },
+});
 export { schema };

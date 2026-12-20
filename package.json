@@ -13,10 +13,14 @@
     "db:migrate": "drizzle-kit migrate",
     "db:contoh": "tsx --env-file=.env.local scripts/seed-contoh.ts",
     "impor:121": "tsx --env-file=.env.local scripts/impor-121.ts",
-    "db:pertanyaan": "tsx --env-file=.env.local scripts/seed-pertanyaan.ts"
+    "db:pertanyaan": "tsx --env-file=.env.local scripts/seed-pertanyaan.ts",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
+    "@opennextjs/cloudflare": "^1.21.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
     "drizzle-orm": "^0.45.4",
@@ -36,6 +40,7 @@
     "eslint-config-next": "16.5.3",
     "tsx": "^4.23.16",
     "typescript": "^5",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.0"
   }
 }

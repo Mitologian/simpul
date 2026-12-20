@@ -33,7 +33,7 @@ Cloudflare Workers Builds terhubung ke repo ini dan deploy otomatis setiap push 
 - Deploy command: `npx opennextjs-cloudflare deploy`
 - Variabel dan secret (Build variables **dan** Worker settings): semua isi `.env.example`. `NEXT_PUBLIC_*` wajib ada saat build.
 - Cron (UTC, di `wrangler.jsonc`): `0 18 * * *` kerja malam (bobot, riset, pencocokan, 01.00 WIB) dan `30 23 * * *` laporan pagi (06.30 WIB). `worker.ts` memanggil `/api/cron/*` dengan `CRON_SECRET`.
-- Butuh Workers Paid (ukuran bundle dan batas CPU kerja malam).
+- Bisa mulai di Workers Free (bundle sekitar 1,8 MB gzip, batas 3 MB). Batas CPU gratis 10 ms per request; kalau sering muncul galat 1102 atau kerja malam terhenti, pindah ke Workers Paid dan pasang `limits.cpu_ms` di `wrangler.jsonc`.
 - `src/middleware.ts` sengaja tidak diganti ke `proxy.ts`: adapter baru resmi mendukung middleware edge.
 
 Uji di runtime Workers secara lokal: isi `.dev.vars`, lalu `npm run preview`.

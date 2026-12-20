@@ -7,7 +7,6 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
   // 01.00 WIB kerja malam (bobot, riset, pencocokan); 06.30 WIB laporan pagi.
-  "triggers": { "crons": ["0 18 * * *", "30 23 * * *"] },
-  // Kerja malam bisa lama (riset). Butuh Workers Paid.
-  "limits": { "cpu_ms": 300000 }
+  "triggers": { "crons": ["0 18 * * *", "30 23 * * *"] }
+  // Workers Paid: tambahkan "limits": { "cpu_ms": 300000 } kalau kerja malam kena batas CPU.
 }

@@ -71,7 +71,7 @@ export function rapikanCatat(x: unknown): HasilCatat {
 
 export function promptEkstrak(nama: string, bisnis: string) {
   return `Kamu mencatat hasil 121 (pertemuan satu lawan satu) Coach Dedy Dahlan dengan ${nama} dari ${bisnis}.
-Dari transkrip, isi JSON berikut. Hanya isi yang benar-benar disebut. Kalau tidak disebut, kosongkan (string kosong). Jangan mengarang.
+Dari transkrip atau isi dokumen (catatan, profil, proposal, daftar kebutuhan), isi JSON berikut. Hanya isi yang benar-benar disebut. Kalau tidak disebut, kosongkan (string kosong). Jangan mengarang.
 Tulis singkat dalam Bahasa Indonesia, tanpa em dash. Jangan masukkan data sensitif (agama, kesehatan, omzet pribadi).
 {
   "profil": { ${KOLOM_PROFIL_CATAT.map(([k, l]) => `"${k}": "${l}"`).join(", ")} },
@@ -81,5 +81,6 @@ Tulis singkat dalam Bahasa Indonesia, tanpa em dash. Jangan masukkan data sensit
   "next_step": "Langkah berikutnya yang disepakati",
   "ragu": ["kunci kolom yang isinya kamu ragukan atau hanya tersirat"]
 }
+Permintaan atau kebutuhan yang dia sampaikan (dicari, diminta, ingin dikenalkan) masuk ke "sedangMencari"; tindak lanjut yang diminta ke Coach masuk ke "next_step".
 Catatan: b2 diisi "B2B", "B2C", atau "Keduanya". urgensi diisi "Sekarang", "3 bulan lagi", atau "Sekadar terbuka".`;
 }

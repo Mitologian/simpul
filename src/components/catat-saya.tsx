@@ -2,10 +2,11 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { COCOK, KOLOM_PROFIL_CATAT, KOLOM_SESI, KOSONG, type HasilCatat } from "@/lib/catat";
+import { PilihFile } from "./pilih-file";
 import { ekstrakCatatan, simpanCatatan, type SimpanCatat } from "@/lib/aksi-catat";
 
 type Sumber = SimpanCatat["sumber"];
-const SUMBER: [Sumber, string][] = [["brief", "Brief suara"], ["rekam", "Rekam obrolan"], ["zoom", "Tempel transkrip"], ["manual", "Isi manual"]];
+const SUMBER: [Sumber, string][] = [["brief", "Brief suara"], ["rekam", "Rekam obrolan"], ["zoom", "Tempel / upload file"], ["manual", "Isi manual"]];
 const POTONG_MS = 10 * 60 * 1000; // rekaman dipotong per 10 menit supaya tiap file kecil
 
 type Props = {
@@ -23,9 +24,10 @@ const menit = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms 
 export function CatatSaya({ p, dua, aiAktif, transkripAktif, sudah }: Props) {
   const router = useRouter();
   const [tahap, setTahap] = useState<"awal" | "rekam" | "proses" | "cek">("awal");
-  const [sumber, setSumber] = useState<Sumber>(transkripAktif ? "brief" : "manual");
+  const [sumber, setSumber] = useState<Sumber>(transkripAktif ? "brief" : "zoom");
   const [izin, setIzin] = useState(false);
   const [tempel, setTempel] = useState("");
+  const [namaFile, setNamaFile] = useState("");
   const [status, setStatus] = useState("");
   const [galat, setGalat] = useState("");
   const [lama, setLama] = useState(0);
@@ -212,11 +214,19 @@ export function CatatSaya({ p, dua, aiAktif, transkripAktif, sudah }: Props) {
       </div>
       {!transkripAktif && <p className="sub" style={{ marginTop: 6 }}>Rekam suara aktif setelah kunci transkripsi (OpenAI) dipasang.</p>}
       {sumber === "rekam" && <label className="row small" style={{ marginTop: 12 }}><input type="checkbox" checked={izin} onChange={(e) => setIzin(e.target.checked)} /> {depan(p.nama)} tahu dan setuju direkam</label>}
-      {sumber === "zoom" && <textarea style={{ marginTop: 12 }} rows={6} value={tempel} onChange={(e) => setTempel(e.target.value)} placeholder="Tempel transkrip Zoom, Google Meet, atau catatan panjang di sini" aria-label="Transkrip" />}
+      {sumber === "zoom" && (
+        <>
+          <div className="row" style={{ marginTop: 12 }}>
+            <PilihFile onIsi={(f) => { setGalat(""); setNamaFile(f.nama); setTempel(f.teks); if (f.terpotong) setGalat("File panjang, hanya 60.000 huruf pertama yang dibaca."); }} onGalat={setGalat} />
+            <span className="sub">{namaFile ? `Dari file: ${namaFile}` : "txt, csv, docx, atau pdf. Atau tempel teks di bawah."}</span>
+          </div>
+          <textarea style={{ marginTop: 8 }} rows={6} value={tempel} onChange={(e) => { setTempel(e.target.value); if (!e.target.value) setNamaFile(""); }} placeholder="Tempel transkrip Zoom, Google Meet, catatan, atau isi file di sini" aria-label="Transkrip atau isi file" />
+        </>
+      )}
       {!aiAktif && sumber !== "manual" && <p className="sub" style={{ marginTop: 6 }}>Asisten AI belum aktif, jadi kolom diisi manual setelah transkrip jadi.</p>}
       {galat && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600, marginTop: 10 }}>{galat}</p>}
       <button type="button" className="btn full" style={{ marginTop: 20, minHeight: 56, fontSize: 16 }} onClick={mulaiTombol} disabled={sumber === "zoom" && !tempel.trim()}>
-        {sumber === "zoom" ? "Proses transkrip" : sumber === "manual" ? "Buka form" : "● Mulai rekam"}
+        {sumber === "zoom" ? "Proses dengan AI" : sumber === "manual" ? "Buka form" : "● Mulai rekam"}
       </button>
     </>
   );

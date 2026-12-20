@@ -191,6 +191,8 @@ export const chatMessages = pgTable("chat_messages", {
   isi: text("isi").notNull(),
   kartu: jsonb("kartu").$type<unknown[]>().default([]).notNull(),
   jenis: text("jenis").default("chat").notNull(), // chat | laporan_pagi | pengingat
+  /** File yang dilampirkan Coach, sudah berupa teks (dibaca di browser). */
+  lampiran: jsonb("lampiran").$type<{ nama: string; teks: string }>(),
   createdAt: created(),
 }, (t) => [index("chat_created_idx").on(t.createdAt)]);
 

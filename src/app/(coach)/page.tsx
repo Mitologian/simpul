@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { ringkasan, daftarSimpul, introMenunggu, feeBelumMasuk, jadwalMendatang, chatTerakhir, kolomKosong, JALAN } from "@/lib/data";
 import { kirimPesan } from "@/lib/chat";
-import { TombolKirim } from "@/components/kirim";
-import { Ring, Ikon } from "@/components/ikon";
+import { FormTanya } from "@/components/form-tanya";
+import { Ring } from "@/components/ikon";
 import { KartuSimpulBaru, KartuMenunggu, KartuFee, Pasangan } from "@/components/kartu";
 import { rp, tglPanjang, jadwal as fmtJadwal, depan, inisial, waUrl } from "@/lib/format";
 
@@ -57,17 +57,13 @@ export default async function Asisten() {
             </>
           )}
 
-          {chat.map((c) => <div key={c.id} className={`bub ${c.peran === "coach" ? "me" : ""}`} style={{ whiteSpace: "pre-line" }}>{c.jenis === "laporan_pagi" && <div className="who">Asisten · laporan pagi</div>}{c.isi}</div>)}
+          {chat.map((c) => <div key={c.id} className={`bub ${c.peran === "coach" ? "me" : ""}`} style={{ whiteSpace: "pre-line" }}>{c.jenis === "laporan_pagi" && <div className="who">Asisten · laporan pagi</div>}{c.isi}{c.lampiran && <span className="att">Lampiran: {c.lampiran.nama}</span>}</div>)}
         </div>
 
         <form action={kirimPesan} className="qchips">
           {TANYA.map((q) => <button key={q} name="isi" value={q}>{q}</button>)}
         </form>
-        <form action={kirimPesan} className="inbar">
-          <input type="text" name="isi" placeholder="Tanya atau perintah…" aria-label="Tanya asisten" autoComplete="off" required />
-          <Link className="ib" href="/catat?mode=tanya" aria-label="Tanya dengan suara"><Ikon n="mic" /></Link>
-          <TombolKirim />
-        </form>
+        <FormTanya />
       </div>
 
       <aside className="aside desk">

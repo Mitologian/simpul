@@ -15,6 +15,13 @@
       "when": 1797760652902,
       "tag": "0001_id_lama",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797772504120,
+      "tag": "0002_lampiran_chat",
+      "breakpoints": true
     }
   ]
 }

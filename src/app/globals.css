@@ -239,12 +239,19 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .ty2{font-size:12px;font-weight:700;color:var(--redt)}.ty2.y{color:var(--gold)}.ty2.g{color:var(--green)}.ty2.n{color:var(--ink2)}
 .qchips{display:flex;gap:6px;overflow-x:auto;padding:6px 0 2px;scrollbar-width:none}
 .qchips button{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:600;color:var(--ink);min-height:38px;cursor:pointer}
+.tanya{position:sticky;bottom:12px;z-index:5;margin-top:8px}
+.tanya .inbar{position:static;margin-top:0}
+.lamp{display:flex;align-items:center;gap:8px;background:var(--bg2);border-radius:12px;padding:8px 12px;margin-bottom:6px;font-size:14px}
+.lamp span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lamp .x{border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:var(--ink);padding:0 4px}
+.lamp .err{color:var(--redt);font-weight:600;white-space:normal}
+.bub .att{display:block;margin-top:6px;font-size:13px;opacity:.85}
 .inbar{display:flex;gap:8px;align-items:center;position:sticky;bottom:12px;background:var(--bg);padding:6px 6px 6px 12px;border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 24px -16px rgba(0,0,0,.4);margin-top:8px;z-index:5}
 .inbar input{border:0;min-height:40px;flex:1;background:none;padding:0;box-shadow:none}
 .inbar input:focus{outline:none}
 .inbar:focus-within{border-color:var(--red)}
 .inbar .ib svg{width:20px;height:20px;stroke:var(--red);fill:none;stroke-width:1.8}
-@media(max-width:900px){.inbar{bottom:calc(98px + env(safe-area-inset-bottom))}}
+@media(max-width:900px){.inbar,.tanya{bottom:calc(98px + env(safe-area-inset-bottom))}}
 .mini{display:flex;gap:10px;align-items:center;padding:9px 0;border:0;border-top:1px solid var(--line);width:100%;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .mini b{font-size:13.5px}
 .aside .card{display:flex;flex-direction:column;gap:4px}

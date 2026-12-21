@@ -148,10 +148,10 @@ function IsianDasar({ q, j, kontak, ubah, lanjut }: PropsIsian) {
       return (
         <div>
           <label className="row" style={{ gap: 10, fontWeight: 600, minHeight: 44 }}>
-            <input type="checkbox" checked={Boolean(f.ada)} onChange={(e) => ubah(q.kunci, { ...f, ada: e.target.checked ? "1" : "" })} /> Ada commission fee kalau terjadi deal
+            <input type="checkbox" checked={Boolean(f.ada)} onChange={(e) => ubah(q.kunci, { ...f, ada: e.target.checked ? "1" : "" })} /> Commission Fee
           </label>
           {f.ada && (
-            <input type="text" aria-label="Besaran fee" value={f.nilai ?? ""} maxLength={30} placeholder="Besarnya (boleh kosong), mis. 10% atau Rp 5 jt"
+            <input type="text" aria-label="Besaran fee" value={f.nilai ?? ""} maxLength={30} placeholder="Besaran, mis. 10% atau Rp 5 jt"
               onChange={(e) => ubah(q.kunci, { ...f, nilai: e.target.value })} style={{ marginTop: 8 }} />
           )}
         </div>

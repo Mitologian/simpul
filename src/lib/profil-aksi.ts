@@ -6,6 +6,7 @@ import { db, schema as s } from "@/db";
 import { wajibCoach } from "./auth";
 import { cariChapter, namaChapter } from "./bni";
 import { catatChapter, daftarBni } from "./bni-server";
+import { buatLink } from "./link";
 
 const t = (f: FormData, k: string, maks = 400) => String(f.get(k) ?? "").replace(/\s+/g, " ").trim().slice(0, maks);
 const nul = (v: string) => v || null;
@@ -87,4 +88,11 @@ export async function gabungProfil(f: FormData) {
   });
   revalidatePath("/", "layout");
   redirect(`/network/${tujuan.id}?digabung=1`);
+}
+
+/** Link isi sendiri untuk orang baru: dia mengisi semua pertanyaan, profil dibuat saat dia kirim. */
+export async function buatLinkOrangBaru() {
+  await wajibCoach();
+  const token = await buatLink({ jenis: "isi" });
+  redirect(`/network/baru?t=${token}`);
 }

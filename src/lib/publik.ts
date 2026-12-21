@@ -58,7 +58,7 @@ export async function simpanIsian(token: string, jawaban: Jawaban): Promise<Hasi
     await kabariCoach(`${prof.nama} mengisi profil lewat link: ${jumlah} isian tersimpan.`);
   } else {
     const { nama, bisnis, ...lain } = h.profil;
-    await db.insert(s.profiles).values({ nama, bisnis, ...lain, data: h.data, asalKolom: asal, izinBagikan: h.izinBagikan ?? [], sumber: "isi_sendiri" });
+    await db.insert(s.profiles).values({ nama, bisnis, ...lain, data: h.data, asalKolom: asal, izinBagikan: h.izinBagikan ?? [], sumber: "isi_sendiri", kenalCoach: true, kedalaman: 1 });
     await kabariCoach(`Profil baru masuk lewat link: ${nama} (${bisnis}).`);
   }
   return { ok: true };

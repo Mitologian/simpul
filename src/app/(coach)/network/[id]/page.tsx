@@ -7,17 +7,20 @@ import { daftarSimpul, kolomKosong } from "@/lib/data";
 import { DALAM, tgl, depan, waUrl } from "@/lib/format";
 import { FORM_DASAR } from "@/lib/form";
 import { labelChapter } from "@/lib/bni";
+import { janjiTerbuka } from "@/lib/bekal";
+import { selesaiJanji } from "@/lib/aksi-janji";
 
-const LABEL_SESI: Record<string, string> = { bread: "Bread", cheese: "Cheese", meat: "Meat", trigger: "Kata pemicu", sphere: "Mitra searah", klien: "Contoh klien", good: "Referral bagus", bad: "Referral tidak cocok", notes: "Catatan" };
+const LABEL_SESI: Record<string, string> = { masalah: "Masalah yang disebut", minat: "Tujuan atau minat", bread: "Bread", cheese: "Cheese", meat: "Meat", trigger: "Kata pemicu", sphere: "Mitra searah", klien: "Contoh klien", good: "Referral bagus", bad: "Referral tidak cocok", notes: "Catatan" };
 
 export default async function Profil({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ simpan?: string; diubah?: string; digabung?: string }> }) {
   const { simpan, diubah, digabung } = await searchParams;
   const { id } = await params;
   const [p] = await db.select().from(s.profiles).where(eq(s.profiles.id, id));
   if (!p) notFound();
-  const [sesi, simpul] = await Promise.all([
+  const [sesi, simpul, janji] = await Promise.all([
     db.select().from(s.sessions121).where(eq(s.sessions121.profileId, id)).orderBy(desc(s.sessions121.tanggal)),
     daftarSimpul({ profileId: id }),
+    janjiTerbuka(id),
   ]);
   const kosong = kolomKosong(p);
   const baris: [string, string | null][] = [
@@ -27,7 +30,8 @@ export default async function Profil({ params, searchParams }: { params: Promise
   ];
   // Jawaban form tanpa kolom sendiri (butuh, akses, referral, dll), pakai label pertanyaan.
   const d = (p.data ?? {}) as Record<string, unknown>;
-  const LABEL: Record<string, string> = { jabatan: "Peran", lama: "Lama usaha", tim: "Ukuran tim", contoh_klien: "Contoh klien", sinyal: "Tanda pembeli butuh", good: "Referral bagus", bad: "Referral tidak cocok", dicari: "Yang dicari persis", butuh: "Rutin butuh", market_baru: "Market baru", kenal: "Punya akses ke", fokus: "Fokus", pemutus: "Pemutus beli", chapter: "Chapter BNI" };
+  const LABEL: Record<string, string> = { masalah: "Masalah yang disebut", minat: "Tujuan atau minat", jabatan: "Peran", lama: "Lama usaha", tim: "Ukuran tim", contoh_klien: "Contoh klien", sinyal: "Tanda pembeli butuh", good: "Referral bagus", bad: "Referral tidak cocok", dicari: "Yang dicari persis", butuh: "Rutin butuh", market_baru: "Market baru", kenal: "Punya akses ke", fokus: "Fokus", pemutus: "Pemutus beli", chapter: "Chapter BNI" };
+  for (const k of ["masalah", "minat"]) if (d[k]) baris.push([LABEL[k], String(d[k])]);
   for (const q of FORM_DASAR) {
     const v = d[q.kunci];
     if (q.kolomProfil || v === undefined || v === "" || (Array.isArray(v) && !v.length)) continue;
@@ -50,10 +54,20 @@ export default async function Profil({ params, searchParams }: { params: Promise
       {kosong.length > 0 && <div className="gapb"><b>Masih kosong:</b> {kosong.join(" · ")}</div>}
       <div className="row" style={{ marginTop: 16 }}>
         <Link className="btn sm" href={`/network/${p.id}/ubah`}>Ubah</Link>
+        {p.kenalCoach && <Link className="btn sm line" href={`/network/${p.id}/bekal`}>Bekal 121</Link>}
         {p.kenalCoach && <Link className="btn sm line" href={`/catat?p=${p.id}`}>Catat 121</Link>}
         {p.kenalCoach && <Link className="btn sm line" href={`/121?tab=jadwal&p=${p.id}`}>Jadwalkan</Link>}
         {p.wa && <a className="btn sm wa" target="_blank" rel="noopener" href={waUrl(p.wa, `Halo ${depan(p.nama)}, apa kabar bisnisnya?`)}>WhatsApp</a>}
       </div>
+      {janji.length > 0 && <>
+        <div className="lab" style={{ marginTop: 20 }}>Janji Coach <span className="c">{janji.length}</span></div>
+        {janji.map(({ x }) => (
+          <form key={x.id} action={selesaiJanji.bind(null, x.id)} className="li">
+            <div className="sp"><b>{x.teks}</b><span className="s">{x.jenis === "gantung" ? "menggantung" : "janji"} · batas {tgl(x.batas)}</span></div>
+            <button className="btn sm line">Selesai</button>
+          </form>
+        ))}
+      </>}
       <div className="lab" style={{ marginTop: 20 }}>Simpul dan intro <span className="c">{simpul.length}</span></div>
       {simpul.map(({ m, a, b }) => {
         const lain = m.aId === id ? b : a;

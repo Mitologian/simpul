@@ -108,6 +108,10 @@ export const referrals = pgTable("referrals", {
   deskripsi: text("deskripsi").notNull(),
   status: text("status").default("diproses").notNull(), // diproses | jadi | gagal
   nilai: bigint("nilai", { mode: "number" }),
+  /** Tingkat rujukan 1 (nama saja) sampai 5 (diperkenalkan langsung), Networking Like a Pro. */
+  tingkat: smallint("tingkat"),
+  /** Sudah berterima kasih dan mengabari hasil ke perujuk. */
+  terimaKasihAt: ts("terima_kasih_at"),
   idLama: text("id_lama"),
   createdAt: created(),
 }, (t) => [uniqueIndex("referrals_id_lama_idx").on(t.idLama)]);
@@ -241,3 +245,22 @@ export const peluang = pgTable("peluang", {
   createdAt: created(),
   updatedAt: updated(),
 }, (t) => [index("peluang_profile_idx").on(t.profileId), index("peluang_status_idx").on(t.status)]);
+
+/** Janji Coach dari 121 (kirim materi, kenalkan orang) dan hasil yang menggantung ("nanti dikabari"). */
+export const janji = pgTable("janji", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  profileId: uuid("profile_id").notNull().references(() => profiles.id),
+  sesiId: uuid("sesi_id").references(() => sessions121.id),
+  jenis: text("jenis").default("janji").notNull(), // janji | gantung
+  teks: text("teks").notNull(),
+  batas: date("batas").notNull(),
+  selesaiAt: ts("selesai_at"),
+  createdAt: created(),
+}, (t) => [index("janji_profile_idx").on(t.profileId), index("janji_terbuka_idx").on(t.selesaiAt)]);
+
+/** Bekal sebelum 121, disusun AI dan disimpan supaya tidak dibuat ulang setiap dibuka. */
+export const bekal = pgTable("bekal", {
+  profileId: uuid("profile_id").primaryKey().references(() => profiles.id),
+  isi: jsonb("isi").notNull(),
+  createdAt: created(),
+});

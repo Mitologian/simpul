@@ -73,6 +73,9 @@ export async function gabungProfil(f: FormData) {
     for (const tb of [s.sessions121, s.schedules, s.referrals]) await tx.update(tb).set({ profileId: tujuan.id }).where(eq(tb.profileId, asal));
     await tx.update(s.links).set({ profileId: tujuan.id }).where(eq(s.links.profileId, asal));
     await tx.update(s.researchJobs).set({ profileId: tujuan.id }).where(eq(s.researchJobs.profileId, asal));
+    await tx.update(s.peluang).set({ profileId: tujuan.id }).where(eq(s.peluang.profileId, asal));
+    await tx.update(s.janji).set({ profileId: tujuan.id }).where(eq(s.janji.profileId, asal));
+    await tx.delete(s.bekal).where(eq(s.bekal.profileId, asal));
     const [cl] = await tx.select().from(s.clients).where(eq(s.clients.profileId, tujuan.id));
     if (cl) await tx.delete(s.clients).where(eq(s.clients.profileId, asal)); else await tx.update(s.clients).set({ profileId: tujuan.id }).where(eq(s.clients.profileId, asal));
     // Simpul antara kedua profil dibuang, sisanya dipindah.

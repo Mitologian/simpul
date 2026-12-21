@@ -62,6 +62,10 @@ export const nilaiFee = (m: { nilai: number | null; feePersen: string | null; fe
   m.feeRupiah ?? ((m.nilai ?? 0) * Number(m.feePersen ?? 10)) / 100;
 
 export const DALAM_OPSI = ["Kenal", "Paham bisnisnya", "Sudah saling referral"];
+/** Masalah atau rencana yang sering muncul di 121, bahan peluang Coach dan simpul berbasis gejala. */
+export const MASALAH_OPSI = ["Tim kurang kompak", "Banyak manajer baru", "Turnover tinggi", "Susah delegasi", "Ekspansi atau buka cabang", "Mau pakai AI", "Siapkan outing atau raker", "Susah cari karyawan", "Omzet stagnan", "Anak mau kuliah"];
+/** Janji Coach yang sering muncul. Jadi pengingat sampai ditandai selesai. */
+export const JANJI_OPSI = ["Kirim materi", "Kenalkan ke seseorang", "Kirim undangan acara", "Kirim penawaran", "Kabari jadwal"];
 export const NEXT_OPSI = ["Jadwalkan 121 lagi", "Kenalkan ke seseorang", "Follow up lewat WA", "Kirim link isi sendiri", "Tawarkan jadi klien", "Belum ada"];
 
 /** Pertanyaan khusus Coach saat Catat 121 versi pilihan. Muncul setelah pertanyaan profil yang masih kosong. */
@@ -71,6 +75,9 @@ export const TANYA_121: Pertanyaan[] = [
   q121(330, "cocok", "swipe", "Cocok jadi klien Coach?", ["Tidak", "Ya", "Mungkin"], { kiri: "Tidak", kanan: "Ya", tengah: "Mungkin" }),
   q121(335, "fee", "fee", "Fee"),
   q121(340, "next", "pilihan", "Next step", NEXT_OPSI),
+  q121(310, "masalah", "multi", "Masalah atau rencana yang dia sebut?", MASALAH_OPSI),
+  q121(345, "janji", "multi", "Janji Coach ke dia?", JANJI_OPSI),
+  q121(347, "minat", "teks", "Tujuan atau minat pribadinya (boleh kosong)", [], { petunjuk: "Mis. anak kuliah di luar negeri, hobi golf, mau buka cabang Bali" }),
   q121(350, "catatan", "catatan", "Catatan tambahan (boleh kosong)", [], { petunjuk: "Produk dan harga (bread, cheese, meat), trigger words, contoh klien, siapa yang dia kenal. Catatan panjang dirapikan AI ke kolomnya." }),
 ];
 
@@ -80,11 +87,19 @@ export type HasilCatat = {
   siapaDikenal: string;
   cocokJadiKlien: "" | (typeof COCOK)[number];
   nextStep: string;
+  /** Masalah atau rencana yang dia sebut, dengan kata-katanya bila ada. */
+  masalah: string;
+  /** Tujuan atau minat pribadi (GAINS). */
+  minat: string;
+  /** Janji Coach ke dia. */
+  janji: string[];
+  /** Hasil hanya "tertarik, nanti dikabari" tanpa langkah konkret. */
+  gantung: boolean;
   /** Kolom (profil atau sesi) yang AI ragukan. */
   ragu: string[];
 };
 
-export const KOSONG: HasilCatat = { profil: {}, sesi: {}, siapaDikenal: "", cocokJadiKlien: "", nextStep: "", ragu: [] };
+export const KOSONG: HasilCatat = { profil: {}, sesi: {}, siapaDikenal: "", cocokJadiKlien: "", nextStep: "", masalah: "", minat: "", janji: [], gantung: false, ragu: [] };
 
 const teks = (v: unknown, maks = 600) => (typeof v === "string" || typeof v === "number" ? String(v) : Array.isArray(v) ? v.join(", ") : "").replace(/\s+/g, " ").trim().slice(0, maks);
 const KUNCI_PROFIL: readonly string[] = KOLOM_PROFIL_CATAT.map(([k]) => k);
@@ -107,6 +122,10 @@ export function rapikanCatat(x: unknown): HasilCatat {
     siapaDikenal: teks(o.siapa_dikenal ?? o.siapaDikenal, 1000),
     cocokJadiKlien: (COCOK as readonly string[]).includes(c) ? (c as HasilCatat["cocokJadiKlien"]) : "",
     nextStep: teks(o.next_step ?? o.nextStep, 300),
+    masalah: teks(o.masalah, 500),
+    minat: teks(o.minat, 300),
+    janji: [...new Set((Array.isArray(o.janji_coach ?? o.janji) ? (o.janji_coach ?? o.janji) as unknown[] : []).map((x) => teks(x, 200)).filter(Boolean))].slice(0, 5),
+    gantung: o.gantung === true || o.gantung === "true",
     ragu: [...new Set(ragu)],
   };
 }
@@ -121,8 +140,28 @@ Tulis singkat dalam Bahasa Indonesia, tanpa em dash. Jangan masukkan data sensit
   "siapa_dikenal": "Orang atau perusahaan yang dia kenal dan relevan untuk perkenalan",
   "cocok_jadi_klien": "ya | mungkin | tidak | kosong, kesan apakah dia cocok jadi klien Coach",
   "next_step": "Langkah berikutnya yang disepakati",
+  "masalah": "Masalah, keluhan, atau rencana besar yang dia sebut (ekspansi, tim, manajer baru, AI), pakai kata-katanya sendiri",
+  "minat": "Tujuan atau minat pribadi yang dia sebut (keluarga, hobi, cita-cita)",
+  "janji_coach": ["Hal yang Coach janjikan untuk dilakukan, satu kalimat pendek per janji"],
+  "gantung": "true kalau hasilnya hanya tertarik atau nanti dikabari tanpa langkah konkret dan tanggal, selain itu false",
   "ragu": ["kunci kolom yang isinya kamu ragukan atau hanya tersirat"]
 }
 Permintaan atau kebutuhan yang dia sampaikan (dicari, diminta, ingin dikenalkan) masuk ke "sedangMencari"; tindak lanjut yang diminta ke Coach masuk ke "next_step".
 Catatan: b2 diisi "B2B", "B2C", atau "Keduanya". urgensi diisi "Sekarang", "3 bulan lagi", atau "Sekadar terbuka".`;
+}
+
+const tambahHari = (tgl: string, n: number) => { const d = new Date(`${tgl}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+/** Janji yang dicatat dari satu sesi 121. Next step "Kenalkan" atau "Follow up" juga dianggap janji Coach. */
+export function janjiDari(h: Pick<HasilCatat, "janji" | "gantung" | "nextStep">, tanggal: string): { jenis: "janji" | "gantung"; teks: string; batas: string }[] {
+  const daftar = [...h.janji];
+  const next = h.nextStep.trim();
+  if (/^(Kenalkan ke seseorang|Follow up lewat WA|Tawarkan jadi klien)$/i.test(next) && !daftar.some((x) => x.toLowerCase().includes(next.split(" ")[0].toLowerCase()))) daftar.push(next);
+  const unik = [...new Map(daftar.map((t) => [t.toLowerCase(), t])).values()];
+  // "Kirim materi" dari pilihan dan "Kirim materi NMDP" dari catatan: simpan yang lebih rinci saja.
+  const rinci = unik.filter((t) => !unik.some((u) => u !== t && u.toLowerCase().startsWith(t.toLowerCase())));
+  const out: { jenis: "janji" | "gantung"; teks: string; batas: string }[] = rinci
+    .map((teks) => ({ jenis: "janji" as const, teks, batas: tambahHari(tanggal, 3) }));
+  if (h.gantung && !out.length) out.push({ jenis: "gantung", teks: "Hasil 121 masih menggantung. Tanyakan kelanjutannya dengan satu langkah konkret.", batas: tambahHari(tanggal, 7) });
+  return out;
 }

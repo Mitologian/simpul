@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { promptEkstrak, rapikanCatat } from "@/lib/catat";
+import { KOSONG, promptEkstrak, rapikanCatat } from "@/lib/catat";
 
 describe("catat 121", () => {
   it("merapikan hasil ekstraksi model", () => {
@@ -19,7 +19,7 @@ describe("catat 121", () => {
   });
 
   it("masukan rusak jadi hasil kosong", () => {
-    expect(rapikanCatat(null)).toEqual({ profil: {}, sesi: {}, siapaDikenal: "", cocokJadiKlien: "", nextStep: "", ragu: [] });
+    expect(rapikanCatat(null)).toEqual(KOSONG);
     expect(rapikanCatat({ cocok_jadi_klien: "pasti" }).cocokJadiKlien).toBe("");
   });
 

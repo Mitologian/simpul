@@ -43,6 +43,13 @@
       "when": 1797854331192,
       "tag": "0005_peluang_catatan",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797869350416,
+      "tag": "0006_janji_bekal",
+      "breakpoints": true
     }
   ]
 }

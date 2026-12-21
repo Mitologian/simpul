@@ -39,3 +39,26 @@ describe("keputusan", () => {
     expect(promptPeluang("B", { keputusan: t })).toContain("KEPUTUSAN COACH TERBARU");
   });
 });
+
+describe("catat 121: janji dan bekal", () => {
+  it("janji dari pilihan, next step, dan hasil menggantung", async () => {
+    const { janjiDari, rapikanCatat } = await import("../src/lib/catat");
+    const j = janjiDari({ janji: ["Kirim materi", "kirim materi NMDP"], gantung: false, nextStep: "Kenalkan ke seseorang" }, "2026-12-21");
+    expect(j.map((x) => x.teks)).toEqual(["kirim materi NMDP", "Kenalkan ke seseorang"]);
+    expect(j[0].batas).toBe("2026-12-24");
+    const g = janjiDari({ janji: [], gantung: true, nextStep: "" }, "2026-12-21");
+    expect(g[0].jenis).toBe("gantung");
+    const r = rapikanCatat({ janji_coach: ["Kirim deck", "Kirim deck", ""], gantung: "true", masalah: "Tim kurang kompak" });
+    expect(r.janji).toEqual(["Kirim deck"]);
+    expect(r.gantung).toBe(true);
+    expect(r.masalah).toBe("Tim kurang kompak");
+  });
+  it("tahap VCP dan bekal dari AI", async () => {
+    const { tahapVCP, rapikanBekal } = await import("../src/lib/bekal-dasar");
+    expect(tahapVCP(1, true).kode).toBe("V");
+    expect(tahapVCP(2, true).kode).toBe("C");
+    expect(tahapVCP(3, true).kode).toBe("P");
+    expect(rapikanBekal({ pertanyaan: ["a", "b", "c", "d"], tujuan: "x" })?.pertanyaan).toHaveLength(3);
+    expect(rapikanBekal({})).toBeNull();
+  });
+});

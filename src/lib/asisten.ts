@@ -1,5 +1,7 @@
 import "server-only";
 import { bacaBrief, bacaPanduan, bacaPengetahuan, daftarPeluang } from "./peluang";
+import { bacaBekal, buatBekal, janjiTerbuka, siapkanBekalHariIni } from "./bekal";
+import { tahapVCP } from "./bekal-dasar";
 import { and, desc, eq, ilike, isNull, or } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { tanya, GalatAI, type Alat, type Giliran } from "./ai";
@@ -73,6 +75,30 @@ export const ALAT_ASISTEN: Alat[] = [
     jalankan: async () => {
       const [panduan, ilmu] = await Promise.all([bacaPanduan(), bacaPengetahuan()]);
       return { panduan: panduan.teks, pengetahuan: ilmu.teks };
+    },
+  },
+  {
+    nama: "janji_coach",
+    deskripsi: "Janji Coach dari 121 yang belum ditepati (kirim materi, kenalkan orang) dan hasil 121 yang menggantung, paling lama dulu.",
+    skema: { type: "object", properties: {} },
+    jalankan: async () => {
+      const rows = await janjiTerbuka();
+      return { jumlah: rows.length, hasil: rows.slice(0, 30).map(({ x, p }) => ({ nama: p.nama, bisnis: p.bisnis, jenis: x.jenis, teks: x.teks, batas: x.batas })) };
+    },
+  },
+  {
+    nama: "bekal_121",
+    deskripsi: "Bekal sebelum 121 dengan seseorang: tahap hubungan, yang belum diketahui, pertanyaan, insight, target akhir pertemuan, janji yang belum ditepati. Isi nama atau id.",
+    skema: { type: "object", properties: { id: { type: "string" }, nama: { type: "string" } } },
+    jalankan: async (i) => {
+      const kandidat = i.id ? await db.select().from(s.profiles).where(eq(s.profiles.id, String(i.id))) : await cariProfil(String(i.nama ?? ""));
+      if (!kandidat.length) return { galat: "Tidak ditemukan" };
+      if (kandidat.length > 1 && !i.id) return { pilihan: kandidat.map((p) => ({ id: p.id, nama: p.nama, bisnis: p.bisnis })) };
+      const p = kandidat[0];
+      let b = await bacaBekal(p.id);
+      if (!b || b.basi) { const r = await buatBekal(p.id); if (r.ok) b = { isi: r.bekal, dibuat: new Date(), basi: false }; }
+      const janji = await janjiTerbuka(p.id);
+      return { nama: p.nama, bisnis: p.bisnis, tahap: tahapVCP(p.kedalaman, p.kenalCoach), bekal: b?.isi ?? null, janji: janji.map(({ x }) => x.teks), halaman: `/network/${p.id}/bekal` };
     },
   },
   {
@@ -174,6 +200,7 @@ Aturan:
 - Jawab dari database lewat alat. Jangan mengarang nama, angka, atau status. Kalau data tidak ada, bilang tidak ada dalam satu kalimat.
 - Lewat chat ini kamu hanya membaca. Untuk menyetujui simpul, mengirim japri, atau mengubah data, sebut halaman yang tepat (Simpul, Network, Catat 121) dalam satu kalimat.
 - Japri perkenalan selalu ke pembeli dulu, penjual (klien Coach) setelah pembeli mau.
+- Kalau Coach mau 121 atau minta bekal untuk seseorang: pakai bekal_121, sampaikan tahap hubungan, maksimal 3 pertanyaan, dan target akhir pertemuan, lalu sebut halaman Bekal 121 di profilnya.
 - Kalau Coach bertanya cara mendekati seseorang, apa yang ditanyakan atau dikatakan, menjawab keberatan, atau meminta rujukan: ambil cara_menjual dan lihat_profil orang itu dulu. Jawab dengan satu langkah dan paling banyak satu pertanyaan atau satu draf pesan pendek, sesuai tahap hubungannya. Jangan sebut nama buku kecuali ditanya.
 - Jangan tampilkan nomor WhatsApp atau email.
 - Sebut nama orang dan bisnisnya.
@@ -194,17 +221,22 @@ export async function jawabAsisten(riwayat: Giliran[]): Promise<string | null> {
 
 /** Data laporan pagi, disusun tanpa AI supaya angka selalu benar. */
 export async function dataLaporanPagi() {
-  const [peluang, r, antrean, menunggu, fee, jadwal, lama] = await Promise.all([
-    daftarPeluang(["baru"], 50), ringkasan(), daftarSimpul({ status: ["antrean"] }), introMenunggu(), feeBelumMasuk(), jadwalMendatang(5), lamaTidakDisapa(3),
+  const [peluang, r, antrean, menunggu, fee, jadwal, lama, janji] = await Promise.all([
+    daftarPeluang(["baru"], 50), ringkasan(), daftarSimpul({ status: ["antrean"] }), introMenunggu(), feeBelumMasuk(), jadwalMendatang(5), lamaTidakDisapa(3), janjiTerbuka(),
   ]);
   const hari = hariIni();
   const jadwalHariIni = jadwal.filter((j) => j.j.mulai.toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }) === hari);
-  return { peluang, r, antrean, menunggu, fee, jadwalHariIni, lama };
+  const janjiLewat = janji.filter(({ x }) => x.batas <= hari);
+  return { peluang, r, antrean, menunggu, fee, jadwalHariIni, lama, janjiLewat };
 }
 
 export function teksLaporanPagi(d: Awaited<ReturnType<typeof dataLaporanPagi>>) {
   const baris: string[] = [`Selamat pagi Coach. 121 minggu ini ${d.r.minggu121} dari 4.`];
   if (d.jadwalHariIni.length) baris.push(`Hari ini ada ${d.jadwalHariIni.length} jadwal 121: ${d.jadwalHariIni.map((j) => `${j.p.nama} jam ${j.j.mulai.toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" })}`).join(", ")}.`);
+  if (d.jadwalHariIni.length) baris.push("Bekal 121 sudah disiapkan di halaman profil masing-masing (tombol Bekal 121).");
+  const janji = d.janjiLewat.filter(({ x }) => x.jenis === "janji"), gantung = d.janjiLewat.filter(({ x }) => x.jenis === "gantung");
+  if (janji.length) baris.push(`Janji yang belum ditepati: ${janji.slice(0, 4).map(({ x, p }) => `${x.teks.charAt(0).toLowerCase()}${x.teks.slice(1)} (${p.nama})`).join("; ")}${janji.length > 4 ? `, dan ${janji.length - 4} lagi` : ""}.`);
+  if (gantung.length) baris.push(`121 yang masih menggantung tanpa langkah: ${gantung.slice(0, 4).map(({ p }) => p.nama).join(", ")}. Tanyakan kelanjutannya.`);
   if (d.peluang.length) baris.push(`${d.peluang.length} peluang bisnis untuk Coach. Teratas: ${d.peluang[0].x.produk} ke ${d.peluang[0].p.nama} (${d.peluang[0].p.bisnis}).`);
   if (d.antrean.length) baris.push(`${d.antrean.length} simpul baru menunggu persetujuan. Teratas: ${d.antrean[0].a.bisnis} dengan ${d.antrean[0].b.bisnis} (skor ${d.antrean[0].m.skor}).`);
   if (d.menunggu.length) baris.push(`${d.menunggu.length} intro belum dijawab lebih dari 3 hari. Mungkin perlu disapa ulang.`);
@@ -219,6 +251,8 @@ export async function buatLaporanPagi() {
   const ada = await db.select({ id: s.chatMessages.id, t: s.chatMessages.createdAt }).from(s.chatMessages).where(eq(s.chatMessages.jenis, "laporan_pagi")).orderBy(desc(s.chatMessages.createdAt)).limit(1);
   if (ada[0] && ada[0].t.toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }) === hari) return { dibuat: false };
   const d = await dataLaporanPagi();
+  // Bekal 121 hari ini disusun lebih dulu supaya siap saat Coach membuka profil.
+  if (d.jadwalHariIni.length) await siapkanBekalHariIni(d.jadwalHariIni.map((j) => j.p.id)).catch((e) => console.error("bekal pagi", e));
   const kartu = d.antrean.slice(0, 3).map((x) => ({ jenis: "simpul", id: x.m.id }));
   await db.insert(s.chatMessages).values({ peran: "asisten", isi: teksLaporanPagi(d), jenis: "laporan_pagi", kartu });
   return { dibuat: true };

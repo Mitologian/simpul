@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { wajibCoach } from "./auth";
 import { bacaJSON, tanya } from "./ai";
-import { bacaBesaranFee, DALAM_OPSI, KOSONG, TANYA_121, promptEkstrak, rapikanCatat, type HasilCatat } from "./catat";
+import { bacaBesaranFee, DALAM_OPSI, KOSONG, TANYA_121, janjiDari, promptEkstrak, rapikanCatat, type HasilCatat } from "./catat";
 import { bankPertanyaan, opsiTambahan } from "./bank";
 import { bankUntuk, daftarPertanyaan, jawabanKeProfil, pakaiTambahan, type Jawaban } from "./form";
 import { hariIni } from "./format";
@@ -46,14 +46,19 @@ export async function simpanCatatan(d: SimpanCatat): Promise<{ ok: true; ke: str
   await wajibCoach();
   const [p] = await db.select().from(s.profiles).where(eq(s.profiles.id, d.profileId));
   if (!p) return { ok: false, galat: "Profil tidak ditemukan" };
-  const bersih = rapikanCatat({ profil: d.profil, sesi: d.sesi, siapa_dikenal: d.siapaDikenal, cocok_jadi_klien: d.cocokJadiKlien, next_step: d.nextStep, ragu: d.ragu });
+  const bersih = rapikanCatat({ profil: d.profil, sesi: d.sesi, siapa_dikenal: d.siapaDikenal, cocok_jadi_klien: d.cocokJadiKlien, next_step: d.nextStep, masalah: d.masalah, minat: d.minat, janji: d.janji, gantung: d.gantung, ragu: d.ragu });
+  if (bersih.masalah) bersih.sesi.masalah = bersih.masalah;
+  if (bersih.minat) bersih.sesi.minat = bersih.minat;
+  const dataBaru: Record<string, unknown> = { ...(d.data ?? {}) };
+  if (bersih.masalah) dataBaru.masalah = bersih.masalah;
+  if (bersih.minat) dataBaru.minat = bersih.minat;
   const sumber = ["brief", "rekam", "zoom", "manual"].includes(d.sumber) ? d.sumber : "manual";
   const tanggal = hariIni();
   const dalam = d.kedalaman && d.kedalaman >= 1 && d.kedalaman <= 3 ? Math.round(d.kedalaman) : Math.max(1, p.kedalaman);
   const asal = Object.fromEntries(Object.keys(bersih.profil).map((k) => [k, "121"]));
 
   await db.transaction(async (tx) => {
-    await tx.insert(s.sessions121).values({
+    const [sesiBaru] = await tx.insert(s.sessions121).values({
       profileId: p.id,
       tanggal,
       chapter: labelChapter((p.data as Record<string, unknown>)?.chapter, (p.data as Record<string, unknown>)?.region) || null,
@@ -64,12 +69,14 @@ export async function simpanCatatan(d: SimpanCatat): Promise<{ ok: true; ke: str
       nextStep: bersih.nextStep || null,
       sumber,
       transkrip: d.transkrip.trim().slice(0, 200_000) || null,
-    });
+    }).returning({ id: s.sessions121.id });
+    const jj = janjiDari(bersih, tanggal);
+    if (jj.length) await tx.insert(s.janji).values(jj.map((x) => ({ ...x, profileId: p.id, sesiId: sesiBaru.id })));
     await tx.update(s.profiles).set({
       ...bersih.profil,
       kenalCoach: true,
       kedalaman: dalam,
-      ...(d.data && Object.keys(d.data).length ? { data: { ...p.data, ...d.data } } : {}),
+      ...(Object.keys(dataBaru).length ? { data: { ...p.data, ...dataBaru } } : {}),
       asalKolom: { ...p.asalKolom, ...asal },
       ragu: [...new Set([...p.ragu.filter((k) => !(k in bersih.profil)), ...bersih.ragu.filter((k) => k in bersih.profil)])],
       updatedAt: new Date(),
@@ -133,6 +140,9 @@ export async function simpanOpsi121(profileId: string, jawaban: Jawaban): Promis
   const komisi = feeIsi ? { ada: feeIsi.ada ? "Ada" : "Tidak ada", ...(besaran ?? {}) } : null;
   if (komisi) h.data.komisi = komisi;
   const catatan = String(jawaban.c_catatan ?? "").trim().slice(0, 20_000);
+  const masalah = pilih("c_masalah").join(", ");
+  const janjiPilih = pilih("c_janji");
+  const minat = sah("c_minat") ? String(jawaban.c_minat ?? "").replace(/\s+/g, " ").trim().slice(0, 300) : "";
 
   let ai: HasilCatat = KOSONG;
   // Catatan pendek disimpan apa adanya tanpa AI, supaya hemat token.
@@ -152,6 +162,10 @@ export async function simpanOpsi121(profileId: string, jawaban: Jawaban): Promis
     siapaDikenal: ai.siapaDikenal,
     cocokJadiKlien: cocok || ai.cocokJadiKlien,
     nextStep: next && next !== "Belum ada" ? next : ai.nextStep,
+    masalah: [masalah, ai.masalah].filter(Boolean).join(". "),
+    minat: minat || ai.minat,
+    janji: [...janjiPilih, ...ai.janji],
+    gantung: ai.gantung && !next,
     profileId: p.id, sumber: "manual", transkrip: catatan,
     refMasuk: ref.includes("Dia pernah kasih saya referral"),
     refKeluar: ref.includes("Saya pernah kasih dia referral"),

@@ -15,7 +15,7 @@ export default async function Profil({ params, searchParams }: { params: Promise
   if (!p) notFound();
   const [sesi, simpul] = await Promise.all([
     db.select().from(s.sessions121).where(eq(s.sessions121.profileId, id)).orderBy(desc(s.sessions121.tanggal)),
-    daftarSimpul().then((r) => r.filter((x) => x.m.aId === id || x.m.bId === id)),
+    daftarSimpul({ profileId: id }),
   ]);
   const kosong = kolomKosong(p);
   const baris: [string, string | null][] = [

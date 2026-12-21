@@ -1,14 +1,15 @@
 import Link from "next/link";
-import { halamanNetwork, daftarIndustri, jumlahProfil, FILTER_NETWORK, URUTAN_NETWORK } from "@/lib/data";
+import { halamanNetwork, daftarIndustri, jumlahProfil, FILTER_NETWORK, URUTAN_NETWORK, daftarChapter } from "@/lib/data";
 import { tgl, DALAM } from "@/lib/format";
 
-type SP = { q?: string; f?: string; ind?: string; u?: string; h?: string };
+type SP = { q?: string; f?: string; ind?: string; ch?: string; u?: string; h?: string };
 const qs = (sp: SP, ubah: Partial<SP>) => {
   const v = { ...sp, ...ubah };
   const u = new URLSearchParams();
   if (v.q) u.set("q", v.q);
   if (v.f) u.set("f", v.f);
   if (v.ind) u.set("ind", v.ind);
+  if (v.ch) u.set("ch", v.ch);
   if (v.u && v.u !== "terbaru") u.set("u", v.u);
   if (v.h && v.h !== "1") u.set("h", v.h);
   const t = u.toString();
@@ -19,8 +20,8 @@ export default async function Network({ searchParams }: { searchParams: Promise<
   const sp = await searchParams;
   const f = (sp.f ?? "").split(",").filter(Boolean);
   const urut = URUTAN_NETWORK.some(([k]) => k === sp.u) ? String(sp.u) : "terbaru";
-  const [total, inds, { baris, total: n, halaman, maks }] = await Promise.all([jumlahProfil(), daftarIndustri(), halamanNetwork({ q: sp.q, f, ind: sp.ind }, urut, Number(sp.h) || 1)]);
-  const ada = Boolean(sp.q || f.length || sp.ind);
+  const [total, inds, chaps, { baris, total: n, halaman, maks }] = await Promise.all([jumlahProfil(), daftarIndustri(), daftarChapter(), halamanNetwork({ q: sp.q, f, ind: sp.ind, ch: sp.ch }, urut, Number(sp.h) || 1)]);
+  const ada = Boolean(sp.q || f.length || sp.ind || sp.ch);
   const hal = (h: number) => qs({ ...sp, u: urut }, { h: String(h) });
 
   return (
@@ -28,6 +29,10 @@ export default async function Network({ searchParams }: { searchParams: Promise<
       <h1>Network</h1>
       <form className="row" style={{ margin: "8px 0" }} action="/network">
         <input type="search" name="q" defaultValue={sp.q} placeholder="Cari nama, bisnis, produk…" aria-label="Cari" style={{ flex: "1 1 220px" }} />
+        <select name="ch" defaultValue={sp.ch ?? ""} aria-label="Chapter" style={{ flex: "1 1 120px", maxWidth: 180 }}>
+          <option value="">Chapter</option>
+          {chaps.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
         <select name="ind" defaultValue={sp.ind ?? ""} aria-label="Industri" style={{ flex: "1 1 130px", maxWidth: 200 }}>
           <option value="">Industri</option>
           {inds.map((i) => <option key={i}>{i}</option>)}
@@ -54,7 +59,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
           <tbody>
             {baris.map(({ p, last }) => (
               <tr className="r" key={p.id}>
-                <td><Link href={`/network/${p.id}`}><b>{p.nama}</b><div className="sub">{p.bisnis}</div></Link></td>
+                <td><Link prefetch={false} href={`/network/${p.id}`}><b>{p.nama}</b><div className="sub">{p.bisnis}</div></Link></td>
                 <td className="hm sub">{p.subIndustri ?? p.industri ?? "-"}</td>
                 <td>{p.klien ? <span className="tag">Klien</span> : p.kenalCoach ? <><span className="dots">{[1, 2, 3].map((i) => <i key={i} className={i <= p.kedalaman ? "f" : ""} />)}</span> <span className="sub">{DALAM[p.kedalaman]}</span></> : <span className="tag y">Riset AI</span>}</td>
                 <td className="hm sub">{last ? tgl(last) : "-"}</td>

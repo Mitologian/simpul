@@ -13,10 +13,11 @@ export const JALAN = ["japri", "grup", "bertemu", "proposal"] as const;
 export type Simpul = Awaited<ReturnType<typeof daftarSimpul>>[number];
 
 /** Simpul beserta profil kedua pihak dan perantara. */
-export async function daftarSimpul(filter?: { status?: (typeof s.statusSimpul.enumValues)[number][]; id?: string }) {
+export async function daftarSimpul(filter?: { status?: (typeof s.statusSimpul.enumValues)[number][]; id?: string; profileId?: string }) {
   const where = [];
   if (filter?.status) where.push(inArray(s.matches.status, filter.status));
   if (filter?.id) where.push(eq(s.matches.id, filter.id));
+  if (filter?.profileId) where.push(or(eq(s.matches.aId, filter.profileId), eq(s.matches.bId, filter.profileId))!);
   return db
     .select({ m: s.matches, a: A, b: B, via: V })
     .from(s.matches)
@@ -116,14 +117,13 @@ export async function sesiTerakhir(profileIds: string[]) {
   return new Map(rows.map((r) => [r.id, r.t]));
 }
 
-export type FilterNetwork = { q?: string; f?: string[]; ind?: string };
+export type FilterNetwork = { q?: string; f?: string[]; ind?: string; ch?: string };
 export const FILTER_NETWORK: [string, string][] = [
-  ["klien", "Klien"],
-  ["kenal", "Kenal"],
-  ["riset", "Riset AI"],
   ["bni", "BNI"],
+  ["klien", "Klien"],
   ["cari", "Mencari"],
   ["lama", "Lama"],
+  ["riset", "Riset AI"],
 ];
 
 function syaratNetwork(f: FilterNetwork) {
@@ -137,7 +137,8 @@ function syaratNetwork(f: FilterNetwork) {
   if (fl.includes("klien")) w.push(eq(s.profiles.klien, true));
   if (fl.includes("kenal")) w.push(eq(s.profiles.kenalCoach, true));
   if (fl.includes("riset")) w.push(eq(s.profiles.kenalCoach, false));
-  if (fl.includes("bni")) w.push(sql`${s.profiles.data}->>'bni' = 'true'`);
+  if (fl.includes("bni")) w.push(sql`(${s.profiles.data}->>'bni' = 'true' or coalesce(${s.profiles.data}->>'chapter', '') <> '')`);
+  if (f.ch) w.push(sql`lower(${s.profiles.data}->>'chapter') = ${f.ch.toLowerCase()}`);
   if (fl.includes("cari")) w.push(sql`coalesce(${s.profiles.sedangMencari}, '') <> ''`);
   if (fl.includes("lama"))
     w.push(sql`${s.profiles.kenalCoach} and coalesce((select max(tanggal) from sessions_121 x where x.profile_id = ${s.profiles.id}), '1900-01-01') < (now() - interval '90 days')::date`);
@@ -166,6 +167,11 @@ export async function halamanNetwork(f: FilterNetwork, urut: string, hal: number
   const rows = await db.select().from(s.profiles).where(w).orderBy(...order).limit(PER_HALAMAN).offset((h - 1) * PER_HALAMAN);
   const last = await sesiTerakhir(rows.map((r) => r.id));
   return { baris: rows.map((p) => ({ p, last: last.get(p.id) ?? null })), total, halaman: h, maks };
+}
+
+export async function daftarChapter() {
+  const r = await db.execute(sql`select distinct data->>'chapter' as c from profiles where dihapus_at is null and coalesce(data->>'chapter', '') <> '' order by 1`);
+  return (r as unknown as { c: string }[]).map((x) => x.c);
 }
 
 export async function daftarIndustri() {

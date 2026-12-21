@@ -59,7 +59,7 @@ export const ALAT_ASISTEN: Alat[] = [
       properties: {
         teks: { type: "string", description: "Kata kunci nama, bisnis, produk, atau yang dicari" },
         industri: { type: "string" },
-        filter: { type: "array", items: { type: "string", enum: FILTER_NETWORK.map(([k]) => k) }, description: "klien, kenal (sudah 121), riset (belum kenal), lama (lebih dari 90 hari tidak 121), cari (sedang mencari sesuatu)" },
+        filter: { type: "array", items: { type: "string", enum: FILTER_NETWORK.map(([k]) => k) }, description: "bni (anggota BNI), klien, riset (hasil riset AI, belum kenal), lama (lebih dari 90 hari tidak 121), cari (sedang mencari sesuatu)" },
       },
     },
     jalankan: async (i) => {

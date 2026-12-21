@@ -2,6 +2,20 @@
 
 export const REGION_BNI = ["Jakarta Barat", "Jakarta Utara", "Jakarta Selatan", "Tangerang Selatan", "Bandung", "Surabaya", "Semarang", "Bali"];
 
+const dari = (region: string, chapters: string[]) => Object.fromEntries(chapters.map((c) => [c, region]));
+
+/** Daftar awal chapter per region (21 Des 2026). Dipakai sampai Coach menyimpan daftarnya sendiri di Pengaturan. */
+export const CHAPTER_BAWAAN: Record<string, string> = {
+  ...dari("Jakarta Barat", ["Grow", "Amplify", "Star", "Ignite", "Dynasty", "Ventura"]),
+  ...dari("Jakarta Utara", ["Altitude", "Dignify", "Firefly", "Magnitude", "Magnify", "Unity", "Sovereign", "Supreme", "Prestige"]),
+  ...dari("Jakarta Selatan", ["Pioneer"]),
+  ...dari("Tangerang Selatan", ["Vision", "Champion", "Passion", "Titans", "Achievers"]),
+  ...dari("Bandung", ["Rise", "Multiply", "Nusantara", "Ganesha", "Northstar", "Mahardika", "Garuda"]),
+  ...dari("Surabaya", ["Glorify", "Synergy"]),
+  ...dari("Bali", ["Balionaire"]),
+  ...dari("Semarang", ["Heritage", "Lighthouse"]),
+};
+
 /** Peta chapter ke region. Diisi Coach di Pengaturan; bawaan kosong. */
 export type DaftarBni = { chapter: Record<string, string>; region: string[] };
 

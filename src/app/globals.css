@@ -327,3 +327,12 @@ details.lw[open]{flex-basis:100%}
 .hal{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 4px}.hal a{font-weight:700;color:var(--red);text-decoration:none;padding:10px 4px}
 details.sesi{display:block;cursor:pointer}details.sesi summary{display:flex;flex-direction:column;gap:2px;list-style:none}details.sesi summary::-webkit-details-marker{display:none}
 .seg2 a{flex:1 0 auto;text-align:center;text-decoration:none;padding:9px 14px;border-radius:11px;font-weight:700;color:var(--ink2);min-height:40px}.seg2 a.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+
+/* Teks panjang (link, nama, tag) tidak boleh keluar dari kartu atau melebarkan layar. */
+.card,.li,.qcard,.gapb,.wa,.kv dd,.kv dt,.sub,.hint,.empty-note,.bub{overflow-wrap:anywhere;word-break:normal}
+.wa{max-width:100%}
+.tag{white-space:normal;max-width:100%;overflow-wrap:anywhere;text-align:left}
+.row>*,.li>.sp,.li>div,.card .sp{min-width:0}
+.li b,.li .s,.card b{overflow-wrap:anywhere}
+.card,.li,.qcard,.gapb{max-width:100%;min-width:0}
+a.btn.wa{white-space:normal;text-align:center}

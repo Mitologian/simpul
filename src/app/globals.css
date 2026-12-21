@@ -321,3 +321,6 @@ details.lw[open]{flex-basis:100%}
 .awalan span{background:var(--red2);color:var(--redt);font-weight:800;padding:0 10px;display:flex;align-items:center;border-right:1px solid #f4b8c1}
 .awalan input[type=text]{border:0;border-radius:0;min-width:0}
 .awalan input[type=text]:focus{outline:none}
+.sheet-lapis{position:fixed;inset:0;background:rgba(20,22,25,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:560px;background:var(--bg);border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:10px;box-shadow:0 -12px 40px -16px rgba(0,0,0,.4)}
+@media (min-width:900px){.sheet-lapis{align-items:center}.sheet{border-radius:22px}}

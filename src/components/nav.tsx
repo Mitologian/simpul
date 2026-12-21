@@ -1,4 +1,5 @@
 "use client";
+import { TombolBicara } from "./bicara";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Ikon } from "./ikon";
@@ -34,7 +35,7 @@ export function BottomNav({ antrean }: { antrean: number }) {
   return (
     <nav className="bn" aria-label="Menu utama">
       {item(MENU[0])}{item(MENU[1])}
-      <div><Link href="/catat" className="mic" aria-label="Catat 121"><Ikon n="mic" /></Link></div>
+      <TombolBicara />
       {item(MENU[2])}{item(MENU[3])}
     </nav>
   );

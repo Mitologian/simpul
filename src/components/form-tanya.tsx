@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import Link from "next/link";
 import { kirimPesan } from "@/lib/chat";
 import { TombolKirim } from "./kirim";
 import { PilihFile } from "./pilih-file";
@@ -31,7 +30,7 @@ export function FormTanya() {
       <div className="inbar">
         <PilihFile className="ib" label="Lampirkan file" ikon={<Ikon n="clip" />} onIsi={(f) => { setGalat(""); setFile(f); }} onGalat={(g) => { setFile(null); setGalat(g); }} />
         <input type="text" name="isi" placeholder={file ? "Apa yang perlu dicek dari file ini? (boleh kosong)" : "Tanya atau perintah…"} aria-label="Tanya asisten" autoComplete="off" required={!file} />
-        <Link className="ib" href="/catat?mode=tanya" aria-label="Tanya dengan suara"><Ikon n="mic" /></Link>
+        <button type="button" className="ib" aria-label="Tanya dengan suara" onClick={() => window.dispatchEvent(new Event("simpul:bicara"))}><Ikon n="mic" /></button>
         <TombolKirim />
       </div>
     </form>

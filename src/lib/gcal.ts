@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 
 export type KonfigGcal = { url: string; token: string };
+export type HasilTes = { ok: boolean; kalender?: string; alasan?: string; waktu: string };
 
 export async function bacaKonfigGcal(): Promise<KonfigGcal | null> {
   const [r] = await db.select().from(s.settings).where(eq(s.settings.kunci, "gcal_skrip"));
@@ -15,9 +16,26 @@ async function panggil(k: KonfigGcal, isi: Record<string, unknown>) {
   return (await r.json()) as { ok: boolean; eventId?: string; error?: string };
 }
 
-export async function tesGcal(k: KonfigGcal) {
-  const r = await fetch(`${k.url}?token=${encodeURIComponent(k.token)}`, { redirect: "follow", signal: AbortSignal.timeout(15000) });
-  return (await r.json()) as { ok: boolean; kalender?: string; error?: string };
+/** Uji sambungan ke skrip Google. Selalu mengembalikan hasil dengan alasan yang bisa dibaca Coach. */
+export async function tesGcal(k: KonfigGcal): Promise<HasilTes> {
+  const waktu = new Date().toISOString();
+  try {
+    const r = await fetch(`${k.url}?token=${encodeURIComponent(k.token)}`, { redirect: "follow", signal: AbortSignal.timeout(15000) });
+    const t = await r.text();
+    let j: { ok?: boolean; kalender?: string; error?: string } | null = null;
+    try { j = JSON.parse(t); } catch { j = null; }
+    if (j?.ok) return { ok: true, kalender: String(j.kalender ?? ""), waktu };
+    if (j?.error === "token") return { ok: false, alasan: "Kata sandi tidak cocok dengan yang ada di skrip.", waktu };
+    if (!j) return { ok: false, alasan: "Google tidak mengembalikan jawaban skrip. Biasanya karena Who has access belum Anyone, atau alamat bukan yang berakhiran /exec. Deploy ulang sebagai New deployment.", waktu };
+    return { ok: false, alasan: `Skrip menjawab galat: ${String(j.error ?? "tidak dikenal")}`, waktu };
+  } catch (e) {
+    return { ok: false, alasan: `Tidak bisa menghubungi skrip (${e instanceof Error ? e.message : "galat"}).`, waktu };
+  }
+}
+
+export async function bacaHasilTes(): Promise<HasilTes | null> {
+  const [r] = await db.select().from(s.settings).where(eq(s.settings.kunci, "gcal_tes"));
+  return (r?.nilai as HasilTes | undefined) ?? null;
 }
 
 /**

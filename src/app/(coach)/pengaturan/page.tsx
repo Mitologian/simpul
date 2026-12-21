@@ -12,7 +12,7 @@ import { FAKTOR, MIN_DEAL_UNTUK_BELAJAR } from "@/lib/cocok";
 import { tgl } from "@/lib/format";
 import { bacaTeksChapter } from "@/lib/bni";
 import { daftarBni, simpanDaftarBni } from "@/lib/bni-server";
-import { bacaKonfigGcal, tesGcal } from "@/lib/gcal";
+import { bacaHasilTes, bacaKonfigGcal, tesGcal } from "@/lib/gcal";
 
 async function simpan(form: FormData) {
   "use server";
@@ -39,8 +39,9 @@ async function simpanGcal(form: FormData) {
   const token = String(form.get("token") ?? "").trim();
   if (!/^https:\/\/script\.google\.com\//.test(url) || !token) redirect("/pengaturan?gcal=salah");
   await db.insert(s.settings).values({ kunci: "gcal_skrip", nilai: { url, token } }).onConflictDoUpdate({ target: s.settings.kunci, set: { nilai: { url, token }, updatedAt: new Date() } });
-  let hasil = "gagal";
-  try { const r = await tesGcal({ url, token }); hasil = r.ok ? "ok" : r.error === "token" ? "token" : "gagal"; } catch { hasil = "gagal"; }
+  const tes = await tesGcal({ url, token });
+  await db.insert(s.settings).values({ kunci: "gcal_tes", nilai: tes }).onConflictDoUpdate({ target: s.settings.kunci, set: { nilai: tes, updatedAt: new Date() } });
+  const hasil = tes.ok ? "ok" : "gagal";
   redirect(`/pengaturan?gcal=${hasil}`);
 }
 
@@ -73,6 +74,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
   ]);
   const bni = await daftarBni();
   const gk = await bacaKonfigGcal();
+  const tesGk = gk ? await bacaHasilTes() : null;
   const ai = penyedia();
   return (
     <div style={{ maxWidth: 640 }}>
@@ -106,15 +108,17 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
       <form action={simpanGcal} className="card" style={{ marginTop: 12 }}>
         <b>Google Calendar</b>
         <p className="sub" style={{ marginTop: 4 }}>Jadwal 121 otomatis dibuat, diubah, dan dihapus di Google Calendar Coach.</p>
-        {sp.gcal === "ok" && <p className="hint" role="status" style={{ marginTop: 8 }}>Tersambung. Jadwal baru akan masuk ke Calendar.</p>}
-        {sp.gcal === "token" && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600, marginTop: 8 }}>Kata sandi tidak cocok dengan yang ada di skrip.</p>}
-        {(sp.gcal === "gagal" || sp.gcal === "salah") && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600, marginTop: 8 }}>{sp.gcal === "salah" ? "Alamat harus diawali https://script.google.com/ dan kata sandi diisi." : "Skrip tidak menjawab. Cek alamat Web app dan izin Anyone."}</p>}
+        {sp.gcal === "salah" && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600, marginTop: 8 }}>Alamat harus diawali https://script.google.com/ dan kata sandi diisi.</p>}
         <label className="l" htmlFor="gc-url">Alamat Web app</label>
         <input id="gc-url" name="url" type="text" defaultValue={gk?.url ?? ""} placeholder="https://script.google.com/macros/s/…/exec" autoComplete="off" />
         <label className="l" htmlFor="gc-token">Kata sandi (sama dengan di skrip)</label>
         <input id="gc-token" name="token" type="password" defaultValue={gk?.token ?? ""} autoComplete="off" />
-        <p className="sub" style={{ marginTop: 6 }}>{gk ? "Sudah tersimpan. Simpan lagi untuk menguji sambungan." : "Belum tersambung."}</p>
         <button className="btn sm" style={{ marginTop: 12 }}>Simpan dan tes</button>
+        {!gk && <p className="sub" style={{ marginTop: 8 }}>Belum tersambung.</p>}
+        {gk && !tesGk && <p className="sub" style={{ marginTop: 8 }}>Tersimpan, tapi belum pernah dites. Tekan Simpan dan tes.</p>}
+        {tesGk?.ok && <p className="hint" role="status" style={{ marginTop: 8 }}><b>Tersambung</b> ke kalender {tesGk.kalender ? `"${tesGk.kalender}"` : "Google"}. Jadwal baru otomatis masuk ke Calendar.</p>}
+        {tesGk && !tesGk.ok && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600, marginTop: 8 }}>Belum tersambung. {tesGk.alasan}</p>}
+
       </form>
 
       <div className="card" style={{ marginTop: 12 }}>

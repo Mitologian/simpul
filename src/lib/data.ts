@@ -119,14 +119,14 @@ export async function sesiTerakhir(profileIds: string[]) {
 export type FilterNetwork = { q?: string; f?: string[]; ind?: string };
 export const FILTER_NETWORK: [string, string][] = [
   ["klien", "Klien"],
-  ["kenal", "Kenal Coach"],
-  ["riset", "Hasil riset AI"],
-  ["lama", "Lama tidak disapa"],
-  ["cari", "Sedang mencari"],
+  ["kenal", "Kenal"],
+  ["riset", "Riset AI"],
+  ["bni", "BNI"],
+  ["cari", "Mencari"],
+  ["lama", "Lama"],
 ];
 
-/** Network: hanya mengembalikan data kalau ada filter atau pencarian. */
-export async function cariNetwork(f: FilterNetwork) {
+function syaratNetwork(f: FilterNetwork) {
   const w = [isNull(s.profiles.dihapusAt)];
   if (f.q) {
     const q = `%${f.q}%`;
@@ -137,12 +137,35 @@ export async function cariNetwork(f: FilterNetwork) {
   if (fl.includes("klien")) w.push(eq(s.profiles.klien, true));
   if (fl.includes("kenal")) w.push(eq(s.profiles.kenalCoach, true));
   if (fl.includes("riset")) w.push(eq(s.profiles.kenalCoach, false));
+  if (fl.includes("bni")) w.push(sql`${s.profiles.data}->>'bni' = 'true'`);
   if (fl.includes("cari")) w.push(sql`coalesce(${s.profiles.sedangMencari}, '') <> ''`);
   if (fl.includes("lama"))
     w.push(sql`${s.profiles.kenalCoach} and coalesce((select max(tanggal) from sessions_121 x where x.profile_id = ${s.profiles.id}), '1900-01-01') < (now() - interval '90 days')::date`);
-  const rows = await db.select().from(s.profiles).where(and(...w)).orderBy(asc(s.profiles.nama)).limit(300);
+  return and(...w);
+}
+
+/** Network: hanya mengembalikan data kalau ada filter atau pencarian (dipakai asisten). */
+export async function cariNetwork(f: FilterNetwork) {
+  const rows = await db.select().from(s.profiles).where(syaratNetwork(f)).orderBy(asc(s.profiles.nama)).limit(300);
   const last = await sesiTerakhir(rows.map((r) => r.id));
   return rows.map((p) => ({ p, last: last.get(p.id) ?? null }));
+}
+
+export const URUTAN_NETWORK = [["terbaru", "Terbaru"], ["lama", "Terlama"], ["nama", "Nama A-Z"]] as const;
+export const PER_HALAMAN = 20;
+
+/** Network per halaman (20 nama), dengan urutan. "Terbaru" = 121 terakhir, lalu terakhir diubah. */
+export async function halamanNetwork(f: FilterNetwork, urut: string, hal: number) {
+  const w = syaratNetwork(f);
+  const terakhir = sql`coalesce((select max(tanggal) from sessions_121 x where x.profile_id = ${s.profiles.id}), ${s.profiles.updatedAt}::date)`;
+  const order = urut === "nama" ? [asc(s.profiles.nama)] : urut === "lama" ? [asc(terakhir), asc(s.profiles.nama)] : [desc(terakhir), asc(s.profiles.nama)];
+  const [c] = await db.select({ n: sql<number>`count(*)::int` }).from(s.profiles).where(w);
+  const total = c?.n ?? 0;
+  const maks = Math.max(1, Math.ceil(total / PER_HALAMAN));
+  const h = Math.min(Math.max(1, Math.floor(hal) || 1), maks);
+  const rows = await db.select().from(s.profiles).where(w).orderBy(...order).limit(PER_HALAMAN).offset((h - 1) * PER_HALAMAN);
+  const last = await sesiTerakhir(rows.map((r) => r.id));
+  return { baris: rows.map((p) => ({ p, last: last.get(p.id) ?? null })), total, halaman: h, maks };
 }
 
 export async function daftarIndustri() {

@@ -12,6 +12,7 @@ import { FAKTOR, MIN_DEAL_UNTUK_BELAJAR } from "@/lib/cocok";
 import { tgl } from "@/lib/format";
 import { bacaTeksChapter } from "@/lib/bni";
 import { daftarBni, rapikanDataImpor, simpanDaftarBni } from "@/lib/bni-server";
+import { bacaBrief } from "@/lib/peluang";
 import { ambilTrackerLama, imporKeDb } from "@/lib/impor-jalan";
 import { bacaHasilTes, bacaKonfigGcal, tesGcal } from "@/lib/gcal";
 
@@ -62,6 +63,16 @@ async function imporLama(form: FormData) {
   redirect(`/pengaturan?impor=${encodeURIComponent(hasil)}`);
 }
 
+async function simpanBrief(form: FormData) {
+  "use server";
+  await wajibCoach();
+  const t = String(form.get("brief") ?? "").trim().slice(0, 20000);
+  await db.insert(s.settings).values({ kunci: "brief_coach", nilai: t }).onConflictDoUpdate({ target: s.settings.kunci, set: { nilai: t, updatedAt: new Date() } });
+  // Brief berubah: semua profil dinilai ulang malam ini.
+  if (form.get("ulang") === "1") await db.update(s.profiles).set({ peluangCekAt: null });
+  redirect("/pengaturan?brief=1");
+}
+
 async function rapikanImpor() {
   "use server";
   await wajibCoach();
@@ -88,7 +99,7 @@ async function riset() {
 const LABEL_FAKTOR: Record<string, string> = { kecocokan: "Kecocokan", urgensi: "Urgensi", jalur_kenal: "Kuatnya jalur kenal", wilayah: "Wilayah", riwayat: "Hasil intro sebelumnya" };
 const Status = ({ ok, ya, tidak }: { ok: boolean; ya: string; tidak: string }) => <p className="small"><span className={`tag ${ok ? "g" : "y"}`}>{ok ? "Aktif" : "Belum"}</span> {ok ? ya : tidak}</p>;
 
-export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ cocok?: string; riset?: string; bni?: string; gcal?: string; impor?: string; rapi?: string }> }) {
+export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ cocok?: string; riset?: string; bni?: string; gcal?: string; impor?: string; rapi?: string; brief?: string }> }) {
   const sp = await searchParams;
   const [[r], log, bobot, kuota, jobs] = await Promise.all([
     db.select().from(s.settings).where(eq(s.settings.kunci, "riset_per_hari")),
@@ -99,6 +110,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
   ]);
   const bni = await daftarBni();
   const gk = await bacaKonfigGcal();
+  const brief = await bacaBrief();
   const tesGk = gk ? await bacaHasilTes() : null;
   const ai = penyedia();
   return (
@@ -158,6 +170,15 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
         <input id="im-token" name="token" type="password" autoComplete="off" />
         <button className="btn sm" style={{ marginTop: 12 }}>Impor sekarang</button>
         <p className="sub" style={{ marginTop: 6 }}>Alamat dan token tidak disimpan.</p>
+      </form>
+
+      <form action={simpanBrief} className="card" style={{ marginTop: 12 }}>
+        <b>Bisnis Coach</b>
+        <p className="sub" style={{ marginTop: 4 }}>Dasar AI mencari peluang untuk Coach: produk, harga, pembeli ideal, kolaborasi yang dicari. {brief.bawaan ? "Saat ini memakai ringkasan dari dokumen Mitologi Inspira, Lakon, company profile, dan kalender 2027." : "Memakai versi yang Coach simpan."}</p>
+        {sp.brief && <p className="hint" role="status" style={{ marginTop: 8 }}>Tersimpan.</p>}
+        <textarea name="brief" rows={14} defaultValue={brief.teks} aria-label="Brief bisnis Coach" style={{ marginTop: 8 }} />
+        <label className="row small" style={{ marginTop: 8 }}><input type="checkbox" name="ulang" value="1" /> Nilai ulang semua profil dengan brief ini</label>
+        <button className="btn sm" style={{ marginTop: 10 }}>Simpan</button>
       </form>
 
       <div className="card" style={{ marginTop: 12 }}>

@@ -1,0 +1,61 @@
+import "server-only";
+import { and, asc, desc, eq, isNull, or, sql } from "drizzle-orm";
+import { db, schema as s } from "@/db";
+import { bacaJSON, tanya } from "./ai";
+import { BRIEF_COACH } from "./brief-coach";
+import { profilRingkas, promptPeluang, rapikanPeluang } from "./peluang-dasar";
+
+export async function bacaBrief(): Promise<{ teks: string; bawaan: boolean }> {
+  const [r] = await db.select().from(s.settings).where(eq(s.settings.kunci, "brief_coach"));
+  const t = typeof r?.nilai === "string" ? r.nilai.trim() : "";
+  return t ? { teks: t, bawaan: false } : { teks: BRIEF_COACH, bawaan: true };
+}
+
+/**
+ * Nilai profil yang belum pernah dinilai atau berubah sejak dinilai, per kelompok 12.
+ * Profil yang sudah punya peluang aktif tidak diberi peluang ganda dengan produk sama.
+ */
+export async function cariPeluang(batas = 36): Promise<{ dinilai: number; baru: number; galat?: string }> {
+  const brief = await bacaBrief();
+  const calon = await db.select().from(s.profiles)
+    .where(and(isNull(s.profiles.dihapusAt), or(isNull(s.profiles.peluangCekAt), sql`${s.profiles.updatedAt} > ${s.profiles.peluangCekAt}`)))
+    .orderBy(desc(s.profiles.updatedAt)).limit(Math.min(120, Math.max(1, batas)));
+  let baru = 0, dinilai = 0;
+  for (let k = 0; k < calon.length; k += 12) {
+    const grup = calon.slice(k, k + 12);
+    const daftar = grup.map((p, i) => `${i}. ${JSON.stringify(profilRingkas(p))}`).join("\n");
+    let j;
+    try {
+      j = await tanya({ sistem: promptPeluang(brief.teks), riwayat: [{ peran: "coach", isi: `Profil:\n${daftar}\n\nBalas dengan JSON saja.` }], json: true });
+    } catch (e) {
+      console.error("peluang", e);
+      return { dinilai, baru, galat: "AI gagal menjawab. Coba lagi nanti." };
+    }
+    if (!j) return { dinilai, baru, galat: "Asisten AI belum aktif." };
+    const hasil = rapikanPeluang(bacaJSON(j.teks), grup.length);
+    const ada = await db.select({ profileId: s.peluang.profileId, produk: s.peluang.produk }).from(s.peluang).where(sql`${s.peluang.profileId} in ${grup.map((p) => p.id)}`);
+    const sudah = new Set(ada.map((x) => `${x.profileId}|${x.produk.toLowerCase()}`));
+    for (const h of hasil) {
+      const p = grup[h.i];
+      if (sudah.has(`${p.id}|${h.produk.toLowerCase()}`)) continue;
+      await db.insert(s.peluang).values({ profileId: p.id, jenis: h.jenis, produk: h.produk, alasan: h.alasan, langkah: h.langkah || null, skor: h.skor });
+      baru++;
+    }
+    // Tanpa mengubah updated_at, supaya tidak dinilai ulang terus.
+    await db.update(s.profiles).set({ peluangCekAt: sql`greatest(now(), ${s.profiles.updatedAt})` }).where(sql`${s.profiles.id} in ${grup.map((p) => p.id)}`);
+    dinilai += grup.length;
+  }
+  return { dinilai, baru };
+}
+
+export async function daftarPeluang(status: string[] = ["baru", "dikejar"], limit = 200) {
+  return db.select({ x: s.peluang, p: s.profiles }).from(s.peluang)
+    .innerJoin(s.profiles, eq(s.profiles.id, s.peluang.profileId))
+    .where(and(isNull(s.profiles.dihapusAt), sql`${s.peluang.status} in ${status}`))
+    .orderBy(sql`case when ${s.peluang.status} = 'dikejar' then 0 else 1 end`, desc(s.peluang.skor), asc(s.peluang.createdAt)).limit(limit);
+}
+
+export async function sisaBelumDinilai() {
+  const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(s.profiles).where(and(isNull(s.profiles.dihapusAt), or(isNull(s.profiles.peluangCekAt), sql`${s.profiles.updatedAt} > ${s.profiles.peluangCekAt}`)));
+  return r?.n ?? 0;
+}

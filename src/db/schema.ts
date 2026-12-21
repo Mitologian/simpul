@@ -46,6 +46,8 @@ export const profiles = pgTable("profiles", {
   /** Kolom yang AI ragukan, menunggu dicek Coach. */
   ragu: jsonb("ragu").$type<string[]>().default([]).notNull(),
   idLama: text("id_lama"), // pid dari 121 Notebook
+  /** Terakhir dinilai AI untuk peluang bisnis Coach. */
+  peluangCekAt: ts("peluang_cek_at"),
   dihapusAt: ts("dihapus_at"),
   createdAt: created(),
   updatedAt: updated(),
@@ -223,3 +225,17 @@ export const settings = pgTable("settings", {
   nilai: jsonb("nilai").notNull(),
   updatedAt: updated(),
 });
+
+/** Peluang bisnis untuk Coach sendiri: jual layanan Coach, kolaborasi, atau pintu referral. */
+export const peluang = pgTable("peluang", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  profileId: uuid("profile_id").notNull().references(() => profiles.id),
+  jenis: text("jenis").notNull(), // "jual" | "kolaborasi" | "referral"
+  produk: text("produk").notNull(),
+  alasan: text("alasan").notNull(),
+  langkah: text("langkah"),
+  skor: integer("skor").default(50).notNull(),
+  status: text("status").default("baru").notNull(), // baru | dikejar | dilewati | berhasil
+  createdAt: created(),
+  updatedAt: updated(),
+}, (t) => [index("peluang_profile_idx").on(t.profileId), index("peluang_status_idx").on(t.status)]);

@@ -29,6 +29,13 @@
       "when": 1797810570139,
       "tag": "0003_fee_rupiah",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797852033904,
+      "tag": "0004_peluang",
+      "breakpoints": true
     }
   ]
 }

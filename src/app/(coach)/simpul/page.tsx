@@ -3,10 +3,72 @@ import { daftarSimpul, JALAN } from "@/lib/data";
 import { setujuiSimpul } from "@/lib/aksi";
 import { Pasangan, TombolLewati, JALUR } from "@/components/kartu";
 import { rp } from "@/lib/format";
+import { daftarPeluang, sisaBelumDinilai } from "@/lib/peluang";
+import { JENIS_PELUANG, type JenisPeluang } from "@/lib/peluang-dasar";
+import { cariPeluangSekarang, ubahStatusPeluang } from "@/lib/aksi-peluang";
+import { aiAktif } from "@/lib/ai";
 
 const TAHAP = ["japri", "grup", "bertemu", "proposal", "deal"];
 
-export default async function SimpulPage() {
+function KartuPeluang({ x, p }: Awaited<ReturnType<typeof daftarPeluang>>[number]) {
+  return (
+    <div className="card">
+      <div className="row" style={{ flexWrap: "nowrap", alignItems: "flex-start" }}>
+        <div className="sp">
+          <Link href={`/network/${p.id}`} prefetch={false} style={{ color: "inherit" }}><b style={{ fontSize: 15 }}>{p.nama}</b></Link>
+          <span className="sub"> · {p.bisnis}</span>
+          <div style={{ marginTop: 4 }}><b>{x.produk}</b></div>
+          <p className="sub" style={{ marginTop: 3 }}>{x.alasan}</p>
+          {x.langkah && <p style={{ marginTop: 6, fontSize: 14 }}>Langkah: {x.langkah}</p>}
+          <div className="row" style={{ marginTop: 7, gap: 5 }}>
+            <span className="tag">skor {x.skor}</span><span className="tag n">{JENIS_PELUANG[x.jenis as JenisPeluang] ?? x.jenis}</span>
+            {x.status === "dikejar" && <span className="tag y">dikejar</span>}
+          </div>
+        </div>
+      </div>
+      <div className="row" style={{ marginTop: 12 }}>
+        {x.status !== "dikejar" && <form action={ubahStatusPeluang.bind(null, x.id, "dikejar")}><button className="btn sm">Kejar</button></form>}
+        {x.status === "dikejar" && <form action={ubahStatusPeluang.bind(null, x.id, "berhasil")}><button className="btn sm">Berhasil</button></form>}
+        <form action={ubahStatusPeluang.bind(null, x.id, "dilewati")}><button className="btn sm line">Lewati</button></form>
+      </div>
+    </div>
+  );
+}
+
+async function UntukCoach({ cari }: { cari?: string }) {
+  const [daftar, sisa] = await Promise.all([daftarPeluang(), sisaBelumDinilai()]);
+  const [baru, dinilai, galat] = (cari ?? "").split(":");
+  const dikejar = daftar.filter((d) => d.x.status === "dikejar");
+  const lain = daftar.filter((d) => d.x.status !== "dikejar");
+  return (
+    <>
+      <p className="hint" style={{ marginTop: 8, maxWidth: 720 }}>Peluang bisnis untuk Coach dari network: siapa yang bisa dijuali layanan Coach, diajak kolaborasi, atau membuka pintu. Dicari otomatis tiap malam.</p>
+      {cari && <p className="hint" role="status" style={{ marginTop: 8 }}>{galat ? decodeURIComponent(galat) : `${dinilai} profil dinilai, ${baru} peluang baru.`}</p>}
+      <div className="row" style={{ marginTop: 10 }}>
+        <form action={cariPeluangSekarang}><button className="btn sm" disabled={!aiAktif() || sisa === 0}>Cari peluang sekarang</button></form>
+        <span className="sub">{sisa ? `${sisa} profil belum dinilai. Sekali tekan menilai sampai 36 profil.` : "Semua profil sudah dinilai."}</span>
+      </div>
+      {dikejar.length > 0 && <><div className="sec">Sedang dikejar<span className="c">{dikejar.length}</span></div><div className="pgrid">{dikejar.map((d) => <KartuPeluang key={d.x.id} {...d} />)}</div></>}
+      <div className="sec">Peluang baru<span className="c">{lain.length}</span></div>
+      {lain.length === 0 && <p className="empty-note">Belum ada. Tekan Cari peluang sekarang, atau tunggu kerja malam.</p>}
+      <div className="pgrid">{lain.map((d) => <KartuPeluang key={d.x.id} {...d} />)}</div>
+    </>
+  );
+}
+
+function Tab({ tab }: { tab: string }) {
+  return (
+    <div className="seg2" role="tablist">
+      <Link href="/simpul" scroll={false} className={tab === "coach" ? "on" : ""} role="tab" aria-selected={tab === "coach"}>Untuk Coach</Link>
+      <Link href="/simpul?tab=network" scroll={false} className={tab === "network" ? "on" : ""} role="tab" aria-selected={tab === "network"}>Antar network</Link>
+    </div>
+  );
+}
+
+export default async function SimpulPage({ searchParams }: { searchParams: Promise<{ tab?: string; cari?: string }> }) {
+  const sp = await searchParams;
+  const tab = sp.tab === "network" ? "network" : "coach";
+  if (tab === "coach") return <><h1>Simpul</h1><Tab tab={tab} /><UntukCoach cari={sp.cari} /></>;
   const [antrean, berjalan] = await Promise.all([
     daftarSimpul({ status: ["antrean"] }),
     daftarSimpul({ status: [...JALAN, "deal"] }),
@@ -14,6 +76,7 @@ export default async function SimpulPage() {
   return (
     <>
       <h1>Simpul</h1>
+      <Tab tab={tab} />
       <p className="hint" style={{ marginTop: 8, maxWidth: 720 }}>AI mengajukan, Coach menyetujui. Japri dikirim ke pembeli dulu, lalu ke klien setelah pembeli mau.</p>
       <div className="sec">Antrean dari AI<span className="c">{antrean.length}</span></div>
       {antrean.length === 0 && <p className="empty-note">Antrean kosong. Simpul baru muncul setelah pencocokan berjalan.</p>}

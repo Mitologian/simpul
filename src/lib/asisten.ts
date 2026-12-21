@@ -1,4 +1,5 @@
 import "server-only";
+import { bacaBrief, daftarPeluang } from "./peluang";
 import { and, desc, eq, ilike, isNull, or } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { tanya, GalatAI, type Alat, type Giliran } from "./ai";
@@ -51,6 +52,20 @@ async function cariProfil(teks: string) {
 
 /** Alat baca database untuk asisten. Semua hanya membaca; aksi tetap lewat tombol Coach. */
 export const ALAT_ASISTEN: Alat[] = [
+  {
+    nama: "peluang_coach",
+    deskripsi: "Peluang bisnis untuk Coach sendiri dari network (jual layanan Coach, kolaborasi, pembuka pintu), urut skor. Juga ringkasan bisnis Coach kalau perlu konteks.",
+    skema: { type: "object", properties: { jenis: { type: "string", enum: ["jual", "kolaborasi", "referral"] }, teks: { type: "string", description: "Saring nama, bisnis, atau produk" }, brief: { type: "boolean", description: "true untuk ikut mengambil brief bisnis Coach" } } },
+    jalankan: async (i) => {
+      const t = i.teks ? String(i.teks).toLowerCase() : "";
+      const rows = (await daftarPeluang(["baru", "dikejar"], 200)).filter(({ x, p }) => (!i.jenis || x.jenis === i.jenis) && (!t || `${p.nama} ${p.bisnis} ${x.produk}`.toLowerCase().includes(t)));
+      return {
+        jumlah: rows.length,
+        hasil: rows.slice(0, 25).map(({ x, p }) => ({ nama: p.nama, bisnis: p.bisnis, jenis: x.jenis, produk: x.produk, alasan: x.alasan, langkah: x.langkah, skor: x.skor, status: x.status })),
+        ...(i.brief ? { brief: (await bacaBrief()).teks } : {}),
+      };
+    },
+  },
   {
     nama: "cari_network",
     deskripsi: "Cari orang dan bisnis di Network. Bisa pakai teks bebas (nama, bisnis, produk), industri, dan filter. Hasil maksimal 40.",
@@ -144,7 +159,7 @@ export const ALAT_ASISTEN: Alat[] = [
 ];
 
 export const SISTEM_ASISTEN = `Kamu asisten Simpul milik Coach Dedy Dahlan, platform business matching. Coach menjodohkan pebisnis (user) supaya saling bertransaksi; untuk klien Coach, Coach berperan sebagai agen sales dengan fee.
-Gaya jawab (paling penting): bicara seperti rekan kerja yang cekatan lewat chat. Langsung ke jawaban di kalimat pertama. Biasanya 1 sampai 3 kalimat. Tanpa pembukaan ("Baik Coach, saya akan..."), tanpa penutup atau tawaran bantuan, tanpa mengulang pertanyaan, tanpa penjelasan cara kerja. Daftar hanya kalau lebih dari tiga hal, maksimal 5 butir, tiap butir satu baris. Tanpa judul tebal dan tanpa em dash. Kalau perlu keputusan Coach, tanyakan satu pertanyaan pendek.
+Prioritas Coach: (1) peluang bisnis untuk Coach sendiri dari network (alat peluang_coach), (2) menyimpulkan antar network.\nGaya jawab (paling penting): bicara seperti rekan kerja yang cekatan lewat chat. Langsung ke jawaban di kalimat pertama. Biasanya 1 sampai 3 kalimat. Tanpa pembukaan ("Baik Coach, saya akan..."), tanpa penutup atau tawaran bantuan, tanpa mengulang pertanyaan, tanpa penjelasan cara kerja. Daftar hanya kalau lebih dari tiga hal, maksimal 5 butir, tiap butir satu baris. Tanpa judul tebal dan tanpa em dash. Kalau perlu keputusan Coach, tanyakan satu pertanyaan pendek.
 Aturan:
 - Bahasa Indonesia, panggil "Coach".
 - Jawab dari database lewat alat. Jangan mengarang nama, angka, atau status. Kalau data tidak ada, bilang tidak ada dalam satu kalimat.
@@ -169,17 +184,18 @@ export async function jawabAsisten(riwayat: Giliran[]): Promise<string | null> {
 
 /** Data laporan pagi, disusun tanpa AI supaya angka selalu benar. */
 export async function dataLaporanPagi() {
-  const [r, antrean, menunggu, fee, jadwal, lama] = await Promise.all([
-    ringkasan(), daftarSimpul({ status: ["antrean"] }), introMenunggu(), feeBelumMasuk(), jadwalMendatang(5), lamaTidakDisapa(3),
+  const [peluang, r, antrean, menunggu, fee, jadwal, lama] = await Promise.all([
+    daftarPeluang(["baru"], 50), ringkasan(), daftarSimpul({ status: ["antrean"] }), introMenunggu(), feeBelumMasuk(), jadwalMendatang(5), lamaTidakDisapa(3),
   ]);
   const hari = hariIni();
   const jadwalHariIni = jadwal.filter((j) => j.j.mulai.toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }) === hari);
-  return { r, antrean, menunggu, fee, jadwalHariIni, lama };
+  return { peluang, r, antrean, menunggu, fee, jadwalHariIni, lama };
 }
 
 export function teksLaporanPagi(d: Awaited<ReturnType<typeof dataLaporanPagi>>) {
   const baris: string[] = [`Selamat pagi Coach. 121 minggu ini ${d.r.minggu121} dari 4.`];
   if (d.jadwalHariIni.length) baris.push(`Hari ini ada ${d.jadwalHariIni.length} jadwal 121: ${d.jadwalHariIni.map((j) => `${j.p.nama} jam ${j.j.mulai.toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" })}`).join(", ")}.`);
+  if (d.peluang.length) baris.push(`${d.peluang.length} peluang bisnis untuk Coach. Teratas: ${d.peluang[0].x.produk} ke ${d.peluang[0].p.nama} (${d.peluang[0].p.bisnis}).`);
   if (d.antrean.length) baris.push(`${d.antrean.length} simpul baru menunggu persetujuan. Teratas: ${d.antrean[0].a.bisnis} dengan ${d.antrean[0].b.bisnis} (skor ${d.antrean[0].m.skor}).`);
   if (d.menunggu.length) baris.push(`${d.menunggu.length} intro belum dijawab lebih dari 3 hari. Mungkin perlu disapa ulang.`);
   if (d.fee.length) baris.push(`${d.fee.length} fee deal belum masuk.`);

@@ -144,22 +144,16 @@ function IsianDasar({ q, j, kontak, ubah, lanjut }: PropsIsian) {
     case "teks":
       return <input aria-labelledby="qh" type="text" value={typeof v === "string" ? v : ""} placeholder={q.syarat.petunjuk} onChange={(e) => ubah(q.kunci, e.target.value)} />;
     case "fee": {
-      const f = (v && typeof v === "object" && !Array.isArray(v) ? v : { jenis: "persen", nilai: "" }) as Record<string, string>;
-      const jenis = f.jenis === "rupiah" ? "rupiah" : "persen";
+      const f = (v && typeof v === "object" && !Array.isArray(v) ? v : {}) as Record<string, string>;
       return (
         <div>
-          <div className="opts" role="radiogroup" aria-label="Jenis fee">
-            {(["persen", "rupiah"] as const).map((x) => (
-              <button key={x} type="button" role="radio" aria-checked={jenis === x} className={`opt${jenis === x ? " on" : ""}`} onClick={() => ubah(q.kunci, { ...f, jenis: x })}>{x === "persen" ? "Persen (%)" : "Rupiah (tetap)"}</button>
-            ))}
-          </div>
-          <label className="l" htmlFor="f-fee">{jenis === "persen" ? "Berapa persen dari nilai deal?" : "Berapa rupiah per deal?"}</label>
-          <div className="row" style={{ flexWrap: "nowrap" }}>
-            {jenis === "rupiah" && <span>Rp</span>}
-            <input id="f-fee" type="text" inputMode="decimal" value={f.nilai ?? ""} placeholder={jenis === "persen" ? "10" : "5.000.000"}
-              onChange={(e) => ubah(q.kunci, { ...f, jenis, nilai: e.target.value.replace(/[^0-9.,]/g, "") })} />
-            {jenis === "persen" && <span>%</span>}
-          </div>
+          <label className="row" style={{ gap: 10, fontWeight: 600, minHeight: 44 }}>
+            <input type="checkbox" checked={Boolean(f.ada)} onChange={(e) => ubah(q.kunci, { ...f, ada: e.target.checked ? "1" : "" })} /> Ada commission fee kalau terjadi deal
+          </label>
+          {f.ada && (
+            <input type="text" aria-label="Besaran fee" value={f.nilai ?? ""} maxLength={30} placeholder="Besarnya (boleh kosong), mis. 10% atau Rp 5 jt"
+              onChange={(e) => ubah(q.kunci, { ...f, nilai: e.target.value })} style={{ marginTop: 8 }} />
+          )}
         </div>
       );
     }

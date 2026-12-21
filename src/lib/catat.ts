@@ -38,6 +38,17 @@ const q121 = (urutan: number, kunci: string, tipe: Pertanyaan["tipe"], teks: str
 
 export type Komisi = { ada: "Ada" | "Tidak ada" | "Belum dibahas"; jenis?: "persen" | "rupiah"; nilai?: number };
 
+/** "10%", "7,5 %", "Rp 5 jt", "5.000.000", "2 juta" menjadi jenis dan angka. */
+export function bacaBesaranFee(t: string): { jenis: "persen" | "rupiah"; nilai: number } | null {
+  const s = t.toLowerCase().replace(/\s+/g, " ").trim();
+  if (!s) return null;
+  if (s.includes("%")) { const n = Number(s.replace(/[^0-9,.]/g, "").replace(",", ".")); return n > 0 ? { jenis: "persen", nilai: Math.min(100, n) } : null; }
+  const juta = /jt|juta/.test(s);
+  const angka = juta ? Number(s.replace(/[^0-9,.]/g, "").replace(",", ".")) * 1e6 : Number(s.replace(/[^0-9]/g, ""));
+  if (!(angka > 0)) return null;
+  return angka <= 100 && !juta ? { jenis: "persen", nilai: angka } : { jenis: "rupiah", nilai: Math.round(angka) };
+}
+
 /** Fee dari komisi seorang penjual, untuk simpul baru. */
 export function feeDariKomisi(k: unknown): { feePersen: string | null; feeRupiah: number | null } | null {
   const x = (k && typeof k === "object" ? k : {}) as Komisi;
@@ -58,8 +69,7 @@ export const TANYA_121: Pertanyaan[] = [
   q121(300, "dalam", "pilihan", "Hubungan Coach dengan dia sekarang?", DALAM_OPSI, { tanpaLain: true }),
   q121(320, "ref", "multi", "Referral antara Coach dan dia", ["Dia pernah kasih saya referral", "Saya pernah kasih dia referral"], { tanpaLain: true }),
   q121(330, "cocok", "swipe", "Cocok jadi klien Coach?", ["Tidak", "Ya", "Mungkin"], { kiri: "Tidak", kanan: "Ya", tengah: "Mungkin" }),
-  q121(335, "fee_ada", "pilihan", "Ada commission fee kalau terjadi deal?", ["Ada", "Tidak ada", "Belum dibahas"], { tanpaLain: true }),
-  q121(336, "fee", "fee", "Berapa fee-nya?", [], { jawaban: { c_fee_ada: ["Ada"] } }),
+  q121(335, "fee", "fee", "Commission fee"),
   q121(340, "next", "pilihan", "Next step", NEXT_OPSI),
   q121(350, "catatan", "catatan", "Catatan tambahan (boleh kosong)", [], { petunjuk: "Produk dan harga (bread, cheese, meat), trigger words, contoh klien, siapa yang dia kenal. Catatan panjang dirapikan AI ke kolomnya." }),
 ];

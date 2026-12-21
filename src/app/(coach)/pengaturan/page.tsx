@@ -12,6 +12,7 @@ import { FAKTOR, MIN_DEAL_UNTUK_BELAJAR } from "@/lib/cocok";
 import { tgl } from "@/lib/format";
 import { bacaTeksChapter } from "@/lib/bni";
 import { daftarBni, simpanDaftarBni } from "@/lib/bni-server";
+import { ambilTrackerLama, imporKeDb } from "@/lib/impor-jalan";
 import { bacaHasilTes, bacaKonfigGcal, tesGcal } from "@/lib/gcal";
 
 async function simpan(form: FormData) {
@@ -45,6 +46,22 @@ async function simpanGcal(form: FormData) {
   redirect(`/pengaturan?gcal=${hasil}`);
 }
 
+async function imporLama(form: FormData) {
+  "use server";
+  await wajibCoach();
+  const url = String(form.get("url") ?? "").trim();
+  const token = String(form.get("token") ?? "").trim();
+  if (!url || !token) redirect("/pengaturan?impor=kosong");
+  let hasil = "";
+  try {
+    const h = await imporKeDb(db, await ambilTrackerLama(url, token));
+    hasil = `ok:${h.profil}:${h.sesi}:${h.referral}:${h.jadwal}`;
+  } catch (e) {
+    hasil = "gagal:" + (e instanceof Error ? e.message : "tidak diketahui").slice(0, 150);
+  }
+  redirect(`/pengaturan?impor=${encodeURIComponent(hasil)}`);
+}
+
 async function cocokkan() {
   "use server";
   await wajibCoach();
@@ -63,7 +80,7 @@ async function riset() {
 const LABEL_FAKTOR: Record<string, string> = { kecocokan: "Kecocokan", urgensi: "Urgensi", jalur_kenal: "Kuatnya jalur kenal", wilayah: "Wilayah", riwayat: "Hasil intro sebelumnya" };
 const Status = ({ ok, ya, tidak }: { ok: boolean; ya: string; tidak: string }) => <p className="small"><span className={`tag ${ok ? "g" : "y"}`}>{ok ? "Aktif" : "Belum"}</span> {ok ? ya : tidak}</p>;
 
-export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ cocok?: string; riset?: string; bni?: string; gcal?: string }> }) {
+export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ cocok?: string; riset?: string; bni?: string; gcal?: string; impor?: string }> }) {
   const sp = await searchParams;
   const [[r], log, bobot, kuota, jobs] = await Promise.all([
     db.select().from(s.settings).where(eq(s.settings.kunci, "riset_per_hari")),
@@ -119,6 +136,20 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
         {tesGk?.ok && <p className="hint" role="status" style={{ marginTop: 8 }}><b>Tersambung</b> ke kalender {tesGk.kalender ? `"${tesGk.kalender}"` : "Google"}. Jadwal baru otomatis masuk ke Calendar.</p>}
         {tesGk && !tesGk.ok && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600, marginTop: 8 }}>Belum tersambung. {tesGk.alasan}</p>}
 
+      </form>
+
+      <form action={imporLama} className="card" style={{ marginTop: 12 }}>
+        <b>Impor dari 121 tracker lama</b>
+        <p className="sub" style={{ marginTop: 4 }}>Hanya membaca tracker lama, tidak mengubahnya. Aman diulang, data tidak dobel.</p>
+        {sp.impor?.startsWith("ok:") && (() => { const [, a, b, c, d] = sp.impor.split(":"); return <p className="hint" role="status" style={{ marginTop: 8 }}><b>Selesai.</b> {a} orang, {b} sesi 121, {c} referral, {d} jadwal masuk.</p>; })()}
+        {sp.impor?.startsWith("gagal:") && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600, marginTop: 8 }}>Gagal. {sp.impor.slice(6)}</p>}
+        {sp.impor === "kosong" && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600, marginTop: 8 }}>Isi alamat dan token.</p>}
+        <label className="l" htmlFor="im-url">Alamat Web app tracker lama</label>
+        <input id="im-url" name="url" type="text" placeholder="https://script.google.com/macros/s/…/exec" autoComplete="off" />
+        <label className="l" htmlFor="im-token">Token tracker lama</label>
+        <input id="im-token" name="token" type="password" autoComplete="off" />
+        <button className="btn sm" style={{ marginTop: 12 }}>Impor sekarang</button>
+        <p className="sub" style={{ marginTop: 6 }}>Alamat dan token tidak disimpan.</p>
       </form>
 
       <div className="card" style={{ marginTop: 12 }}>

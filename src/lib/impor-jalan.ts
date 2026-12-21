@@ -1,4 +1,5 @@
 import "server-only";
+import { rapikanDataImpor } from "./bni-server";
 import { sql as q } from "drizzle-orm";
 import type { db as dbApp } from "@/db";
 import * as s from "@/db/schema";
@@ -45,5 +46,6 @@ export async function imporKeDb(db: Db, data: Data121): Promise<HasilImpor> {
     await db.insert(s.schedules).values(v).onConflictDoUpdate({ target: s.schedules.idLama, set: v });
     h.jadwal++;
   }
+  await rapikanDataImpor();
   return h;
 }

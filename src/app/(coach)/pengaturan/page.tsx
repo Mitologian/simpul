@@ -11,7 +11,7 @@ import { bacaBobot, jalankanPencocokan, perbaruiBobot } from "@/lib/pencocokan";
 import { FAKTOR, MIN_DEAL_UNTUK_BELAJAR } from "@/lib/cocok";
 import { tgl } from "@/lib/format";
 import { bacaTeksChapter } from "@/lib/bni";
-import { daftarBni, simpanDaftarBni } from "@/lib/bni-server";
+import { daftarBni, rapikanDataImpor, simpanDaftarBni } from "@/lib/bni-server";
 import { ambilTrackerLama, imporKeDb } from "@/lib/impor-jalan";
 import { bacaHasilTes, bacaKonfigGcal, tesGcal } from "@/lib/gcal";
 
@@ -62,6 +62,14 @@ async function imporLama(form: FormData) {
   redirect(`/pengaturan?impor=${encodeURIComponent(hasil)}`);
 }
 
+async function rapikanImpor() {
+  "use server";
+  await wajibCoach();
+  const h = await rapikanDataImpor();
+  revalidatePath("/", "layout");
+  redirect(`/pengaturan?rapi=${h.profil}`);
+}
+
 async function cocokkan() {
   "use server";
   await wajibCoach();
@@ -80,7 +88,7 @@ async function riset() {
 const LABEL_FAKTOR: Record<string, string> = { kecocokan: "Kecocokan", urgensi: "Urgensi", jalur_kenal: "Kuatnya jalur kenal", wilayah: "Wilayah", riwayat: "Hasil intro sebelumnya" };
 const Status = ({ ok, ya, tidak }: { ok: boolean; ya: string; tidak: string }) => <p className="small"><span className={`tag ${ok ? "g" : "y"}`}>{ok ? "Aktif" : "Belum"}</span> {ok ? ya : tidak}</p>;
 
-export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ cocok?: string; riset?: string; bni?: string; gcal?: string; impor?: string }> }) {
+export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ cocok?: string; riset?: string; bni?: string; gcal?: string; impor?: string; rapi?: string }> }) {
   const sp = await searchParams;
   const [[r], log, bobot, kuota, jobs] = await Promise.all([
     db.select().from(s.settings).where(eq(s.settings.kunci, "riset_per_hari")),
@@ -151,6 +159,16 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
         <button className="btn sm" style={{ marginTop: 12 }}>Impor sekarang</button>
         <p className="sub" style={{ marginTop: 6 }}>Alamat dan token tidak disimpan.</p>
       </form>
+
+      <div className="card" style={{ marginTop: 12 }}>
+        <b>Data dan cadangan</b>
+        {sp.rapi !== undefined && <p className="hint" role="status" style={{ marginTop: 8 }}>{sp.rapi} profil dirapikan.</p>}
+        <p className="sub" style={{ marginTop: 4 }}>Rapikan hasil impor: semua ditandai member BNI, nama chapter dibuat seragam, region mengikuti chapter. Aman diulang.</p>
+        <div className="row" style={{ marginTop: 10 }}>
+          <form action={rapikanImpor}><button className="btn sm">Rapikan data impor</button></form>
+          <a className="btn sm line" href="/api/ekspor" download>Unduh cadangan</a>
+        </div>
+      </div>
 
       <div className="card" style={{ marginTop: 12 }}>
         <b>Pencocokan dan riset</b>

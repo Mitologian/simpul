@@ -8,8 +8,10 @@ import { DALAM, tgl, depan, waUrl } from "@/lib/format";
 import { FORM_DASAR } from "@/lib/form";
 import { labelChapter } from "@/lib/bni";
 
-export default async function Profil({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ simpan?: string }> }) {
-  const { simpan } = await searchParams;
+const LABEL_SESI: Record<string, string> = { bread: "Bread", cheese: "Cheese", meat: "Meat", trigger: "Kata pemicu", sphere: "Mitra searah", klien: "Contoh klien", good: "Referral bagus", bad: "Referral tidak cocok", notes: "Catatan" };
+
+export default async function Profil({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ simpan?: string; diubah?: string; digabung?: string }> }) {
+  const { simpan, diubah, digabung } = await searchParams;
   const { id } = await params;
   const [p] = await db.select().from(s.profiles).where(eq(s.profiles.id, id));
   if (!p) notFound();
@@ -36,6 +38,8 @@ export default async function Profil({ params, searchParams }: { params: Promise
     <div style={{ maxWidth: 760 }}>
       <Link href="/network" className="small">← Network</Link>
       {simpan && <p className="hint" role="status" style={{ marginTop: 8 }}>Catatan 121 tersimpan.</p>}
+      {diubah && <p className="hint" role="status" style={{ marginTop: 8 }}>Profil diperbarui.</p>}
+      {digabung && <p className="hint" role="status" style={{ marginTop: 8 }}>Profil digabung. Semua data pindah ke sini.</p>}
       <h1 style={{ marginTop: 8 }}>{p.nama}</h1>
       <div className="row" style={{ margin: "10px 0 14px" }}>
         {p.klien && <span className="tag">Klien</span>}
@@ -45,7 +49,8 @@ export default async function Profil({ params, searchParams }: { params: Promise
       <dl className="kv">{baris.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v ?? <span className="sub">-</span>}</dd></Fragment>)}</dl>
       {kosong.length > 0 && <div className="gapb"><b>Masih kosong:</b> {kosong.join(" · ")}</div>}
       <div className="row" style={{ marginTop: 16 }}>
-        {p.kenalCoach && <Link className="btn sm" href={`/catat?p=${p.id}`}>Catat 121</Link>}
+        <Link className="btn sm" href={`/network/${p.id}/ubah`}>Ubah</Link>
+        {p.kenalCoach && <Link className="btn sm line" href={`/catat?p=${p.id}`}>Catat 121</Link>}
         {p.kenalCoach && <Link className="btn sm line" href={`/121?tab=jadwal&p=${p.id}`}>Jadwalkan</Link>}
         {p.wa && <a className="btn sm wa" target="_blank" rel="noopener" href={waUrl(p.wa, `Halo ${depan(p.nama)}, apa kabar bisnisnya?`)}>WhatsApp</a>}
       </div>
@@ -56,7 +61,20 @@ export default async function Profil({ params, searchParams }: { params: Promise
       })}
       {simpul.length === 0 && <p className="sub">Belum ada.</p>}
       <div className="lab" style={{ marginTop: 20 }}>121 <span className="c">{sesi.length}</span></div>
-      {sesi.map((x) => <div className="li" key={x.id} style={{ cursor: "default" }}><div className="sp"><b>{tgl(x.tanggal)}</b><span className="s">{x.nextStep ? `next: ${x.nextStep}` : x.sumber}</span></div></div>)}
+      {sesi.map((x) => {
+        const c = (x.catatan ?? {}) as Record<string, string>;
+        const isi: [string, string | null | undefined][] = [
+          ["Chapter", x.chapter], ["Klasifikasi", x.klasifikasi], ["Siapa dikenal", x.siapaDikenal], ["Cocok jadi klien", x.cocokJadiKlien],
+          ...Object.entries(c).map(([k, v]) => [LABEL_SESI[k] ?? k, v] as [string, string]), ["Next step", x.nextStep],
+        ];
+        const ada = isi.filter(([, v]) => v);
+        return (
+          <details className="li sesi" key={x.id}>
+            <summary><b>{tgl(x.tanggal)}</b><span className="s">{x.nextStep ? `next: ${x.nextStep}` : x.sumber}</span></summary>
+            {ada.length ? <dl className="kv" style={{ marginTop: 8 }}>{ada.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>)}</dl> : <p className="sub" style={{ marginTop: 8 }}>Tidak ada catatan.</p>}
+          </details>
+        );
+      })}
       {sesi.length === 0 && <p className="sub">Belum pernah.</p>}
     </div>
   );

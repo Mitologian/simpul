@@ -1,7 +1,7 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { eq, isNull, and, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
-import { CHAPTER_BAWAAN, REGION_BNI, cariChapter, namaChapter, type DaftarBni } from "./bni";
+import { CHAPTER_BAWAAN, REGION_BNI, cariChapter, labelChapter, namaChapter, type DaftarBni } from "./bni";
 
 export async function daftarBni(): Promise<DaftarBni> {
   const [r] = await db.select().from(s.settings).where(eq(s.settings.kunci, "bni"));
@@ -25,4 +25,37 @@ export async function catatChapter(chapter: string, region: string) {
   else { const [nama, lama] = cariChapter(d, c)!; if (!lama && r) { d.chapter[nama] = r; ubah = true; } }
   if (r && !d.region.includes(r)) { d.region.push(r); ubah = true; }
   if (ubah) await simpanDaftarBni(d);
+}
+
+/**
+ * Rapikan profil hasil impor ke format baru: semua dianggap member BNI, nama chapter tanpa awalan
+ * "BNI" dan dengan ejaan resmi, region mengikuti chapter. Aman diulang.
+ */
+export async function rapikanDataImpor(): Promise<{ profil: number; chapter: number }> {
+  const daftar = await daftarBni();
+  const nama = Object.keys(daftar.chapter);
+  const rows = await db.select().from(s.profiles).where(and(isNull(s.profiles.dihapusAt), sql`(${s.profiles.sumber} = 'impor' or ${s.profiles.idLama} is not null)`));
+  let n = 0, c = 0;
+  for (const p of rows) {
+    const d = { ...(p.data ?? {}) } as Record<string, unknown>;
+    const mentah = String(d.chapter ?? "").trim();
+    let chapter = namaChapter(mentah);
+    if (chapter) {
+      // "Multiply Bandung" atau "multiply" menjadi "Multiply".
+      const k = chapter.toLowerCase();
+      const cocok = nama.find((x) => x.toLowerCase() === k) ?? nama.filter((x) => new RegExp(`(^|[^a-z])${x.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z]|$)`).test(k)).sort((a, b) => b.length - a.length)[0];
+      if (cocok) chapter = cocok;
+    }
+    const region = chapter ? cariChapter(daftar, chapter)?.[1] ?? String(d.region ?? "") : "";
+    const baru = { ...d, bni: true, ...(chapter ? { chapter } : {}), ...(region ? { region } : {}) };
+    if (JSON.stringify(baru) === JSON.stringify(d)) continue;
+    await db.update(s.profiles).set({ data: baru, updatedAt: new Date() }).where(eq(s.profiles.id, p.id));
+    n++;
+    if (chapter) {
+      c++;
+      await catatChapter(chapter, region);
+      await db.update(s.sessions121).set({ chapter: labelChapter(chapter, region) }).where(eq(s.sessions121.profileId, p.id));
+    }
+  }
+  return { profil: n, chapter: c };
 }

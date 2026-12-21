@@ -3,11 +3,11 @@ import { useState } from "react";
 import { cariChapter, labelChapter, type DaftarBni } from "@/lib/bni";
 
 /** Centang Member BNI, Chapter dengan awalan BNI, Region otomatis dari chapter yang dikenal. */
-export function IsianBni({ daftar }: { daftar: DaftarBni }) {
-  const [bni, setBni] = useState(false);
-  const [chapter, setChapter] = useState("");
-  const [region, setRegion] = useState("");
-  const [lain, setLain] = useState(false);
+export function IsianBni({ daftar, awal }: { daftar: DaftarBni; awal?: { bni?: boolean; chapter?: string; region?: string } }) {
+  const [bni, setBni] = useState(Boolean(awal?.bni));
+  const [chapter, setChapter] = useState(awal?.chapter ?? "");
+  const [region, setRegion] = useState(awal?.region ?? "");
+  const [lain, setLain] = useState(Boolean(awal?.region) && !daftar.region.includes(awal?.region ?? ""));
   const kenal = cariChapter(daftar, chapter);
   const ubahChapter = (v: string) => {
     setChapter(v);

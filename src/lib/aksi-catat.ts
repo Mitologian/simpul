@@ -139,6 +139,8 @@ export async function simpanOpsi121(profileId: string, jawaban: Jawaban): Promis
   const besaran = feeIsi?.ada ? bacaBesaranFee(String(feeIsi.nilai ?? "")) : null;
   const komisi = feeIsi ? { ada: feeIsi.ada ? "Ada" : "Tidak ada", ...(besaran ?? {}) } : null;
   if (komisi) h.data.komisi = komisi;
+  const layak = pilih("c_layak")[0];
+  if (layak === "Ya" || layak === "Tidak") h.data.layak = layak;
   const catatan = String(jawaban.c_catatan ?? "").trim().slice(0, 20_000);
   const masalah = pilih("c_masalah").join(", ");
   const janjiPilih = pilih("c_janji");

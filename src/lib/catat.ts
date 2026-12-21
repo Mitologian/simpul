@@ -73,6 +73,7 @@ export const TANYA_121: Pertanyaan[] = [
   q121(300, "dalam", "pilihan", "Hubungan Coach dengan dia sekarang?", DALAM_OPSI, { tanpaLain: true }),
   q121(320, "ref", "multi", "Referral antara Coach dan dia", ["Dia pernah kasih saya referral", "Saya pernah kasih dia referral"], { tanpaLain: true }),
   q121(330, "cocok", "swipe", "Cocok jadi klien Coach?", ["Tidak", "Ya", "Mungkin"], { kiri: "Tidak", kanan: "Ya", tengah: "Mungkin" }),
+  q121(333, "layak", "swipe", "Berani merujuk klien terbaik Coach ke dia?", ["Tidak", "Ya", "Belum tahu"], { kiri: "Tidak", kanan: "Ya", tengah: "Belum tahu" }),
   q121(335, "fee", "fee", "Fee"),
   q121(340, "next", "pilihan", "Next step", NEXT_OPSI),
   q121(310, "masalah", "multi", "Masalah atau rencana yang dia sebut?", MASALAH_OPSI),

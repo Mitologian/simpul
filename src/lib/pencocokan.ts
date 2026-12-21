@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, ilike, inArray, isNotNull, isNull, or } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { feeDariKomisi } from "./catat";
 import { BOBOT_DASAR, FAKTOR, cariKandidat, pelajariBobot, type Bobot, type Konteks } from "./cocok";
@@ -45,7 +45,11 @@ export async function jalankanPencocokan() {
     riwayat: await petaRiwayat(),
     sudah: new Set(pasangan.map((m) => `${m.a}|${m.b}`)),
   };
-  const kandidat = cariKandidat(profil.map((p) => ({ ...p, data: p.data as Record<string, unknown> })), k);
+  // Kalimat pemicu tiap orang (trigger words di catatan 121 terbaru yang mengisinya).
+  const pemicu = await db.selectDistinctOn([s.sessions121.profileId], { id: s.sessions121.profileId, t: sql<string>`${s.sessions121.catatan}->>'trigger'` })
+    .from(s.sessions121).where(sql`coalesce(${s.sessions121.catatan}->>'trigger', '') <> ''`).orderBy(s.sessions121.profileId, desc(s.sessions121.tanggal));
+  const petaPemicu = new Map(pemicu.map((x) => [x.id, x.t]));
+  const kandidat = cariKandidat(profil.map((p) => ({ ...p, data: { ...(p.data as Record<string, unknown>), trigger: petaPemicu.get(p.id) ?? "" } })), k);
   if (!kandidat.length) return { baru: 0 };
   // Alasan dan peluang ditulis dari aturan (tanpa AI) supaya kerja malam tidak memakai token.
   const fee = new Map((await db.select().from(s.clients)).map((c) => [c.profileId, c.feePersen]));

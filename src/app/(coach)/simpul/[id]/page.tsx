@@ -1,4 +1,5 @@
 import { nilaiFee } from "@/lib/catat";
+import { saranFee } from "@/lib/cocok";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
@@ -39,6 +40,7 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
       </div>
       <p>{m.alasan}</p>
       {m.peluang && <p className="sub" style={{ marginTop: 6 }}>Peluang: {m.peluang}</p>}
+      {a.klien && ["antrean", "deal"].includes(m.status) && <p className="sub" style={{ marginTop: 6 }}>Fee: {saranFee(m)}</p>}
 
       {m.status === "antrean" && (
         <>

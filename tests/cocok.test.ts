@@ -45,6 +45,26 @@ describe("pencocokan", () => {
     expect(k?.faktor.urgensi).toBe(1);
   });
 
+  it("gejala dari catatan 121 dan kalimat pemicu jadi sinyal beli", async () => {
+    const { sinyalDariMasalah } = await import("@/lib/cocok");
+    expect(sinyalDariMasalah("Mau buka 5 gerai baru tahun depan")).toEqual(["Buka cabang"]);
+    const a = { ...lampu, data: { sinyal: ["Buka cabang"] } };
+    const b = { ...kafe, data: { masalah: "Mau buka cabang di Bekasi" } };
+    const k = nilaiPasangan(a, b, semua, ctx());
+    expect(k?.jalur).toBe("sinyal_beli");
+    expect(k?.alasan).not.toContain("Bekasi");
+    expect(k?.peluang).toContain("Mau buka cabang di Bekasi");
+    const a2 = { ...hr, klien: true, data: { trigger: "karyawan sering keluar, susah cari kepala toko" } };
+    const b2 = { ...kafe, data: { masalah: "Kepala toko sering keluar" } };
+    expect(nilaiPasangan(a2, b2, semua, ctx())?.jalur).toBe("sinyal_beli");
+  });
+
+  it("saringan: yang tidak layak dirujuk tidak diusulkan", () => {
+    expect(nilaiPasangan({ ...lampu, data: { layak: "Tidak" } }, kafe, semua, ctx())).toBeNull();
+    const ya = nilaiPasangan({ ...lampu, data: { layak: "Ya" } }, kafe, semua, ctx())!;
+    expect(ya.skor).toBeGreaterThan(nilaiPasangan(lampu, kafe, semua, ctx())!.skor);
+  });
+
   it("cariKandidat: klien didahulukan, bukan klien hanya Mitra Searah, tanpa duplikat", () => {
     const hasil = cariKandidat([lampu, interior, kafe, pesaing, hr], ctx());
     expect(hasil.length).toBeGreaterThan(0);

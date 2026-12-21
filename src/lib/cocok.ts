@@ -55,6 +55,22 @@ export const INFLUENCER: Record<string, string[]> = {
   Percetakan: ["Event organizer", "Agensi digital", "Desain grafis"],
 };
 
+/** Masalah atau rencana dari catatan 121 menjadi sinyal beli yang sama dengan isian "tanda calon pembeli butuh". */
+const GEJALA: [RegExp, string[]][] = [
+  [/cabang|gerai baru|outlet baru/i, ["Buka cabang"]],
+  [/ekspansi|kota baru|luar kota/i, ["Ekspansi ke kota baru"]],
+  [/rekrut|cari karyawan|karyawan baru|tambah orang/i, ["Rekrutmen besar"]],
+  [/manajer baru|ganti manajemen|ganti generasi|penerus|direksi baru/i, ["Ganti manajemen"]],
+  [/renovasi|bangun kantor|fit.?out/i, ["Renovasi"]],
+  [/pindah kantor|kantor baru/i, ["Pindah kantor"]],
+  [/pendanaan|investor|funding/i, ["Dapat pendanaan"]],
+  [/tender|proyek besar|kontrak baru/i, ["Menang tender"]],
+];
+
+export function sinyalDariMasalah(t: string) {
+  return [...new Set(GEJALA.filter(([r]) => r.test(t)).flatMap(([, x]) => x))];
+}
+
 const STOP = new Set(["dan", "atau", "yang", "untuk", "di", "ke", "dari", "dengan", "jasa", "usaha", "bisnis", "pt", "cv", "grup", "group", "&"]);
 export function kata(s: string | null | undefined): Set<string> {
   return new Set(
@@ -134,6 +150,8 @@ export function nilaiPasangan(a: ProfilCocok, b: ProfilCocok, semua: Map<string,
   if (a.id === b.id || k.sudah.has(`${a.id}|${b.id}`) || k.sudah.has(`${b.id}|${a.id}`)) return null;
   const jangan = kata(String(a.data.jangan ?? ""));
   if (jangan.size && irisan(jangan, kata(`${b.bisnis} ${b.nama}`)).length) return null;
+  // Saringan: Coach tidak berani merujuk klien ke A.
+  if (String(a.data.layak ?? "") === "Tidak") return null;
   // Pesaing langsung: sub-bidang sama
   if (a.subIndustri && a.subIndustri === b.subIndustri) return null;
 
@@ -144,13 +162,16 @@ export function nilaiPasangan(a: ProfilCocok, b: ProfilCocok, semua: Map<string,
     urgensi: nilaiUrgensi(a, b),
     jalur_kenal: nilaiJalurKenal(a, b, via),
     wilayah: nilaiWilayah(a, b),
-    riwayat: k.riwayat.get(a.id) ?? 0.5,
+    riwayat: Math.min(1, (k.riwayat.get(a.id) ?? 0.5) + (a.data.layak === "Ya" ? 0.2 : 0)),
   };
 
   // Tentukan jalur, dari yang paling kuat sinyalnya
   const sinyalA = (Array.isArray(a.data.sinyal) ? a.data.sinyal : []).map(String);
-  const sinyalB = (Array.isArray(b.data.sinyal_terdeteksi) ? b.data.sinyal_terdeteksi : []).map(String);
+  const masalahB = teksData(b.data.masalah);
+  const sinyalB = [...(Array.isArray(b.data.sinyal_terdeteksi) ? b.data.sinyal_terdeteksi : []).map(String), ...sinyalDariMasalah(masalahB)];
   const sinyal = sinyalA.filter((x) => sinyalB.includes(x));
+  // Kalimat pemicu A (trigger words dari 121) muncul di keluhan B.
+  const pemicu = irisan(kata(teksData(a.data.trigger)), kata(masalahB));
   const influencer = Boolean(a.subIndustri && b.subIndustri && INFLUENCER[a.subIndustri]?.includes(b.subIndustri));
   const searah = irisan(kata(a.pembeliIdeal), kata(b.pembeliIdeal)).length > 0 && a.industri !== b.industri;
   const mitraDisebut = daftar(a.mitraSearah).slice(0, 3).some((x) => x === b.subIndustri);
@@ -158,11 +179,15 @@ export function nilaiPasangan(a: ProfilCocok, b: ProfilCocok, semua: Map<string,
   let jalur: Jalur;
   let alasan: string;
   let peluang: string;
-  if (sinyal.length && f.kecocokan > 0) {
+  if ((sinyal.length && f.kecocokan > 0) || pemicu.length >= 2) {
     jalur = "sinyal_beli";
     f.urgensi = 1;
-    alasan = `${b.bisnis} terlihat ${sinyal.join(", ").toLowerCase()}, pemicu beli untuk ${a.bisnis}.`;
-    peluang = `${singkat(a.produk) || a.bisnis} untuk kebutuhan baru ${b.bisnis}.`;
+    f.kecocokan = Math.max(f.kecocokan, 0.6);
+    // Alasan dibaca kedua pihak di halaman opt-in, jadi tanpa kutipan catatan 121.
+    alasan = sinyal.length
+      ? `${b.bisnis} sedang ${sinyal.join(", ").toLowerCase()}, saat yang pas untuk ${singkat(a.produk, 60) || a.bisnis}.`
+      : `${a.bisnis} biasa membantu situasi seperti yang sedang dihadapi ${b.bisnis}.`;
+    peluang = `${singkat(a.produk) || a.bisnis} untuk kebutuhan baru ${b.bisnis}.${masalahB ? ` Dari catatan 121 ${depan(b.nama)}: "${singkat(masalahB, 120)}".` : ""}`;
   } else if (influencer) {
     jalur = "influencer";
     f.kecocokan = Math.max(f.kecocokan, 0.75);
@@ -182,6 +207,8 @@ export function nilaiPasangan(a: ProfilCocok, b: ProfilCocok, semua: Map<string,
   if (via && jalur !== "jalur_hangat" && !b.kenalCoach) {
     alasan += ` Bisa dikenalkan lewat ${via.nama}.`;
   }
+  // Catatan internal untuk Coach (tidak tampil di halaman opt-in).
+  if (!a.klien && a.data.layak !== "Ya") peluang += ` ${depan(a.nama)} belum ditandai layak dirujuk, cek dulu kualitasnya.`;
   return { aId: a.id, bId: b.id, viaId: via?.id ?? null, jalur, skor: skorDari(f, k.bobot), faktor: f, alasan, peluang };
 }
 
@@ -230,4 +257,15 @@ export function pelajariBobot(hasil: { faktor: Partial<Record<Faktor, number>>; 
   // Campur 50:50 dengan bobot lama supaya tidak melompat
   const bobot = Object.fromEntries(FAKTOR.map((f) => [f, Math.round(((mentah[f] / total) * 0.5 + lama[f] * 0.5) * 1000) / 1000])) as Bobot;
   return { bobot, berubah: FAKTOR.some((f) => bobot[f] !== lama[f]) };
+}
+
+/**
+ * Acuan fee simpul (Million Dollar Consulting), dari nilai proyek pertama:
+ * nama saja 5-10%, perkenalan kredibel 10-15%, perkenalan yang langsung jadi 15-20%.
+ * Simpul selalu japri lalu grup bertiga, jadi minimal perkenalan kredibel.
+ */
+export function saranFee(m: { jalur: string; viaId: string | null; status: string }) {
+  const lewat = m.viaId ? " Karena lewat perantara, sebagian bisa dibagi ke perantara." : "";
+  if (m.status === "deal") return `Acuan: perkenalan yang langsung jadi 15 sampai 20% dari proyek pertama, perkenalan kredibel 10 sampai 15%.${lewat}`;
+  return `Acuan: perkenalan kredibel lewat grup bertiga 10 sampai 15% dari proyek pertama. Sampaikan terbuka sebagai pelengkap, bukan alasan utama.${lewat}`;
 }

@@ -18,10 +18,21 @@ export function profilRingkas(p: { nama: string; bisnis: string; industri?: stri
   return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, teks(v, 300)]).filter(([, v]) => v));
 }
 
-export function promptPeluang(brief: string) {
+export type Keputusan = { status: string; catatan: string | null; produk: string; jenis: string; nama: string; bisnis: string; industri: string | null };
+
+/** Contoh keputusan Coach terbaru, supaya AI belajar seleranya. */
+export function teksKeputusan(k: Keputusan[]) {
+  if (!k.length) return "";
+  const label: Record<string, string> = { dikejar: "DIKEJAR", berhasil: "BERHASIL", dilewati: "DILEWATI" };
+  return k.map((x) => `- [${label[x.status] ?? x.status}${x.status === "dilewati" && x.catatan ? `: ${x.catatan}` : ""}] ${x.produk} (${x.jenis}) untuk ${x.nama}, ${x.bisnis}${x.industri ? `, ${x.industri}` : ""}`).join("\n");
+}
+
+export function promptPeluang(brief: string, t: { panduan?: string; pengetahuan?: string; keputusan?: string } = {}) {
   return `Kamu analis business development untuk Coach Dedy Dahlan. Tugasmu mencari peluang bisnis UNTUK COACH SENDIRI dari orang-orang di network-nya.
 
+BISNIS COACH
 ${brief}
+${t.panduan ? `\n${t.panduan}\n` : ""}${t.pengetahuan ? `\nPENGETAHUAN BISNIS TAMBAHAN (dari Coach)\n${t.pengetahuan}\n` : ""}${t.keputusan ? `\nKEPUTUSAN COACH TERBARU (pelajari seleranya: tiru pola yang dikejar atau berhasil, hindari pola yang dilewati beserta alasannya)\n${t.keputusan}\n` : ""}
 
 Untuk setiap profil di daftar, cari paling banyak 2 peluang yang benar-benar masuk akal. Tiga jenis:
 - "jual": Coach bisa menjual layanan tertentu ke orang ini atau perusahaannya.

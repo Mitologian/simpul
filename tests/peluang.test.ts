@@ -20,3 +20,12 @@ describe("peluang", () => {
     expect(r).toEqual({ nama: "Juan", bisnis: "Villa", butuh: "Tamu korporat", chapter: "BNI Multiply" });
   });
 });
+
+describe("keputusan", () => {
+  it("format contoh untuk AI", async () => {
+    const { teksKeputusan, promptPeluang } = await import("../src/lib/peluang-dasar");
+    const t = teksKeputusan([{ status: "dilewati", catatan: "Terlalu kecil", produk: "Team Synergy", jenis: "jual", nama: "A", bisnis: "Kafe", industri: null }]);
+    expect(t).toBe("- [DILEWATI: Terlalu kecil] Team Synergy (jual) untuk A, Kafe");
+    expect(promptPeluang("B", { keputusan: t })).toContain("KEPUTUSAN COACH TERBARU");
+  });
+});

@@ -236,6 +236,8 @@ export const peluang = pgTable("peluang", {
   langkah: text("langkah"),
   skor: integer("skor").default(50).notNull(),
   status: text("status").default("baru").notNull(), // baru | dikejar | dilewati | berhasil
+  /** Alasan Coach saat melewati, dipakai AI untuk belajar. */
+  catatan: text("catatan"),
   createdAt: created(),
   updatedAt: updated(),
 }, (t) => [index("peluang_profile_idx").on(t.profileId), index("peluang_status_idx").on(t.status)]);

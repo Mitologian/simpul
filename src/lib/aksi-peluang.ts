@@ -8,10 +8,11 @@ import { cariPeluang } from "./peluang";
 
 const STATUS = ["baru", "dikejar", "dilewati", "berhasil"];
 
-export async function ubahStatusPeluang(id: string, status: string) {
+export async function ubahStatusPeluang(id: string, status: string, form?: FormData) {
   await wajibCoach();
   if (!STATUS.includes(status)) return;
-  await db.update(s.peluang).set({ status, updatedAt: new Date() }).where(eq(s.peluang.id, id));
+  const alasan = form ? String(form.get("alasan") ?? "").trim().slice(0, 120) : "";
+  await db.update(s.peluang).set({ status, ...(status === "dilewati" ? { catatan: alasan || null } : {}), updatedAt: new Date() }).where(eq(s.peluang.id, id));
   revalidatePath("/simpul");
 }
 

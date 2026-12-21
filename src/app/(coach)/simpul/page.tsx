@@ -5,6 +5,7 @@ import { Pasangan, TombolLewati, JALUR } from "@/components/kartu";
 import { rp } from "@/lib/format";
 import { daftarPeluang, sisaBelumDinilai } from "@/lib/peluang";
 import { JENIS_PELUANG, type JenisPeluang } from "@/lib/peluang-dasar";
+import { ALASAN_LEWATI } from "@/lib/panduan-peluang";
 import { cariPeluangSekarang, ubahStatusPeluang } from "@/lib/aksi-peluang";
 import { aiAktif } from "@/lib/ai";
 
@@ -29,7 +30,13 @@ function KartuPeluang({ x, p }: Awaited<ReturnType<typeof daftarPeluang>>[number
       <div className="row" style={{ marginTop: 12 }}>
         {x.status !== "dikejar" && <form action={ubahStatusPeluang.bind(null, x.id, "dikejar")}><button className="btn sm">Kejar</button></form>}
         {x.status === "dikejar" && <form action={ubahStatusPeluang.bind(null, x.id, "berhasil")}><button className="btn sm">Berhasil</button></form>}
-        <form action={ubahStatusPeluang.bind(null, x.id, "dilewati")}><button className="btn sm line">Lewati</button></form>
+        <form action={ubahStatusPeluang.bind(null, x.id, "dilewati")} className="row" style={{ gap: 6, flexWrap: "nowrap" }}>
+          <select name="alasan" aria-label="Alasan lewati" defaultValue="" style={{ minHeight: 38, padding: "6px 8px", fontSize: 13, maxWidth: 170 }}>
+            <option value="">Alasan (opsional)</option>
+            {ALASAN_LEWATI.map((a) => <option key={a}>{a}</option>)}
+          </select>
+          <button className="btn sm line">Lewati</button>
+        </form>
       </div>
     </div>
   );

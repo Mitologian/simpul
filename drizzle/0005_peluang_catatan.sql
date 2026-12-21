@@ -1,0 +1,1 @@
+ALTER TABLE "peluang" ADD COLUMN "catatan" text;

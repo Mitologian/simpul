@@ -12,7 +12,7 @@ import { FAKTOR, MIN_DEAL_UNTUK_BELAJAR } from "@/lib/cocok";
 import { tgl } from "@/lib/format";
 import { bacaTeksChapter } from "@/lib/bni";
 import { daftarBni, rapikanDataImpor, simpanDaftarBni } from "@/lib/bni-server";
-import { bacaBrief } from "@/lib/peluang";
+import { MAKS_PENGETAHUAN, bacaBrief, bacaPanduan, bacaPengetahuan } from "@/lib/peluang";
 import { ambilTrackerLama, imporKeDb } from "@/lib/impor-jalan";
 import { bacaHasilTes, bacaKonfigGcal, tesGcal } from "@/lib/gcal";
 
@@ -73,6 +73,15 @@ async function simpanBrief(form: FormData) {
   redirect("/pengaturan?brief=1");
 }
 
+async function simpanTeks(kunci: "panduan_peluang" | "pengetahuan_bisnis", form: FormData) {
+  "use server";
+  await wajibCoach();
+  const t = String(form.get("teks") ?? "").trim().slice(0, kunci === "pengetahuan_bisnis" ? MAKS_PENGETAHUAN : 20000);
+  await db.insert(s.settings).values({ kunci, nilai: t }).onConflictDoUpdate({ target: s.settings.kunci, set: { nilai: t, updatedAt: new Date() } });
+  if (form.get("ulang") === "1") await db.update(s.profiles).set({ peluangCekAt: null });
+  redirect(`/pengaturan?${kunci === "panduan_peluang" ? "panduan" : "ilmu"}=1`);
+}
+
 async function rapikanImpor() {
   "use server";
   await wajibCoach();
@@ -99,7 +108,7 @@ async function riset() {
 const LABEL_FAKTOR: Record<string, string> = { kecocokan: "Kecocokan", urgensi: "Urgensi", jalur_kenal: "Kuatnya jalur kenal", wilayah: "Wilayah", riwayat: "Hasil intro sebelumnya" };
 const Status = ({ ok, ya, tidak }: { ok: boolean; ya: string; tidak: string }) => <p className="small"><span className={`tag ${ok ? "g" : "y"}`}>{ok ? "Aktif" : "Belum"}</span> {ok ? ya : tidak}</p>;
 
-export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ cocok?: string; riset?: string; bni?: string; gcal?: string; impor?: string; rapi?: string; brief?: string }> }) {
+export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ cocok?: string; riset?: string; bni?: string; gcal?: string; impor?: string; rapi?: string; brief?: string; panduan?: string; ilmu?: string }> }) {
   const sp = await searchParams;
   const [[r], log, bobot, kuota, jobs] = await Promise.all([
     db.select().from(s.settings).where(eq(s.settings.kunci, "riset_per_hari")),
@@ -110,7 +119,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
   ]);
   const bni = await daftarBni();
   const gk = await bacaKonfigGcal();
-  const brief = await bacaBrief();
+  const [brief, panduan, ilmu] = await Promise.all([bacaBrief(), bacaPanduan(), bacaPengetahuan()]);
   const tesGk = gk ? await bacaHasilTes() : null;
   const ai = penyedia();
   return (
@@ -178,6 +187,24 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
         {sp.brief && <p className="hint" role="status" style={{ marginTop: 8 }}>Tersimpan.</p>}
         <textarea name="brief" rows={14} defaultValue={brief.teks} aria-label="Brief bisnis Coach" style={{ marginTop: 8 }} />
         <label className="row small" style={{ marginTop: 8 }}><input type="checkbox" name="ulang" value="1" /> Nilai ulang semua profil dengan brief ini</label>
+        <button className="btn sm" style={{ marginTop: 10 }}>Simpan</button>
+      </form>
+
+      <form action={simpanTeks.bind(null, "panduan_peluang")} className="card" style={{ marginTop: 12 }}>
+        <b>Panduan membaca peluang</b>
+        <p className="sub" style={{ marginTop: 4 }}>Cara AI menilai: tanda beli, pengambil keputusan, produk yang pas, skor. {panduan.bawaan ? "Ini draf dari Claude, silakan dikoreksi." : "Memakai versi yang Coach simpan."} AI juga belajar dari tombol Kejar, Berhasil, dan Lewati beserta alasannya.</p>
+        {sp.panduan && <p className="hint" role="status" style={{ marginTop: 8 }}>Tersimpan.</p>}
+        <textarea name="teks" rows={14} defaultValue={panduan.teks} aria-label="Panduan membaca peluang" style={{ marginTop: 8 }} />
+        <label className="row small" style={{ marginTop: 8 }}><input type="checkbox" name="ulang" value="1" /> Nilai ulang semua profil</label>
+        <button className="btn sm" style={{ marginTop: 10 }}>Simpan</button>
+      </form>
+
+      <form action={simpanTeks.bind(null, "pengetahuan_bisnis")} className="card" style={{ marginTop: 12 }}>
+        <b>Pengetahuan bisnis</b>
+        <p className="sub" style={{ marginTop: 4 }}>Tempel intisari buku atau materi bisnis di sini. Paling berguna kalau ditulis sebagai aturan (&ldquo;kalau seseorang menyebut X, mungkin dia butuh Y&rdquo;). Maksimal {MAKS_PENGETAHUAN.toLocaleString("id-ID")} huruf, saat ini {ilmu.length.toLocaleString("id-ID")}.</p>
+        {sp.ilmu && <p className="hint" role="status" style={{ marginTop: 8 }}>Tersimpan.</p>}
+        <textarea name="teks" rows={10} defaultValue={ilmu} maxLength={MAKS_PENGETAHUAN} aria-label="Pengetahuan bisnis" placeholder={"SPIN Selling\n- Kalau pembeli menyebut masalah tanpa dampak, tanyakan dampaknya dulu sebelum menawarkan.\n..."} style={{ marginTop: 8 }} />
+        <label className="row small" style={{ marginTop: 8 }}><input type="checkbox" name="ulang" value="1" /> Nilai ulang semua profil</label>
         <button className="btn sm" style={{ marginTop: 10 }}>Simpan</button>
       </form>
 

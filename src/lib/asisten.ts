@@ -2,6 +2,9 @@ import "server-only";
 import { bacaBrief, bacaPanduan, bacaPengetahuan, daftarPeluang } from "./peluang";
 import { bacaBekal, buatBekal, janjiTerbuka, siapkanBekalHariIni } from "./bekal";
 import { tahapVCP } from "./bekal-dasar";
+import { bahanBNIJikaWaktunya, buatBahanBNI } from "./bni-mingguan";
+import { susunPowerTeam } from "./power-team";
+import { champion } from "./rujukan";
 import { and, desc, eq, ilike, isNull, or } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { tanya, GalatAI, type Alat, type Giliran } from "./ai";
@@ -102,6 +105,24 @@ export const ALAT_ASISTEN: Alat[] = [
     },
   },
   {
+    nama: "presentasi_bni",
+    deskripsi: "Susun bahan presentasi mingguan BNI Coach (gejala yang diajarkan ke chapter, permintaan rujukan, naskah 60 detik). Hasilnya juga tersimpan di percakapan.",
+    skema: { type: "object", properties: {} },
+    jalankan: async () => buatBahanBNI(),
+  },
+  {
+    nama: "power_team_dan_champion",
+    deskripsi: "Power team per situasi (anggota yang melayani pembeli sama tanpa bersaing, plus ide acara bersama) dan champion (paling sering dan paling hangat merujuk ke Coach).",
+    skema: { type: "object", properties: {} },
+    jalankan: async () => {
+      const [profil, ref] = await Promise.all([db.select().from(s.profiles).where(isNull(s.profiles.dihapusAt)), referralList()]);
+      return {
+        power_team: susunPowerTeam(profil.filter((p) => p.kenalCoach || p.klien)).map((t) => ({ situasi: t.judul, anggota: t.anggota.map((p) => `${p.nama} (${p.bisnis})`), ide_acara: t.acara })),
+        champion: champion(ref.filter(({ r }) => r.arah === "masuk").map(({ r, p }) => ({ profileId: p.id, nama: p.nama, bisnis: p.bisnis, tingkat: r.tingkat, status: r.status, tanggal: r.tanggal }))).map((c) => ({ nama: c.nama, bisnis: c.bisnis, rujukan: c.jumlah, jadi: c.jadi })),
+      };
+    },
+  },
+  {
     nama: "cari_network",
     deskripsi: "Cari orang dan bisnis di Network. Bisa pakai teks bebas (nama, bisnis, produk), industri, dan filter. Hasil maksimal 40.",
     skema: {
@@ -174,7 +195,7 @@ export const ALAT_ASISTEN: Alat[] = [
     nama: "daftar_referral",
     deskripsi: "Log referral masuk dan keluar dari 121 Notebook dan app ini.",
     skema: { type: "object", properties: {} },
-    jalankan: async () => (await referralList()).slice(0, 40).map((r) => ({ tanggal: r.r.tanggal, nama: r.p.nama, arah: r.r.arah, deskripsi: r.r.deskripsi, status: r.r.status, nilai: r.r.nilai })),
+    jalankan: async () => (await referralList()).slice(0, 40).map((r) => ({ tanggal: r.r.tanggal, nama: r.p.nama, arah: r.r.arah, deskripsi: r.r.deskripsi, status: r.r.status, nilai: r.r.nilai, tingkat: r.r.tingkat, sudah_terima_kasih: Boolean(r.r.terimaKasihAt) })),
   },
   {
     nama: "cari_kecocokan",
@@ -201,6 +222,7 @@ Aturan:
 - Lewat chat ini kamu hanya membaca. Untuk menyetujui simpul, mengirim japri, atau mengubah data, sebut halaman yang tepat (Simpul, Network, Catat 121) dalam satu kalimat.
 - Japri perkenalan selalu ke pembeli dulu, penjual (klien Coach) setelah pembeli mau.
 - Kalau Coach mau 121 atau minta bekal untuk seseorang: pakai bekal_121, sampaikan tahap hubungan, maksimal 3 pertanyaan, dan target akhir pertemuan, lalu sebut halaman Bekal 121 di profilnya.
+- Kalau Coach minta bahan presentasi BNI: pakai presentasi_bni, lalu cukup bilang bahannya sudah ada di percakapan beserta fokusnya dalam satu kalimat.
 - Kalau Coach bertanya cara mendekati seseorang, apa yang ditanyakan atau dikatakan, menjawab keberatan, atau meminta rujukan: ambil cara_menjual dan lihat_profil orang itu dulu. Jawab dengan satu langkah dan paling banyak satu pertanyaan atau satu draf pesan pendek, sesuai tahap hubungannya. Jangan sebut nama buku kecuali ditanya.
 - Jangan tampilkan nomor WhatsApp atau email.
 - Sebut nama orang dan bisnisnya.
@@ -227,7 +249,9 @@ export async function dataLaporanPagi() {
   const hari = hariIni();
   const jadwalHariIni = jadwal.filter((j) => j.j.mulai.toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }) === hari);
   const janjiLewat = janji.filter(({ x }) => x.batas <= hari);
-  return { peluang, r, antrean, menunggu, fee, jadwalHariIni, lama, janjiLewat };
+  const duaMinggu = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
+  const belumTerimaKasih = (await referralList()).filter(({ r }) => r.arah === "masuk" && !r.terimaKasihAt && r.tanggal >= duaMinggu && r.tanggal < hari);
+  return { peluang, r, antrean, menunggu, fee, jadwalHariIni, lama, janjiLewat, belumTerimaKasih };
 }
 
 export function teksLaporanPagi(d: Awaited<ReturnType<typeof dataLaporanPagi>>) {
@@ -236,6 +260,7 @@ export function teksLaporanPagi(d: Awaited<ReturnType<typeof dataLaporanPagi>>) 
   if (d.jadwalHariIni.length) baris.push("Bekal 121 sudah disiapkan di halaman profil masing-masing (tombol Bekal 121).");
   const janji = d.janjiLewat.filter(({ x }) => x.jenis === "janji"), gantung = d.janjiLewat.filter(({ x }) => x.jenis === "gantung");
   if (janji.length) baris.push(`Janji yang belum ditepati: ${janji.slice(0, 4).map(({ x, p }) => `${x.teks.charAt(0).toLowerCase()}${x.teks.slice(1)} (${p.nama})`).join("; ")}${janji.length > 4 ? `, dan ${janji.length - 4} lagi` : ""}.`);
+  if (d.belumTerimaKasih.length) baris.push(`Rujukan masuk yang belum diberi terima kasih dan kabar hasil: ${[...new Set(d.belumTerimaKasih.map(({ p }) => p.nama))].join(", ")}.`);
   if (gantung.length) baris.push(`121 yang masih menggantung tanpa langkah: ${gantung.slice(0, 4).map(({ p }) => p.nama).join(", ")}. Tanyakan kelanjutannya.`);
   if (d.peluang.length) baris.push(`${d.peluang.length} peluang bisnis untuk Coach. Teratas: ${d.peluang[0].x.produk} ke ${d.peluang[0].p.nama} (${d.peluang[0].p.bisnis}).`);
   if (d.antrean.length) baris.push(`${d.antrean.length} simpul baru menunggu persetujuan. Teratas: ${d.antrean[0].a.bisnis} dengan ${d.antrean[0].b.bisnis} (skor ${d.antrean[0].m.skor}).`);
@@ -252,6 +277,8 @@ export async function buatLaporanPagi() {
   if (ada[0] && ada[0].t.toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }) === hari) return { dibuat: false };
   const d = await dataLaporanPagi();
   // Bekal 121 hari ini disusun lebih dulu supaya siap saat Coach membuka profil.
+  // Sehari sebelum pertemuan BNI: bahan presentasi mingguan, masuk percakapan sebagai pesan sendiri.
+  await bahanBNIJikaWaktunya().catch((e) => console.error("bni pagi", e));
   if (d.jadwalHariIni.length) await siapkanBekalHariIni(d.jadwalHariIni.map((j) => j.p.id)).catch((e) => console.error("bekal pagi", e));
   const kartu = d.antrean.slice(0, 3).map((x) => ({ jenis: "simpul", id: x.m.id }));
   await db.insert(s.chatMessages).values({ peran: "asisten", isi: teksLaporanPagi(d), jenis: "laporan_pagi", kartu });

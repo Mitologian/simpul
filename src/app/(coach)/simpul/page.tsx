@@ -8,6 +8,9 @@ import { JENIS_PELUANG, type JenisPeluang } from "@/lib/peluang-dasar";
 import { ALASAN_LEWATI } from "@/lib/panduan-peluang";
 import { cariPeluangSekarang, ubahStatusPeluang } from "@/lib/aksi-peluang";
 import { aiAktif } from "@/lib/ai";
+import { isNull } from "drizzle-orm";
+import { db, schema as s } from "@/db";
+import { susunPowerTeam } from "@/lib/power-team";
 
 const TAHAP = ["japri", "grup", "bertemu", "proposal", "deal"];
 
@@ -63,19 +66,42 @@ async function UntukCoach({ cari }: { cari?: string }) {
   );
 }
 
+async function PowerTeam() {
+  const profil = await db.select().from(s.profiles).where(isNull(s.profiles.dihapusAt));
+  const tim = susunPowerTeam(profil.filter((p) => p.kenalCoach || p.klien));
+  return (
+    <>
+      <p className="hint" style={{ marginTop: 8, maxWidth: 720 }}>Anggota network yang melayani pembeli yang sama di satu situasi, tanpa bersaing. Ajak mereka saling mengoper rujukan, atau buat acara bersama dengan Coach sebagai pengisi.</p>
+      {tim.length === 0 && <p className="empty-note">Belum cukup data. Power team muncul kalau ada minimal dua anggota di satu situasi.</p>}
+      {tim.map((t) => (
+        <div className="card" key={t.kunci} style={{ marginTop: 12 }}>
+          <b>{t.judul}</b>
+          <p className="sub" style={{ marginTop: 2 }}>Pemicu: {t.pemicu}</p>
+          <div className="row" style={{ marginTop: 8, gap: 6 }}>
+            {t.anggota.map((p) => <Link key={p.id} className="tag n" href={`/network/${p.id}`} prefetch={false}>{p.nama} · {p.subIndustri ?? p.bisnis}</Link>)}
+          </div>
+          <p style={{ marginTop: 8, fontSize: 14 }}>Ide acara: {t.acara}</p>
+        </div>
+      ))}
+    </>
+  );
+}
+
 function Tab({ tab }: { tab: string }) {
   return (
     <div className="seg2" role="tablist">
       <Link href="/simpul" scroll={false} className={tab === "coach" ? "on" : ""} role="tab" aria-selected={tab === "coach"}>Untuk Coach</Link>
       <Link href="/simpul?tab=network" scroll={false} className={tab === "network" ? "on" : ""} role="tab" aria-selected={tab === "network"}>Antar network</Link>
+      <Link href="/simpul?tab=tim" scroll={false} className={tab === "tim" ? "on" : ""} role="tab" aria-selected={tab === "tim"}>Power team</Link>
     </div>
   );
 }
 
 export default async function SimpulPage({ searchParams }: { searchParams: Promise<{ tab?: string; cari?: string }> }) {
   const sp = await searchParams;
-  const tab = sp.tab === "network" ? "network" : "coach";
+  const tab = sp.tab === "network" || sp.tab === "tim" ? sp.tab : "coach";
   if (tab === "coach") return <><h1>Simpul</h1><Tab tab={tab} /><UntukCoach cari={sp.cari} /></>;
+  if (tab === "tim") return <><h1>Simpul</h1><Tab tab={tab} /><PowerTeam /></>;
   const [antrean, berjalan] = await Promise.all([
     daftarSimpul({ status: ["antrean"] }),
     daftarSimpul({ status: [...JALAN, "deal"] }),

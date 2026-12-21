@@ -3,6 +3,8 @@ import { asc, eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { per121Mingguan, jadwalMendatang, referralList, catatanTerakhir, lamaTidakDisapa } from "@/lib/data";
 import { tambahJadwal, batalkanJadwal } from "@/lib/aksi";
+import { ubahTingkat, sudahTerimaKasih } from "@/lib/aksi-rujukan";
+import { TINGKAT_RUJUKAN, champion, geserHari } from "@/lib/rujukan";
 import { Ring } from "@/components/ikon";
 import { gcalUrl } from "@/lib/kalender";
 import { inisial, depan, tgl, jadwal as fmtJadwal, rp, waUrl, DALAM, hariIni } from "@/lib/format";
@@ -69,6 +71,9 @@ export default async function Halaman121({ searchParams }: { searchParams: Promi
   } else if (tab === "referral") {
     const refs = await referralList();
     const nilai = refs.filter((x) => x.r.status === "jadi").reduce((a, x) => a + (x.r.nilai ?? 0), 0);
+    // Tombol tingkat dan terima kasih hanya untuk rujukan 30 hari terakhir, bukan data impor lama.
+    const baru = geserHari(hariIni(), -30);
+    const champ = champion(refs.filter((x) => x.r.arah === "masuk").map(({ r, p }) => ({ profileId: p.id, nama: p.nama, bisnis: p.bisnis, tingkat: r.tingkat, status: r.status, tanggal: r.tanggal })), 3);
     isi = (
       <>
         <div className="kp3" style={{ marginTop: 10 }}>
@@ -77,11 +82,36 @@ export default async function Halaman121({ searchParams }: { searchParams: Promi
           <div><b>{rp(nilai)}</b><span>nilai jadi</span></div>
         </div>
         <p className="hint" style={{ marginTop: 12 }}>Referral pribadi dan Givers Gain, gratis. Intro berbayar ada di menu Simpul.</p>
+        {champ.length > 0 && <>
+          <div className="lab" style={{ marginTop: 14 }}>Champion: paling sering dan paling hangat merujuk</div>
+          {champ.map((c) => (
+            <Link className="li" key={c.profileId} href={`/network/${c.profileId}`} style={{ textDecoration: "none", color: "inherit" }}>
+              <div className="av gr">{inisial(c.nama)}</div>
+              <div className="sp"><b>{c.nama}</b><span className="s">{c.bisnis} · {c.jumlah} rujukan{c.jadi ? `, ${c.jadi} jadi` : ""}</span></div>
+            </Link>
+          ))}
+          <p className="sub" style={{ marginTop: 6 }}>Rawat mereka: minta pendapat, kenalkan ke mitra Coach, undang ke acara khusus, dan beri rujukan balik.</p>
+        </>}
+        <div className="lab" style={{ marginTop: 14 }}>Semua referral</div>
         {refs.map(({ r, p }) => (
-          <div className="li" key={r.id} style={{ cursor: "default" }}>
+          <div className="li" key={r.id} style={{ cursor: "default", flexWrap: "wrap" }}>
             <div className={`av ${r.arah === "masuk" ? "gr" : ""}`}>{r.arah === "masuk" ? "⬇" : "⬆"}</div>
-            <div className="sp"><b>{r.deskripsi}</b><span className="s">{tgl(r.tanggal)} · {r.arah === "masuk" ? "dapat dari" : "beri ke"} {p.nama}</span></div>
+            <div className="sp"><b>{r.deskripsi}</b><span className="s">{tgl(r.tanggal)} · {r.arah === "masuk" ? "dapat dari" : "beri ke"} {p.nama}{r.tingkat ? ` · tingkat ${r.tingkat}: ${TINGKAT_RUJUKAN[r.tingkat - 1].toLowerCase()}` : ""}</span></div>
             <span className={`tag ${r.status === "jadi" ? "g" : "y"}`}>{r.status}{r.nilai ? ` · ${rp(r.nilai)}` : ""}</span>
+            {r.arah === "masuk" && r.tanggal >= baru && (!r.tingkat || !r.terimaKasihAt) && (
+              <div className="row" style={{ flexBasis: "100%", marginTop: 6 }}>
+                {!r.tingkat && (
+                  <form action={ubahTingkat.bind(null, r.id)} className="row">
+                    <select name="tingkat" aria-label="Tingkat rujukan" defaultValue="">
+                      <option value="" disabled>Tingkat rujukan</option>
+                      {TINGKAT_RUJUKAN.map((t, i) => <option key={t} value={i + 1}>{i + 1}. {t}</option>)}
+                    </select>
+                    <button className="btn sm line">Simpan</button>
+                  </form>
+                )}
+                {!r.terimaKasihAt && <form action={sudahTerimaKasih.bind(null, r.id)}><button className="btn sm gray">Sudah terima kasih dan kabari hasil</button></form>}
+              </div>
+            )}
           </div>
         ))}
       </>

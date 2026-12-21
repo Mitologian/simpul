@@ -13,6 +13,7 @@ import { tgl } from "@/lib/format";
 import { bacaTeksChapter } from "@/lib/bni";
 import { daftarBni, rapikanDataImpor, simpanDaftarBni } from "@/lib/bni-server";
 import { MAKS_PENGETAHUAN, bacaBrief, bacaPanduan, bacaPengetahuan } from "@/lib/peluang";
+import { HARI, bacaHariBNI, buatBahanBNI } from "@/lib/bni-mingguan";
 import { ambilTrackerLama, imporKeDb } from "@/lib/impor-jalan";
 import { bacaHasilTes, bacaKonfigGcal, tesGcal } from "@/lib/gcal";
 
@@ -82,6 +83,20 @@ async function simpanTeks(kunci: "panduan_peluang" | "pengetahuan_bisnis", form:
   redirect(`/pengaturan?${kunci === "panduan_peluang" ? "panduan" : "ilmu"}=1`);
 }
 
+async function simpanHariBNI(form: FormData) {
+  "use server";
+  await wajibCoach();
+  const n = Number(form.get("hari"));
+  const nilai = Number.isInteger(n) && n >= 0 && n <= 6 ? n : null;
+  if (nilai === null) await db.delete(s.settings).where(eq(s.settings.kunci, "hari_bni"));
+  else await db.insert(s.settings).values({ kunci: "hari_bni", nilai }).onConflictDoUpdate({ target: s.settings.kunci, set: { nilai, updatedAt: new Date() } });
+  if (form.get("sekarang") === "1") {
+    const r = await buatBahanBNI();
+    redirect(r.ok ? "/" : `/pengaturan?minggu=${encodeURIComponent(r.galat)}`);
+  }
+  redirect("/pengaturan?minggu=ok");
+}
+
 async function rapikanImpor() {
   "use server";
   await wajibCoach();
@@ -108,7 +123,7 @@ async function riset() {
 const LABEL_FAKTOR: Record<string, string> = { kecocokan: "Kecocokan", urgensi: "Urgensi", jalur_kenal: "Kuatnya jalur kenal", wilayah: "Wilayah", riwayat: "Hasil intro sebelumnya" };
 const Status = ({ ok, ya, tidak }: { ok: boolean; ya: string; tidak: string }) => <p className="small"><span className={`tag ${ok ? "g" : "y"}`}>{ok ? "Aktif" : "Belum"}</span> {ok ? ya : tidak}</p>;
 
-export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ cocok?: string; riset?: string; bni?: string; gcal?: string; impor?: string; rapi?: string; brief?: string; panduan?: string; ilmu?: string }> }) {
+export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ cocok?: string; riset?: string; bni?: string; minggu?: string; gcal?: string; impor?: string; rapi?: string; brief?: string; panduan?: string; ilmu?: string }> }) {
   const sp = await searchParams;
   const [[r], log, bobot, kuota, jobs] = await Promise.all([
     db.select().from(s.settings).where(eq(s.settings.kunci, "riset_per_hari")),
@@ -119,7 +134,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
   ]);
   const bni = await daftarBni();
   const gk = await bacaKonfigGcal();
-  const [brief, panduan, ilmu] = await Promise.all([bacaBrief(), bacaPanduan(), bacaPengetahuan()]);
+  const [brief, panduan, ilmu, hariBNI] = await Promise.all([bacaBrief(), bacaPanduan(), bacaPengetahuan(), bacaHariBNI()]);
   const tesGk = gk ? await bacaHasilTes() : null;
   const ai = penyedia();
   return (
@@ -179,6 +194,21 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
         <input id="im-token" name="token" type="password" autoComplete="off" />
         <button className="btn sm" style={{ marginTop: 12 }}>Impor sekarang</button>
         <p className="sub" style={{ marginTop: 6 }}>Alamat dan token tidak disimpan.</p>
+      </form>
+
+      <form action={simpanHariBNI} className="card" style={{ marginTop: 12 }}>
+        <b>Presentasi mingguan BNI</b>
+        <p className="sub" style={{ marginTop: 4 }}>Sehari sebelum pertemuan chapter, Asisten menyiapkan bahan presentasi: gejala yang diajarkan ke chapter, permintaan rujukan yang spesifik, dan naskah sekitar 60 detik.</p>
+        {sp.minggu && <p className="hint" role="status" style={{ marginTop: 8 }}>{sp.minggu === "ok" ? "Tersimpan." : decodeURIComponent(String(sp.minggu))}</p>}
+        <label className="sub" htmlFor="hari" style={{ display: "block", marginTop: 8 }}>Hari pertemuan chapter Coach</label>
+        <select id="hari" name="hari" defaultValue={hariBNI ?? ""}>
+          <option value="">Belum diatur (bahan tidak dibuat otomatis)</option>
+          {HARI.map((h, i) => <option key={h} value={i}>{h}</option>)}
+        </select>
+        <div className="row" style={{ marginTop: 10 }}>
+          <button className="btn sm">Simpan</button>
+          <button className="btn sm line" name="sekarang" value="1">Simpan dan buat bahan sekarang</button>
+        </div>
       </form>
 
       <form action={simpanBrief} className="card" style={{ marginTop: 12 }}>

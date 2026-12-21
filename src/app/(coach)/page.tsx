@@ -57,7 +57,7 @@ export default async function Asisten() {
             </>
           )}
 
-          {chat.map((c) => <div key={c.id} className={`bub ${c.peran === "coach" ? "me" : ""}`} style={{ whiteSpace: "pre-line" }}>{c.jenis === "laporan_pagi" && <div className="who">Asisten · laporan pagi</div>}{c.isi}{c.lampiran && <span className="att">Lampiran: {c.lampiran.nama}</span>}</div>)}
+          {chat.map((c) => <div key={c.id} className={`bub ${c.peran === "coach" ? "me" : ""}`} style={{ whiteSpace: "pre-line" }}>{c.jenis === "laporan_pagi" && <div className="who">Asisten · laporan pagi</div>}{c.jenis === "bni_mingguan" && <div className="who">Asisten · bahan BNI mingguan</div>}{c.isi}{c.lampiran && <span className="att">Lampiran: {c.lampiran.nama}</span>}</div>)}
         </div>
 
         <form action={kirimPesan} className="qchips">

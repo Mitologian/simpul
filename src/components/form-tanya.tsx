@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { kirimPesan } from "@/lib/chat";
+import { kirimPesan, simpanFile121 } from "@/lib/chat";
 import { TombolKirim } from "./kirim";
 import { PilihFile } from "./pilih-file";
 import { Ikon } from "./ikon";
@@ -15,6 +15,7 @@ export function FormTanya() {
       action={async (f) => { await kirimPesan(f); setFile(null); }}
       className="tanya"
     >
+      {file && <button type="submit" formAction={async (f) => { await simpanFile121(f); setFile(null); }} className="btn sm line" style={{ justifySelf: "start" }}>Simpan sebagai 121</button>}
       {(file || galat) && (
         <div className="lamp" role={galat ? "alert" : undefined}>
           {file ? (

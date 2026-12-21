@@ -5,6 +5,11 @@ import { db, schema as s } from "@/db";
 import { wajibCoach } from "./auth";
 import { jawabAsisten, jawabTanpaAI } from "./asisten";
 import { MAKS_HURUF } from "./baca-file";
+import { sql } from "drizzle-orm";
+import { bacaJSON, tanya } from "./ai";
+import { ekstrakCatatan, simpanCatatan } from "./aksi-catat";
+import { cariChapter, namaChapter } from "./bni";
+import { catatChapter, daftarBni } from "./bni-server";
 
 /** Isi pesan untuk model. Hanya file terbaru yang dikirim utuh, supaya hemat token. */
 function isiUntukAI(m: { isi: string; lampiran: { nama: string; teks: string } | null }, utuh: boolean) {
@@ -40,4 +45,58 @@ export async function kirimPesan(form: FormData) {
     "Asisten AI aktif setelah kunci DeepSeek dipasang di pengaturan Cloudflare.";
   await db.insert(s.chatMessages).values({ peran: "asisten", isi: jawab });
   revalidatePath("/");
+}
+
+const rapi = (v: unknown, maks = 160) => (typeof v === "string" ? v : "").replace(/\s+/g, " ").trim().slice(0, maks);
+
+/** Simpan file hasil 121 (catatan, profil, transkrip) langsung jadi profil Network dan sesi 121. */
+export async function simpanFile121(form: FormData) {
+  await wajibCoach();
+  const nama = String(form.get("lampiranNama") ?? "").trim().slice(0, 200);
+  const teks = String(form.get("lampiranTeks") ?? "").replace(/\r\n/g, "\n").trim().slice(0, MAKS_HURUF);
+  const petunjuk = String(form.get("isi") ?? "").trim().slice(0, 300);
+  if (!teks) return;
+  await db.insert(s.chatMessages).values({ peran: "coach", isi: `Simpan sebagai 121: ${nama}${petunjuk ? ` (${petunjuk})` : ""}` });
+  const balas = async (isi: string) => { await db.insert(s.chatMessages).values({ peran: "asisten", isi }); revalidatePath("/"); };
+  try {
+    const id = await tanya({
+      sistem: "Dari dokumen hasil 121 ini, ambil identitas lawan bicara Coach (bukan Coach Dedy Dahlan). Balas JSON saja: {\"nama\":\"\",\"bisnis\":\"\",\"bni\":true|false,\"chapter\":\"nama chapter BNI tanpa kata BNI, kosong kalau tidak ada\"}. Kosongkan yang tidak disebut.",
+      riwayat: [{ peran: "coach", isi: `${petunjuk ? `Petunjuk Coach: ${petunjuk}\n\n` : ""}Dokumen:\n${teks.slice(0, 4000)}` }],
+      json: true,
+    });
+    if (!id) return balas("Asisten AI belum aktif, jadi file belum bisa dirapikan. Catat lewat menu Catat 121.");
+    const o = bacaJSON(id.teks) as Record<string, unknown>;
+    const namaOrang = rapi(o.nama, 120) || petunjuk;
+    if (!namaOrang) return balas("Saya tidak menemukan nama orangnya di file. Tulis namanya di kolom pesan lalu coba lagi.");
+    const bisnis = rapi(o.bisnis);
+    const bni = o.bni === true && Boolean(rapi(o.chapter));
+    const ketik = bni ? namaChapter(rapi(o.chapter, 60)) : "";
+    const kenal = ketik ? cariChapter(await daftarBni(), ketik) : null;
+    const chapter = kenal?.[0] ?? ketik;
+    const region = kenal?.[1] ?? "";
+    if (chapter) await catatChapter(chapter, region);
+
+    let [p] = await db.select({ id: s.profiles.id, nama: s.profiles.nama }).from(s.profiles).where(sql`lower(${s.profiles.nama}) = ${namaOrang.toLowerCase()}`).limit(1);
+    const baru = !p;
+    if (!p) {
+      [p] = await db.insert(s.profiles).values({
+        nama: namaOrang, bisnis: bisnis || "-", kenalCoach: true, kedalaman: 1,
+        data: { bni, ...(chapter ? { chapter } : {}), ...(region ? { region } : {}) },
+      }).returning({ id: s.profiles.id, nama: s.profiles.nama });
+    }
+    const { hasil, galat } = await ekstrakCatatan(p.id, teks);
+    if (galat) return balas(`Profil ${p.nama} ${baru ? "dibuat" : "sudah ada"}, tapi isinya belum terisi. ${galat}`);
+    const r = await simpanCatatan({ ...hasil, profileId: p.id, sumber: "brief", transkrip: teks, refMasuk: false, refKeluar: false, lanjut: "" });
+    revalidatePath("/", "layout");
+    if (!r.ok) return balas(`Gagal menyimpan: ${r.galat}`);
+    const kolom = Object.keys(hasil.profil).length;
+    await db.insert(s.chatMessages).values({
+      peran: "asisten",
+      isi: `Tersimpan. ${baru ? "Profil baru" : "Profil lama diperbarui"}: ${p.nama}${bisnis ? `, ${bisnis}` : ""}${chapter ? `, BNI ${chapter}` : ""}. ${kolom} kolom profil terisi dan 1 sesi 121 tercatat hari ini.${hasil.nextStep ? ` Next step: ${hasil.nextStep}.` : ""}${hasil.ragu.length ? ` Perlu dicek: ${hasil.ragu.join(", ")}.` : ""} Buka di Network untuk melengkapi atau mengoreksi.`,
+    });
+    revalidatePath("/");
+  } catch (e) {
+    console.error("simpanFile121", e);
+    await balas("Gagal membaca file. Coba lagi, atau catat lewat menu Catat 121.");
+  }
 }

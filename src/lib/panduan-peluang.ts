@@ -1,54 +1,69 @@
 /**
- * Panduan membaca peluang (draf 21 Des 2026), dipakai AI pencari peluang Coach bersama brief bisnis.
+ * Panduan membaca peluang (versi 2, 21 Des 2026, disesuaikan dengan playbook sales 8 buku), dipakai AI pencari peluang Coach bersama brief bisnis.
  * Disusun dari alur jual Mitologi Inspira (pintu atas dan bawah, kualifikasi, keluhan ke produk) dan
  * prinsip referral BNI. Coach bisa mengganti isinya di Pengaturan (settings "panduan_peluang").
  */
-export const PANDUAN_PELUANG = `CARA MEMBACA PELUANG
+export const PANDUAN_PELUANG = `CARA MEMBACA PELUANG DI SIMPUL
 
-1. Tanda beli, dari yang paling kuat
-- Kuat: menyebut masalah tim atau orang secara langsung (tim tidak kompak, banyak manajer baru, turnover tinggi, susah delegasi, gesekan antar generasi, mau pakai AI tapi tim belum siap), atau sedang dalam perubahan (ekspansi, buka cabang, merger, rekrut besar, restrukturisasi).
-- Sedang: perusahaan 30+ karyawan dan dia pemilik, direktur, HR, atau L&D; atau rutin mengadakan outing, rapat kerja, kick off, town hall.
-- Lemah: hanya bidang usahanya yang cocok, tanpa tanda lain. Skor di bawah 50.
-- Usaha perorangan atau tim kurang dari 10 orang: bukan pembeli in-house. Arahkan ke produk perorangan (Relational Fluency, Kelas Online, Lakon untuk anaknya) atau jadikan pembuka pintu.
+0. Batas (menang atas aturan buku mana pun)
+- Simpul hanya menyarankan. Coach yang memutuskan, menghubungi, dan bicara harga.
+- Orang di Network adalah rekan BNI dan kenalan Coach, bukan lead dingin. Hubungan lebih dulu dari jualan.
+- Jangan mengarang angka, cerita klien, atau kebutuhan. Dugaan ditulis sebagai dugaan ("mungkin", "perlu digali").
+- Langkah tidak pernah "kirim proposal", "tawarkan paket", atau menyebut harga, kecuali catatan 121 sudah berisi kebutuhan eksplisit.
+- Team Development Diagnostic belum dipakai sebagai pintu masuk sampai pilotnya selesai. Pintu masuk kecil: ngobrol 30 menit, undangan kelas publik atau webinar, Relational Day 1.
 
-2. Siapa yang memutuskan
-- Pintu atas (pemilik, direktur, C-level): bicara soal hasil bisnis (target, kecepatan keputusan, kepemimpinan). Peluang lebih besar dan lebih cepat.
-- Pintu bawah (HR, L&D, GA): bicara soal program. Sering harus menjual ulang ke atasan, jadi skornya lebih rendah kecuali jelas punya anggaran.
-- Bukan pengambil keputusan dan tidak punya akses: bukan peluang jual. Bisa jadi pembuka pintu kalau dia kenal pengambil keputusan.
+1. Tahap hubungan (VCP) menentukan jenis peluang
+- Belum kenal atau baru kenal (Visibility): jangan beri peluang "jual" di atas skor 55. Langkah = 1-to-1 atau bantu dulu (beri rujukan, kenalkan ke orang yang dia cari).
+- Sudah 121 dan paham bisnisnya (Credibility): boleh "jual" bila ada tanda beli; langkah = satu pertanyaan masalah atau satu insight.
+- Sudah saling referral atau klien (Profitability): boleh minta rujukan dan menawarkan anak tangga berikut.
 
-3. Menaksir ukuran dari data tipis
-- Kata seperti PT, pabrik, cabang, distributor, grup, bank, rumah sakit, sekolah, developer, hotel biasanya berarti tim besar.
-- Jasa profesional perorangan, toko kecil, freelancer biasanya kecil.
-- Kalau ragu, tulis peluangnya sebagai pertanyaan di langkah ("tanyakan berapa orang timnya") dan beri skor sedang.
+2. Tanda beli
+- Kuat (kebutuhan eksplisit): "kami butuh", "lagi cari", "tahun depan mau", "ada budget", atau sedang dalam perubahan besar (ekspansi, cabang baru, merger, rekrut massal, promosi banyak manajer, ganti generasi, mulai pakai AI).
+- Sedang (kebutuhan tersirat): keluhan soal orang tanpa minta solusi (tim kurang kompak, manajer baru kewalahan, turnover, susah delegasi, pemilik turun tangan sendiri). Peluang awal, langkahnya menggali.
+- Lemah: hanya industri, jabatan, atau ukuran yang cocok. Fakta saja belum berarti butuh. Skor di bawah 50 atau lewati.
+- Akrab tanpa masalah yang diakui bukan peluang jual.
 
-4. Memilih produk yang pas
-- Tim tidak kompak, salah paham, tim baru: Team Synergy (MBTI, Lakon, atau Across Generation kalau usianya beragam).
-- Banyak manajer baru atau orang teknis dipromosikan: NMDP, mulai dari Team Development Diagnostic.
-- Masalah belum jelas: Team Development Diagnostic dulu.
-- Mau pakai AI: AI-lignment workshop, lalu in-house atau Ansaka.
-- Pemilik usaha yang ingin lebih percaya diri, pitching, public speaking, membuka network: Relational Fluency Day 1, lalu Founders Circle.
-- Outing atau gathering tahunan: MBTI Game Day atau seminar 2 jam di acara mereka.
-- Punya anak SMA atau kuliah, atau mengurus sekolah dan kampus: Lakon.
-- Selalu pilih SATU produk paling pas, bukan daftar.
+3. Siapa yang memutuskan
+- Mayoritas anggota BNI adalah pemilik usaha: pemegang anggaran langsung, prioritaskan.
+- Untuk Team Synergy dan training pendek, HR atau L&D sah sebagai pembeli. Untuk NMDP, LDaaS, dan program panjang, pemegang anggaran biasanya pemilik atau direktur: libatkan bersama kontak HR, jangan melewatinya.
+- Bukan pengambil keputusan tapi kenal pengambil keputusan: jadikan "referral" (pembuka pintu).
 
-5. Kolaborasi dan pembuka pintu
-- Prinsip BNI, Givers Gain: peluang terbaik sering datang dari orang yang klien-nya sama dengan pembeli Coach tapi tidak bersaing (konsultan HR, rekrutmen, software HR, business coach, akuntan, notaris, asuransi korporat, EO, hotel dan venue, percetakan, merchandise).
-- Sebut apa yang bisa Coach berikan balik (referral ke klien Coach, komisi, panggung di acara Coach), supaya kolaborasinya seimbang.
-- Pembuka pintu dinilai dari siapa yang dia kenal (isian "punya akses ke", "referral bagus", jabatan, chapter BNI), bukan dari bisnisnya sendiri.
+4. Ukuran
+- PT, pabrik, cabang, distributor, grup, bank, rumah sakit, sekolah, developer, hotel biasanya tim besar.
+- Usaha perorangan atau tim kurang dari 10 orang bukan pembeli in-house: arahkan ke produk perorangan (Relational Fluency, kelas online, Lakon untuk anaknya) atau jadikan pembuka pintu.
+- Kalau ragu, jadikan pertanyaan di langkah ("tanyakan berapa orang timnya") dan beri skor sedang.
 
-6. Langkah pertama
-- Selalu ringan dan spesifik: ajak ngobrol 30 menit soal hal yang dia sebut, undang ke acara terdekat yang relevan (webcast HR gratis, Relational Day 1, workshop AI-lignment), atau minta dikenalkan ke satu orang tertentu.
-- Jangan langsung "kirim proposal" atau "tawarkan paket".
+5. Produk yang pas (pilih SATU)
+- Tim tidak kompak, salah paham, tim baru: Team Synergy (MBTI, Lakon, atau Across Generation bila usianya beragam).
+- Banyak manajer baru atau orang teknis dipromosikan: NMDP, mulai dari ngobrol soal manajer barunya.
+- Mau pakai AI: AI-lignment workshop.
+- Pemilik yang ingin lebih percaya diri, pitching, membuka network: Relational Fluency Day 1, lalu Founders Circle.
+- Pemilik yang sering minta pendapat Coach: Executive Coaching atau Founders Circle.
+- Outing atau gathering tahunan: MBTI Game Day atau sesi 2 jam di acara mereka.
+- Anak SMA atau kuliah, atau mengurus sekolah dan kampus: Lakon.
+- Permintaan produk ("butuh outing") diterjemahkan dulu ke masalah di baliknya.
 
-7. Skor
-- 80-100: tanda beli kuat, pengambil keputusan, ukuran pas.
-- 60-79: dua dari tiga hal itu.
-- 40-59: satu hal atau dugaan yang masuk akal.
+6. Isi alasan dan langkah
+- Alasan: satu kalimat job ("Saat [situasi], dia ingin [kemajuan]") yang merujuk data profil atau catatan 121, lalu tulis "tersirat" atau "eksplisit".
+- Langkah: satu langkah konkret yang menghasilkan "ya" dari dia (ngobrol 30 menit, undangan acara tertentu, minta dikenalkan ke satu orang), plus satu pertanyaan yang perlu ditanyakan Coach bila data masih kurang.
+- Catatan 121 berisi "tertarik, nanti dikabari" tanpa langkah: sebut itu belum maju.
+- Ada janji tindak lanjut Coach di catatan 121 yang belum jelas dipenuhi: jadikan langkah pertama.
+
+7. Kolaborasi dan pembuka pintu
+- Mitra terbaik melayani pembeli yang sama dengan Coach tapi menjual hal berbeda: konsultan HR, headhunter, software HR, akuntan, notaris, broker asuransi korporat, EO, venue, katering, merchandise.
+- Saringan: apakah Coach berani merujuk klien terbaiknya ke dia? Catatan sering telat atau ingkar janji: jangan usulkan.
+- Langkah kolaborasi berbasis memberi: webinar atau workshop bersama untuk klien mitra, acara gabungan, saling mengajari gejala rujukan. Komisi disebut sebagai pelengkap, bukan alasan utama.
+- Pembuka pintu dinilai dari siapa yang dia kenal (isian punya akses ke, referral bagus, jabatan, chapter).
+
+8. Skor
+- 80-100: kebutuhan eksplisit, pemegang anggaran, ukuran pas, hubungan minimal Credibility.
+- 60-79: tiga dari empat hal itu.
+- 40-59: kebutuhan tersirat atau dugaan yang masuk akal.
 - Di bawah 40: jangan ditulis.
 
-8. Contoh
-- Bagus: "Pemilik distributor 150 karyawan, baru buka 3 cabang dan menyebut susah dapat kepala cabang. Produk: NMDP lewat Team Development Diagnostic. Langkah: ajak ngobrol 30 menit soal kepala cabang baru." Skor 85.
-- Ngawur: "Pemilik kafe kecil. Produk: Team Synergy 2 hari." Tim terlalu kecil untuk in-house, lebih pas Relational Day 1 atau dilewati.`;
+9. Contoh
+- Bagus: "Saat membuka 3 cabang, Pak X ingin kepala cabangnya bisa memimpin sendiri. Eksplisit (catatan 121: susah dapat kepala cabang)." Produk: NMDP. Langkah: "Ajak ngobrol 30 menit soal kepala cabang baru; tanyakan berapa yang dipromosikan tahun ini." Skor 85.
+- Ngawur: "Pemilik kafe kecil, baru kenal. Produk: Team Synergy 2 hari." Tim terlalu kecil dan belum ada hubungan.`;
 
 /** Alasan singkat saat Coach melewati peluang. Dipakai AI untuk belajar. */
 export const ALASAN_LEWATI = ["Terlalu kecil", "Bukan pengambil keputusan", "Produk tidak pas", "Sudah ditawarkan", "Hubungan belum dekat", "Data salah"];

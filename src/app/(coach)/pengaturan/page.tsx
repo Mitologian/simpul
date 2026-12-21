@@ -192,7 +192,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
 
       <form action={simpanTeks.bind(null, "panduan_peluang")} className="card" style={{ marginTop: 12 }}>
         <b>Panduan membaca peluang</b>
-        <p className="sub" style={{ marginTop: 4 }}>Cara AI menilai: tanda beli, pengambil keputusan, produk yang pas, skor. {panduan.bawaan ? "Ini draf dari Claude, silakan dikoreksi." : "Memakai versi yang Coach simpan."} AI juga belajar dari tombol Kejar, Berhasil, dan Lewati beserta alasannya.</p>
+        <p className="sub" style={{ marginTop: 4 }}>Cara AI menilai: tanda beli, pengambil keputusan, produk yang pas, skor. {panduan.bawaan ? "Versi 2, sudah disesuaikan dengan 8 buku sales. Silakan dikoreksi." : "Memakai versi yang Coach simpan. Kosongkan lalu simpan untuk kembali ke versi bawaan terbaru."} AI juga belajar dari tombol Kejar, Berhasil, dan Lewati beserta alasannya.</p>
         {sp.panduan && <p className="hint" role="status" style={{ marginTop: 8 }}>Tersimpan.</p>}
         <textarea name="teks" rows={14} defaultValue={panduan.teks} aria-label="Panduan membaca peluang" style={{ marginTop: 8 }} />
         <label className="row small" style={{ marginTop: 8 }}><input type="checkbox" name="ulang" value="1" /> Nilai ulang semua profil</label>
@@ -201,9 +201,9 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
 
       <form action={simpanTeks.bind(null, "pengetahuan_bisnis")} className="card" style={{ marginTop: 12 }}>
         <b>Pengetahuan bisnis</b>
-        <p className="sub" style={{ marginTop: 4 }}>Tempel intisari buku atau materi bisnis di sini. Paling berguna kalau ditulis sebagai aturan (&ldquo;kalau seseorang menyebut X, mungkin dia butuh Y&rdquo;). Maksimal {MAKS_PENGETAHUAN.toLocaleString("id-ID")} huruf, saat ini {ilmu.length.toLocaleString("id-ID")}.</p>
+        <p className="sub" style={{ marginTop: 4 }}>Tempel intisari buku atau materi bisnis di sini. Paling berguna kalau ditulis sebagai aturan (&ldquo;kalau seseorang menyebut X, mungkin dia butuh Y&rdquo;). Maksimal {MAKS_PENGETAHUAN.toLocaleString("id-ID")} huruf, saat ini {ilmu.teks.length.toLocaleString("id-ID")}. {ilmu.bawaan ? "Saat ini memakai intisari 8 buku sales dari Coach (bawaan). Kosongkan lalu simpan untuk kembali ke bawaan." : "Memakai versi yang Coach simpan. Kosongkan lalu simpan untuk kembali ke intisari 8 buku bawaan."}</p>
         {sp.ilmu && <p className="hint" role="status" style={{ marginTop: 8 }}>Tersimpan.</p>}
-        <textarea name="teks" rows={10} defaultValue={ilmu} maxLength={MAKS_PENGETAHUAN} aria-label="Pengetahuan bisnis" placeholder={"SPIN Selling\n- Kalau pembeli menyebut masalah tanpa dampak, tanyakan dampaknya dulu sebelum menawarkan.\n..."} style={{ marginTop: 8 }} />
+        <textarea name="teks" rows={10} defaultValue={ilmu.teks} maxLength={MAKS_PENGETAHUAN} aria-label="Pengetahuan bisnis" placeholder={"SPIN Selling\n- Kalau pembeli menyebut masalah tanpa dampak, tanyakan dampaknya dulu sebelum menawarkan.\n..."} style={{ marginTop: 8 }} />
         <label className="row small" style={{ marginTop: 8 }}><input type="checkbox" name="ulang" value="1" /> Nilai ulang semua profil</label>
         <button className="btn sm" style={{ marginTop: 10 }}>Simpan</button>
       </form>

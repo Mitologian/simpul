@@ -5,6 +5,7 @@ import { bacaJSON, tanya } from "./ai";
 import { BRIEF_COACH } from "./brief-coach";
 import { profilRingkas, promptPeluang, rapikanPeluang, teksKeputusan } from "./peluang-dasar";
 import { PANDUAN_PELUANG } from "./panduan-peluang";
+import { PENGETAHUAN_BAWAAN } from "./pengetahuan-dasar";
 
 async function teksSetting(kunci: string) {
   const [r] = await db.select().from(s.settings).where(eq(s.settings.kunci, kunci));
@@ -23,7 +24,18 @@ export async function bacaPanduan(): Promise<{ teks: string; bawaan: boolean }> 
 
 /** Intisari buku dan pengetahuan bisnis dari Coach. Dibatasi supaya hemat token. */
 export const MAKS_PENGETAHUAN = 15000;
-export const bacaPengetahuan = async () => (await teksSetting("pengetahuan_bisnis")).slice(0, MAKS_PENGETAHUAN);
+export async function bacaPengetahuan(): Promise<{ teks: string; bawaan: boolean }> {
+  const t = (await teksSetting("pengetahuan_bisnis")).slice(0, MAKS_PENGETAHUAN);
+  return t ? { teks: t, bawaan: false } : { teks: PENGETAHUAN_BAWAAN, bawaan: true };
+}
+
+/** Sesi 121 terakhir tiap profil, untuk dibaca AI bersama profilnya. */
+async function sesiTerakhir(ids: string[]) {
+  if (!ids.length) return new Map<string, typeof s.sessions121.$inferSelect>();
+  const rows = await db.selectDistinctOn([s.sessions121.profileId]).from(s.sessions121)
+    .where(sql`${s.sessions121.profileId} in ${ids}`).orderBy(s.sessions121.profileId, desc(s.sessions121.tanggal), desc(s.sessions121.createdAt));
+  return new Map(rows.map((r) => [r.profileId, r]));
+}
 
 async function keputusanTerbaru(n = 20) {
   const rows = await db.select({ x: s.peluang, p: s.profiles }).from(s.peluang).innerJoin(s.profiles, eq(s.profiles.id, s.peluang.profileId))
@@ -37,14 +49,15 @@ async function keputusanTerbaru(n = 20) {
  */
 export async function cariPeluang(batas = 36): Promise<{ dinilai: number; baru: number; galat?: string }> {
   const [brief, panduan, pengetahuan, keputusan] = await Promise.all([bacaBrief(), bacaPanduan(), bacaPengetahuan(), keputusanTerbaru()]);
-  const sistem = promptPeluang(brief.teks, { panduan: panduan.teks, pengetahuan, keputusan });
+  const sistem = promptPeluang(brief.teks, { panduan: panduan.teks, pengetahuan: pengetahuan.teks, keputusan });
   const calon = await db.select().from(s.profiles)
     .where(and(isNull(s.profiles.dihapusAt), or(isNull(s.profiles.peluangCekAt), sql`${s.profiles.updatedAt} > ${s.profiles.peluangCekAt}`)))
     .orderBy(desc(s.profiles.updatedAt)).limit(Math.min(120, Math.max(1, batas)));
   let baru = 0, dinilai = 0;
   for (let k = 0; k < calon.length; k += 12) {
     const grup = calon.slice(k, k + 12);
-    const daftar = grup.map((p, i) => `${i}. ${JSON.stringify(profilRingkas(p))}`).join("\n");
+    const sesi = await sesiTerakhir(grup.map((p) => p.id));
+    const daftar = grup.map((p, i) => `${i}. ${JSON.stringify(profilRingkas(p, sesi.get(p.id) ?? null))}`).join("\n");
     let j;
     try {
       j = await tanya({ sistem, riwayat: [{ peran: "coach", isi: `Profil:\n${daftar}\n\nBalas dengan JSON saja.` }], json: true });

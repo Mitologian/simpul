@@ -19,6 +19,16 @@ describe("peluang", () => {
     const r = profilRingkas({ nama: "Juan", bisnis: "Villa", data: { chapter: "Multiply", butuh: ["Tamu korporat"] }, klien: false });
     expect(r).toEqual({ nama: "Juan", bisnis: "Villa", butuh: "Tamu korporat", chapter: "BNI Multiply" });
   });
+  it("ikut tahap hubungan dan catatan 121 terakhir", () => {
+    const r = profilRingkas({ nama: "Ani", bisnis: "Distributor", kedalaman: 2, data: {} }, { tanggal: "2026-12-01", catatan: { notes: "Baru buka 3 cabang, susah dapat kepala cabang", bad: "" }, nextStep: "Ngobrol lagi Januari", cocokJadiKlien: "ya" });
+    expect(r.hubungan).toBe("sudah 121, paham bisnisnya");
+    expect(r.catatan_121_terakhir).toBe("2026-12-01. notes: Baru buka 3 cabang, susah dapat kepala cabang; cocok jadi klien: ya; next step: Ngobrol lagi Januari");
+  });
+  it("pengetahuan bawaan memuat 8 buku dan muat batas", async () => {
+    const { PENGETAHUAN_BAWAAN } = await import("../src/lib/pengetahuan-dasar");
+    expect(PENGETAHUAN_BAWAAN.match(/^\[/gm)).toHaveLength(8);
+    expect(PENGETAHUAN_BAWAAN.length).toBeLessThanOrEqual(15000);
+  });
 });
 
 describe("keputusan", () => {

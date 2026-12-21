@@ -31,6 +31,16 @@ async function simpanBni(form: FormData) {
   redirect("/pengaturan?bni=1");
 }
 
+async function bagiKalender(form: FormData) {
+  "use server";
+  await wajibCoach();
+  const baru = form.get("ganti") === "1" ? `${crypto.randomUUID()}${crypto.randomUUID()}`.replace(/-/g, "") : null;
+  const [ada] = await db.select().from(s.settings).where(eq(s.settings.kunci, "kalender_token"));
+  const token = baru ?? (typeof ada?.nilai === "string" && ada.nilai.length >= 20 ? ada.nilai : `${crypto.randomUUID()}${crypto.randomUUID()}`.replace(/-/g, ""));
+  await db.insert(s.settings).values({ kunci: "kalender_token", nilai: token }).onConflictDoUpdate({ target: s.settings.kunci, set: { nilai: token, updatedAt: new Date() } });
+  redirect("/pengaturan?kal=1");
+}
+
 async function cocokkan() {
   "use server";
   await wajibCoach();
@@ -49,7 +59,7 @@ async function riset() {
 const LABEL_FAKTOR: Record<string, string> = { kecocokan: "Kecocokan", urgensi: "Urgensi", jalur_kenal: "Kuatnya jalur kenal", wilayah: "Wilayah", riwayat: "Hasil intro sebelumnya" };
 const Status = ({ ok, ya, tidak }: { ok: boolean; ya: string; tidak: string }) => <p className="small"><span className={`tag ${ok ? "g" : "y"}`}>{ok ? "Aktif" : "Belum"}</span> {ok ? ya : tidak}</p>;
 
-export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ cocok?: string; riset?: string; bni?: string }> }) {
+export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ cocok?: string; riset?: string; bni?: string; kal?: string }> }) {
   const sp = await searchParams;
   const [[r], log, bobot, kuota, jobs] = await Promise.all([
     db.select().from(s.settings).where(eq(s.settings.kunci, "riset_per_hari")),
@@ -59,6 +69,8 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
     db.select().from(s.researchJobs).orderBy(desc(s.researchJobs.createdAt)).limit(8),
   ]);
   const bni = await daftarBni();
+  const [kt] = await db.select().from(s.settings).where(eq(s.settings.kunci, "kalender_token"));
+  const urlKal = typeof kt?.nilai === "string" ? `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/api/publik/kalender/${kt.nilai}` : null;
   const ai = penyedia();
   return (
     <div style={{ maxWidth: 640 }}>
@@ -88,6 +100,21 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
         <p className="sub" style={{ marginTop: 6 }}>Chapter atau region baru yang diketik saat Catat 121 otomatis masuk ke sini.</p>
         <button className="btn sm" style={{ marginTop: 12 }}>Simpan</button>
       </form>
+
+      <div className="card" style={{ marginTop: 12 }}>
+        <b>Google Calendar</b>
+        <p className="sub" style={{ marginTop: 4 }}>Jadwal 121 muncul otomatis di Google Calendar Coach lewat langganan. Searah: dari Simpul ke Calendar.</p>
+        {urlKal ? (
+          <>
+            <label className="l" htmlFor="kal-url">Alamat langganan (rahasia, jangan dibagikan)</label>
+            <input id="kal-url" type="text" readOnly value={urlKal} />
+            <p className="sub" style={{ marginTop: 6 }}>Di Google Calendar (web): Other calendars, tanda +, From URL, tempel alamat di atas. Google memperbarui langganan sekitar sekali sehari, jadi jadwal baru bisa terlambat. Untuk yang mendesak, pakai tombol "Tambah ke Google Calendar" di Jadwal.</p>
+            <form action={bagiKalender} style={{ marginTop: 8 }}><input type="hidden" name="ganti" value="1" /><button className="btn sm line">Buat alamat baru (yang lama mati)</button></form>
+          </>
+        ) : (
+          <form action={bagiKalender} style={{ marginTop: 10 }}><button className="btn sm">Buat alamat langganan</button></form>
+        )}
+      </div>
 
       <div className="card" style={{ marginTop: 12 }}>
         <b>Pencocokan dan riset</b>

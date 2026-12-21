@@ -10,6 +10,8 @@ import { batasRiset, risetAktif, risetHarian } from "@/lib/riset";
 import { bacaBobot, jalankanPencocokan, perbaruiBobot } from "@/lib/pencocokan";
 import { FAKTOR, MIN_DEAL_UNTUK_BELAJAR } from "@/lib/cocok";
 import { tgl } from "@/lib/format";
+import { bacaTeksChapter } from "@/lib/bni";
+import { daftarBni, simpanDaftarBni } from "@/lib/bni-server";
 
 async function simpan(form: FormData) {
   "use server";
@@ -17,6 +19,16 @@ async function simpan(form: FormData) {
   const n = Math.max(0, Math.min(200, Number(form.get("riset")) || 0));
   await db.insert(s.settings).values({ kunci: "riset_per_hari", nilai: n }).onConflictDoUpdate({ target: s.settings.kunci, set: { nilai: n, updatedAt: new Date() } });
   revalidatePath("/pengaturan");
+}
+
+async function simpanBni(form: FormData) {
+  "use server";
+  await wajibCoach();
+  const chapter = bacaTeksChapter(String(form.get("chapter") ?? "").slice(0, 20000));
+  const region = String(form.get("region") ?? "").split(/\r?\n|,/).map((x) => x.trim().slice(0, 60)).filter(Boolean);
+  for (const r of Object.values(chapter)) if (r && !region.includes(r)) region.push(r);
+  await simpanDaftarBni({ chapter, region });
+  redirect("/pengaturan?bni=1");
 }
 
 async function cocokkan() {
@@ -37,7 +49,7 @@ async function riset() {
 const LABEL_FAKTOR: Record<string, string> = { kecocokan: "Kecocokan", urgensi: "Urgensi", jalur_kenal: "Kuatnya jalur kenal", wilayah: "Wilayah", riwayat: "Hasil intro sebelumnya" };
 const Status = ({ ok, ya, tidak }: { ok: boolean; ya: string; tidak: string }) => <p className="small"><span className={`tag ${ok ? "g" : "y"}`}>{ok ? "Aktif" : "Belum"}</span> {ok ? ya : tidak}</p>;
 
-export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ cocok?: string; riset?: string }> }) {
+export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ cocok?: string; riset?: string; bni?: string }> }) {
   const sp = await searchParams;
   const [[r], log, bobot, kuota, jobs] = await Promise.all([
     db.select().from(s.settings).where(eq(s.settings.kunci, "riset_per_hari")),
@@ -46,6 +58,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
     batasRiset(),
     db.select().from(s.researchJobs).orderBy(desc(s.researchJobs.createdAt)).limit(8),
   ]);
+  const bni = await daftarBni();
   const ai = penyedia();
   return (
     <div style={{ maxWidth: 640 }}>
@@ -61,6 +74,18 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
         <label className="l" htmlFor="riset" style={{ marginTop: 0 }}>Batas riset AI per hari</label>
         <input id="riset" name="riset" type="number" min={0} max={200} defaultValue={Number(r?.nilai ?? 10)} style={{ maxWidth: 140 }} />
         <p className="sub" style={{ marginTop: 6 }}>Riset luar paling banyak memakai token. Hari ini terpakai {kuota.terpakai} dari {kuota.batas}.</p>
+        <button className="btn sm" style={{ marginTop: 12 }}>Simpan</button>
+      </form>
+
+      <form action={simpanBni} className="card" style={{ marginTop: 12 }}>
+        <b>Chapter dan region BNI</b>
+        {sp.bni && <p className="hint" role="status" style={{ marginTop: 8 }}>Daftar BNI tersimpan.</p>}
+        <label className="l" htmlFor="bni-chapter">Chapter, satu per baris: Nama = Region</label>
+        <textarea id="bni-chapter" name="chapter" rows={8} placeholder={"Grow = Jakarta Barat\nAmplify = Jakarta Barat\nMultiply = Bandung"}
+          defaultValue={Object.entries(bni.chapter).sort().map(([c, r]) => (r ? `${c} = ${r}` : c)).join("\n")} />
+        <label className="l" htmlFor="bni-region">Region, satu per baris</label>
+        <textarea id="bni-region" name="region" rows={4} defaultValue={bni.region.join("\n")} />
+        <p className="sub" style={{ marginTop: 6 }}>Chapter atau region baru yang diketik saat Catat 121 otomatis masuk ke sini.</p>
         <button className="btn sm" style={{ marginTop: 12 }}>Simpan</button>
       </form>
 

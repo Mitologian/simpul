@@ -7,6 +7,7 @@ import { bacaBesaranFee, DALAM_OPSI, KOSONG, TANYA_121, promptEkstrak, rapikanCa
 import { bankPertanyaan, opsiTambahan } from "./bank";
 import { bankUntuk, daftarPertanyaan, jawabanKeProfil, pakaiTambahan, type Jawaban } from "./form";
 import { hariIni } from "./format";
+import { labelChapter } from "./bni";
 import { KOLOM_INTI } from "./data";
 import { buatLink } from "./link";
 
@@ -55,7 +56,7 @@ export async function simpanCatatan(d: SimpanCatat): Promise<{ ok: true; ke: str
     await tx.insert(s.sessions121).values({
       profileId: p.id,
       tanggal,
-      chapter: String((p.data as Record<string, unknown>)?.chapter ?? "") || null,
+      chapter: labelChapter((p.data as Record<string, unknown>)?.chapter, (p.data as Record<string, unknown>)?.region) || null,
       kedalaman: dalam,
       catatan: bersih.sesi,
       siapaDikenal: bersih.siapaDikenal || null,

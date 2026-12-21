@@ -9,6 +9,9 @@ import { redirect } from "next/navigation";
 import { wajibCoach } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { CatatSaya } from "@/components/catat-saya";
+import { IsianBni } from "@/components/isian-bni";
+import { cariChapter, labelChapter, namaChapter } from "@/lib/bni";
+import { catatChapter, daftarBni } from "@/lib/bni-server";
 import { KOLOM_PROFIL_CATAT } from "@/lib/catat";
 import { aiAktif } from "@/lib/ai";
 import { transkripAktif } from "@/lib/transkrip";
@@ -38,10 +41,14 @@ async function buatOrang(form: FormData) {
   if (!nama) return;
   const bisnis = String(form.get("bisnis") ?? "").trim().slice(0, 160);
   const bni = form.get("bni") === "1";
-  const chapter = bni ? String(form.get("chapter") ?? "").trim().slice(0, 80) : "";
+  const ketikChapter = bni ? namaChapter(String(form.get("chapter") ?? "")) : "";
+  // Pakai ejaan chapter yang sudah terdaftar ("multiply" menjadi "Multiply").
+  const chapter = ketikChapter ? cariChapter(await daftarBni(), ketikChapter)?.[0] ?? ketikChapter : "";
+  const region = bni && chapter ? String(form.get("region") ?? "").trim().slice(0, 60) : "";
+  if (chapter) await catatChapter(chapter, region);
   const [p] = await db.insert(s.profiles).values({
     nama, bisnis: bisnis || "-", kenalCoach: true, kedalaman: 1,
-    data: { bni, ...(chapter ? { chapter } : {}) },
+    data: { bni, ...(chapter ? { chapter } : {}), ...(region ? { region } : {}) },
   }).returning({ id: s.profiles.id });
   revalidatePath("/", "layout");
   redirect(`/catat?p=${p.id}&cara=${form.get("cara") || "saya"}`);
@@ -55,8 +62,8 @@ export default async function Catat({ searchParams }: { searchParams: Promise<{ 
   const ketik = (sp.nama ?? "").trim();
   const p = semua.find((x) => x.id === sp.p) ?? (ketik ? semua.find((x) => cari(x.nama) === cari(ketik)) : undefined) ?? null;
   const baru = !p && ketik ? ketik : "";
-  const chapters = [...new Set(semua.map((x) => String((x.data as Record<string, unknown>)?.chapter ?? "")).filter(Boolean))].sort();
-  const chap = p ? String((p.data as Record<string, unknown>)?.chapter ?? "") : "";
+  const bniDaftar = await daftarBni();
+  const chap = p ? labelChapter((p.data as Record<string, unknown>)?.chapter, (p.data as Record<string, unknown>)?.region) : "";
   const cara = sp.cara ?? "saya";
   const kosong = p ? kolomKosong(p) : [];
   const bank = p && cara !== "dia" ? await bankCatat121(p.id) : [];
@@ -80,14 +87,7 @@ export default async function Catat({ searchParams }: { searchParams: Promise<{ 
           <input type="hidden" name="cara" value={cara} />
           <label className="l" htmlFor="b-bisnis">Nama bisnis</label>
           <input id="b-bisnis" name="bisnis" type="text" placeholder="Nama perusahaan atau brand" />
-          <div className="bniw">
-            <label className="row small" style={{ marginTop: 12 }}><input type="checkbox" name="bni" value="1" /> Member BNI</label>
-            <div className="chap">
-              <label className="l" htmlFor="b-chapter">Chapter</label>
-              <input id="b-chapter" name="chapter" type="text" list="dl-chap" autoComplete="off" placeholder="Nama chapter" />
-              <datalist id="dl-chap">{chapters.map((c) => <option key={c} value={c} />)}</datalist>
-            </div>
-          </div>
+          <IsianBni daftar={bniDaftar} />
           <button className="btn full" style={{ marginTop: 14 }}>Simpan orang baru dan lanjut</button>
         </form>
       )}
@@ -95,7 +95,7 @@ export default async function Catat({ searchParams }: { searchParams: Promise<{ 
         <>
           <div className="card" style={{ marginTop: 10, display: "flex", gap: 12, alignItems: "center" }}>
             <div className="av">{depan(p.nama)[0]}</div>
-            <div className="sp"><b>{p.nama}</b><div className="sub">{p.bisnis} · {DALAM[p.kedalaman]}{chap ? ` · Chapter ${chap}` : ""}</div></div>
+            <div className="sp"><b>{p.nama}</b><div className="sub">{p.bisnis} · {DALAM[p.kedalaman]}{chap ? ` · ${chap}` : ""}</div></div>
             <span className="tag y">{KOLOM_INTI.length - kosong.length}/{KOLOM_INTI.length} terisi</span>
           </div>
           {kosong.length > 0 && <div className="gapb"><b>Masih kosong:</b> {kosong.join(" · ")}</div>}

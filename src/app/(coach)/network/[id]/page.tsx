@@ -6,6 +6,7 @@ import { db, schema as s } from "@/db";
 import { daftarSimpul, kolomKosong } from "@/lib/data";
 import { DALAM, tgl, depan, waUrl } from "@/lib/format";
 import { FORM_DASAR } from "@/lib/form";
+import { labelChapter } from "@/lib/bni";
 
 export default async function Profil({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ simpan?: string }> }) {
   const { simpan } = await searchParams;
@@ -30,7 +31,7 @@ export default async function Profil({ params, searchParams }: { params: Promise
     if (q.kolomProfil || v === undefined || v === "" || (Array.isArray(v) && !v.length)) continue;
     baris.push([LABEL[q.kunci] ?? q.teks, Array.isArray(v) ? v.join(", ") : String(v)]);
   }
-  if (d.chapter) baris.push(["Chapter BNI", String(d.chapter)]);
+  if (d.chapter) baris.push(["Chapter BNI", labelChapter(d.chapter, d.region)]);
   return (
     <div style={{ maxWidth: 760 }}>
       <Link href="/network" className="small">← Network</Link>

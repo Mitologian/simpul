@@ -315,3 +315,9 @@ details.lw[open]{flex-basis:100%}
 .grid2{gap:18px 24px}
 .bniw .chap{display:none}.bniw:has(input[name=bni]:checked) .chap{display:block}
 .rank{display:flex;flex-direction:column;align-items:stretch}.rank>.btn{align-self:flex-start;margin-top:10px;white-space:nowrap}
+.dua-kolom{display:grid;grid-template-columns:1.2fr 1fr;gap:8px}
+.awalan{display:flex;align-items:stretch;border:1px solid var(--line);border-radius:13px;background:var(--bg);overflow:hidden}
+.awalan:focus-within{border-color:var(--red);outline:2px solid var(--red2)}
+.awalan span{background:var(--red2);color:var(--redt);font-weight:800;padding:0 10px;display:flex;align-items:center;border-right:1px solid #f4b8c1}
+.awalan input[type=text]{border:0;border-radius:0;min-width:0}
+.awalan input[type=text]:focus{outline:none}

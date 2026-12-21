@@ -12,6 +12,7 @@ import { FAKTOR, MIN_DEAL_UNTUK_BELAJAR } from "@/lib/cocok";
 import { tgl } from "@/lib/format";
 import { bacaTeksChapter } from "@/lib/bni";
 import { daftarBni, simpanDaftarBni } from "@/lib/bni-server";
+import { bacaKonfigGcal, tesGcal } from "@/lib/gcal";
 
 async function simpan(form: FormData) {
   "use server";
@@ -31,14 +32,16 @@ async function simpanBni(form: FormData) {
   redirect("/pengaturan?bni=1");
 }
 
-async function bagiKalender(form: FormData) {
+async function simpanGcal(form: FormData) {
   "use server";
   await wajibCoach();
-  const baru = form.get("ganti") === "1" ? `${crypto.randomUUID()}${crypto.randomUUID()}`.replace(/-/g, "") : null;
-  const [ada] = await db.select().from(s.settings).where(eq(s.settings.kunci, "kalender_token"));
-  const token = baru ?? (typeof ada?.nilai === "string" && ada.nilai.length >= 20 ? ada.nilai : `${crypto.randomUUID()}${crypto.randomUUID()}`.replace(/-/g, ""));
-  await db.insert(s.settings).values({ kunci: "kalender_token", nilai: token }).onConflictDoUpdate({ target: s.settings.kunci, set: { nilai: token, updatedAt: new Date() } });
-  redirect("/pengaturan?kal=1");
+  const url = String(form.get("url") ?? "").trim();
+  const token = String(form.get("token") ?? "").trim();
+  if (!/^https:\/\/script\.google\.com\//.test(url) || !token) redirect("/pengaturan?gcal=salah");
+  await db.insert(s.settings).values({ kunci: "gcal_skrip", nilai: { url, token } }).onConflictDoUpdate({ target: s.settings.kunci, set: { nilai: { url, token }, updatedAt: new Date() } });
+  let hasil = "gagal";
+  try { const r = await tesGcal({ url, token }); hasil = r.ok ? "ok" : r.error === "token" ? "token" : "gagal"; } catch { hasil = "gagal"; }
+  redirect(`/pengaturan?gcal=${hasil}`);
 }
 
 async function cocokkan() {
@@ -59,7 +62,7 @@ async function riset() {
 const LABEL_FAKTOR: Record<string, string> = { kecocokan: "Kecocokan", urgensi: "Urgensi", jalur_kenal: "Kuatnya jalur kenal", wilayah: "Wilayah", riwayat: "Hasil intro sebelumnya" };
 const Status = ({ ok, ya, tidak }: { ok: boolean; ya: string; tidak: string }) => <p className="small"><span className={`tag ${ok ? "g" : "y"}`}>{ok ? "Aktif" : "Belum"}</span> {ok ? ya : tidak}</p>;
 
-export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ cocok?: string; riset?: string; bni?: string; kal?: string }> }) {
+export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ cocok?: string; riset?: string; bni?: string; gcal?: string }> }) {
   const sp = await searchParams;
   const [[r], log, bobot, kuota, jobs] = await Promise.all([
     db.select().from(s.settings).where(eq(s.settings.kunci, "riset_per_hari")),
@@ -69,8 +72,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
     db.select().from(s.researchJobs).orderBy(desc(s.researchJobs.createdAt)).limit(8),
   ]);
   const bni = await daftarBni();
-  const [kt] = await db.select().from(s.settings).where(eq(s.settings.kunci, "kalender_token"));
-  const urlKal = typeof kt?.nilai === "string" ? `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/api/publik/kalender/${kt.nilai}` : null;
+  const gk = await bacaKonfigGcal();
   const ai = penyedia();
   return (
     <div style={{ maxWidth: 640 }}>
@@ -101,20 +103,19 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
         <button className="btn sm" style={{ marginTop: 12 }}>Simpan</button>
       </form>
 
-      <div className="card" style={{ marginTop: 12 }}>
+      <form action={simpanGcal} className="card" style={{ marginTop: 12 }}>
         <b>Google Calendar</b>
-        <p className="sub" style={{ marginTop: 4 }}>Jadwal 121 muncul otomatis di Google Calendar Coach lewat langganan. Searah: dari Simpul ke Calendar.</p>
-        {urlKal ? (
-          <>
-            <label className="l" htmlFor="kal-url">Alamat langganan (rahasia, jangan dibagikan)</label>
-            <input id="kal-url" type="text" readOnly value={urlKal} />
-            <p className="sub" style={{ marginTop: 6 }}>Di Google Calendar (web): Other calendars, tanda +, From URL, tempel alamat di atas. Google memperbarui langganan sekitar sekali sehari, jadi jadwal baru bisa terlambat. Untuk yang mendesak, pakai tombol "Tambah ke Google Calendar" di Jadwal.</p>
-            <form action={bagiKalender} style={{ marginTop: 8 }}><input type="hidden" name="ganti" value="1" /><button className="btn sm line">Buat alamat baru (yang lama mati)</button></form>
-          </>
-        ) : (
-          <form action={bagiKalender} style={{ marginTop: 10 }}><button className="btn sm">Buat alamat langganan</button></form>
-        )}
-      </div>
+        <p className="sub" style={{ marginTop: 4 }}>Jadwal 121 otomatis dibuat, diubah, dan dihapus di Google Calendar Coach.</p>
+        {sp.gcal === "ok" && <p className="hint" role="status" style={{ marginTop: 8 }}>Tersambung. Jadwal baru akan masuk ke Calendar.</p>}
+        {sp.gcal === "token" && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600, marginTop: 8 }}>Kata sandi tidak cocok dengan yang ada di skrip.</p>}
+        {(sp.gcal === "gagal" || sp.gcal === "salah") && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600, marginTop: 8 }}>{sp.gcal === "salah" ? "Alamat harus diawali https://script.google.com/ dan kata sandi diisi." : "Skrip tidak menjawab. Cek alamat Web app dan izin Anyone."}</p>}
+        <label className="l" htmlFor="gc-url">Alamat Web app</label>
+        <input id="gc-url" name="url" type="text" defaultValue={gk?.url ?? ""} placeholder="https://script.google.com/macros/s/…/exec" autoComplete="off" />
+        <label className="l" htmlFor="gc-token">Kata sandi (sama dengan di skrip)</label>
+        <input id="gc-token" name="token" type="password" defaultValue={gk?.token ?? ""} autoComplete="off" />
+        <p className="sub" style={{ marginTop: 6 }}>{gk ? "Sudah tersimpan. Simpan lagi untuk menguji sambungan." : "Belum tersambung."}</p>
+        <button className="btn sm" style={{ marginTop: 12 }}>Simpan dan tes</button>
+      </form>
 
       <div className="card" style={{ marginTop: 12 }}>
         <b>Pencocokan dan riset</b>

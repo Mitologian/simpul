@@ -2,7 +2,7 @@ import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { per121Mingguan, jadwalMendatang, referralList, catatanTerakhir, lamaTidakDisapa } from "@/lib/data";
-import { tambahJadwal } from "@/lib/aksi";
+import { tambahJadwal, batalkanJadwal } from "@/lib/aksi";
 import { Ring } from "@/components/ikon";
 import { gcalUrl } from "@/lib/kalender";
 import { inisial, depan, tgl, jadwal as fmtJadwal, rp, waUrl, DALAM, hariIni } from "@/lib/format";
@@ -44,7 +44,8 @@ export default async function Halaman121({ searchParams }: { searchParams: Promi
               </div>
               {j.agenda && <p className="sub" style={{ marginTop: 8 }}>Agenda: {j.agenda}</p>}
               <div className="row" style={{ marginTop: 10 }}>
-                <a className="btn sm line" target="_blank" rel="noopener" href={gcalUrl({ id: j.id, nama: p.nama, mulai: j.mulai, tempat: j.tempat, agenda: j.agenda })}>Tambah ke Google Calendar</a>
+                {!j.gcalEventId && <a className="btn sm line" target="_blank" rel="noopener" href={gcalUrl({ id: j.id, nama: p.nama, mulai: j.mulai, tempat: j.tempat, agenda: j.agenda })}>Tambah ke Google Calendar</a>}
+                <form action={batalkanJadwal.bind(null, j.id)}><button className="btn sm gray">Batalkan</button></form>
               </div>
               {p.wa && <div className="row" style={{ marginTop: 10 }}><a className="btn sm wa" target="_blank" rel="noopener" href={waUrl(p.wa, `Halo ${depan(p.nama)}, mengingatkan 121 kita ${fmtJadwal(j.mulai)}${j.tempat ? " di " + j.tempat : ""}. Sampai ketemu!`)}>Ingatkan</a></div>}
             </div>
@@ -60,7 +61,7 @@ export default async function Halaman121({ searchParams }: { searchParams: Promi
           </div>
           <label className="l" htmlFor="jp">Tempat</label><input type="text" id="jp" name="tempat" placeholder="Zoom, kafe, kantor…" />
           <label className="l" htmlFor="ja">Agenda</label><input type="text" id="ja" name="agenda" />
-          <p className="sub" style={{ marginTop: 10 }}>Setelah disimpan, ketuk "Tambah ke Google Calendar" di jadwalnya. Sinkron otomatis diatur di <Link href="/pengaturan">Pengaturan</Link>.</p>
+          <p className="sub" style={{ marginTop: 10 }}>Masuk otomatis ke Google Calendar kalau sudah disambungkan di <Link href="/pengaturan">Pengaturan</Link>. Kalau belum, pakai tombol &quot;Tambah ke Google Calendar&quot; di jadwalnya.</p>
           <button className="btn full" style={{ marginTop: 14 }}>Simpan jadwal</button>
         </form>
       </div>

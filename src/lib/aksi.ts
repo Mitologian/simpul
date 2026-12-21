@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { wajibCoach } from "./auth";
 import { buatLink } from "./link";
+import { sinkronJadwal } from "./gcal";
 
 const segarkan = () => {
   revalidatePath("/", "layout");
@@ -65,12 +66,21 @@ export async function tambahJadwal(form: FormData) {
   const tanggal = String(form.get("tanggal"));
   const jam = String(form.get("jam") || "10:00");
   if (!profileId || !/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) return;
-  await db.insert(s.schedules).values({
+  const [baru] = await db.insert(s.schedules).values({
     profileId,
     mulai: new Date(`${tanggal}T${jam}:00+07:00`),
     tempat: String(form.get("tempat") ?? "") || null,
     agenda: String(form.get("agenda") ?? "") || null,
-  });
+  }).returning({ id: s.schedules.id });
+  await sinkronJadwal(baru.id);
+  segarkan();
+}
+
+/** Batalkan jadwal. Acara di Google Calendar ikut dihapus. */
+export async function batalkanJadwal(id: string) {
+  await wajibCoach();
+  await db.update(s.schedules).set({ batalAt: new Date() }).where(eq(s.schedules.id, id));
+  await sinkronJadwal(id);
   segarkan();
 }
 

@@ -96,3 +96,13 @@ export async function buatLinkOrangBaru() {
   const token = await buatLink({ jenis: "isi" });
   redirect(`/network/baru?t=${token}`);
 }
+
+/** Link BNI: satu link untuk banyak orang (grup BNI), berlaku setahun. Membuat baru = link lama mati. */
+export async function gantiLinkBni() {
+  await wajibCoach();
+  const [lama] = await db.select().from(s.settings).where(eq(s.settings.kunci, "link_bni"));
+  if (typeof lama?.nilai === "string") await db.update(s.links).set({ kedaluwarsaAt: new Date() }).where(eq(s.links.token, lama.nilai));
+  const token = await buatLink({ jenis: "isi", sisi: "bni", hari: 365 });
+  await db.insert(s.settings).values({ kunci: "link_bni", nilai: token }).onConflictDoUpdate({ target: s.settings.kunci, set: { nilai: token, updatedAt: new Date() } });
+  redirect("/network/baru?bni=1");
+}

@@ -7,8 +7,10 @@
  */
 import { and, eq, isNull } from "drizzle-orm";
 import { db, schema as s } from "@/db";
-import { bacaLink, bankPertanyaan } from "./bank";
-import { KOLOM_KONTAK, bankUntuk, jawabanKeProfil, type Jawaban } from "./form";
+import { bacaLink, bankIsian } from "./bank";
+import { KOLOM_KONTAK, jawabanKeProfil, type Jawaban } from "./form";
+import { cariChapter, namaChapter } from "./bni";
+import { catatChapter, daftarBni } from "./bni-server";
 import { buatLink } from "./link";
 import { ALASAN_OPTIN } from "./optin";
 
@@ -37,12 +39,20 @@ export async function simpanIsian(token: string, jawaban: Jawaban): Promise<Hasi
   if (r.status !== "ok") return { ok: false, galat: [PESAN_LINK[r.status]] };
   const l = r.link;
   const [prof] = l.profileId ? await db.select().from(s.profiles).where(eq(s.profiles.id, l.profileId)) : [];
-  const bank = bankUntuk(await bankPertanyaan(), { klien: prof?.klien ?? false, kolom: l.kolom, ...(l.kolom.length && prof ? { dataAda: Object.keys(prof.data ?? {}) } : {}) });
+  const bank = await bankIsian(l, prof);
   const kontak = l.kolom.length ? KOLOM_KONTAK.filter((k) => l.kolom.includes(k)) : [...KOLOM_KONTAK];
   const h = jawabanKeProfil(bank, jawaban, kontak);
   if (!prof && (!h.profil.nama || !h.profil.bisnis)) h.galat.push("Nama dan nama bisnis wajib diisi");
   if (h.galat.length) return { ok: false, galat: [...new Set(h.galat)] };
-  if (!(await pakaiLink(token))) return { ok: false, galat: [PESAN_LINK.dipakai] };
+  if (l.sisi !== "bni" && !(await pakaiLink(token))) return { ok: false, galat: [PESAN_LINK.dipakai] };
+  if (l.sisi === "bni") {
+    // Link BNI: tandai member, chapter dengan ejaan resmi, region dari daftar chapter.
+    const ketik = namaChapter(String(h.data.chapter ?? ""));
+    const kenal = ketik ? cariChapter(await daftarBni(), ketik) : null;
+    const chapter = kenal?.[0] ?? ketik;
+    h.data = { ...h.data, bni: true, ...(chapter ? { chapter } : {}), ...(kenal?.[1] ? { region: kenal[1] } : {}) };
+    if (chapter) await catatChapter(chapter, kenal?.[1] ?? "");
+  }
 
   const asal = Object.fromEntries([...Object.keys(h.profil), ...Object.keys(h.data)].map((k) => [k, "isi_sendiri"]));
   const jumlah = Object.keys(asal).length;
@@ -59,7 +69,7 @@ export async function simpanIsian(token: string, jawaban: Jawaban): Promise<Hasi
   } else {
     const { nama, bisnis, ...lain } = h.profil;
     await db.insert(s.profiles).values({ nama, bisnis, ...lain, data: h.data, asalKolom: asal, izinBagikan: h.izinBagikan ?? [], sumber: "isi_sendiri", kenalCoach: true, kedalaman: 1 });
-    await kabariCoach(`Profil baru masuk lewat link: ${nama} (${bisnis}).`);
+    await kabariCoach(`Profil baru masuk lewat ${l.sisi === "bni" ? "link BNI" : "link"}: ${nama} (${bisnis})${h.data.chapter ? `, BNI ${h.data.chapter}` : ""}.`);
   }
   return { ok: true };
 }

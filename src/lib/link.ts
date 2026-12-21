@@ -5,7 +5,7 @@ import { db, schema as s } from "@/db";
 export const HARI_BERLAKU = 7;
 
 /** Link sekali pakai tanpa login, berlaku 7 hari. */
-export async function buatLink(v: { jenis: "optin" | "isi"; matchId?: string; sisi?: "a" | "b"; profileId?: string; kolom?: string[] }) {
+export async function buatLink(v: { jenis: "optin" | "isi"; matchId?: string; sisi?: "a" | "b" | "bni"; profileId?: string; kolom?: string[]; hari?: number }) {
   const token = randomBytes(16).toString("base64url");
   await db.insert(s.links).values({
     token,
@@ -14,7 +14,7 @@ export async function buatLink(v: { jenis: "optin" | "isi"; matchId?: string; si
     sisi: v.sisi,
     profileId: v.profileId,
     kolom: v.kolom ?? [],
-    kedaluwarsaAt: new Date(Date.now() + HARI_BERLAKU * 864e5),
+    kedaluwarsaAt: new Date(Date.now() + (v.hari ?? HARI_BERLAKU) * 864e5),
   });
   return token;
 }

@@ -37,3 +37,17 @@ describe("pool pembeli", () => {
     expect(ringkasKebutuhan({})).toBe("Kebutuhan belum diisi");
   });
 });
+
+import { pesanKenalkan } from "@/lib/pembeli-dasar";
+describe("pesan kenalkan", () => {
+  it("pembeli dulu, tanpa kontak dan tanpa harga", () => {
+    const t = pesanKenalkan({ nama: "Dewi Lestari" }, { nama: "Rina Wati", bisnis: "Rina Training", subIndustri: "Training" }, "Training dan pengembangan SDM");
+    expect(t).toContain("Halo Dewi");
+    expect(t).toContain("Rina dari Rina Training di bidang training");
+    expect(t).not.toMatch(/Rp|fee|komisi|08\d/i);
+  });
+  it("penyedia cocok membawa kebutuhan dan skor", () => {
+    const r = penyediaCocok({ sedang: ["Rekrutmen"] }, net);
+    expect(r[0]).toMatchObject({ kebutuhan: "Rekrutmen", skor: 35 });
+  });
+});

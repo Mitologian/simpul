@@ -21,6 +21,9 @@ export const KEBUTUHAN: Record<string, { industri: string; sub?: string[] }> = {
   "Cetak, kemasan, dan supplier": { industri: "Manufaktur & distribusi" },
 };
 
+/** Huruf pertama kecil untuk dipakai di tengah kalimat, singkatan seperti SDM tetap. */
+const kecil = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+
 const OPSI_KEBUTUHAN = Object.keys(KEBUTUHAN);
 
 export const FORM_PEMBELI: Pertanyaan[] = [
@@ -58,10 +61,10 @@ export function kebutuhanPembeli(data: Record<string, unknown>): { sedang: strin
 export type Penyedia = { id: string; nama: string; bisnis: string; industri: string | null; subIndustri: string | null };
 
 /** Penyedia di Network yang melayani kebutuhan pembeli. Skor 3 sedang dicari, 2 akan dicari, 1 rutin. */
-export function penyediaCocok(data: Record<string, unknown>, network: Penyedia[], maks = 8): { p: Penyedia; alasan: string }[] {
+export function penyediaCocok(data: Record<string, unknown>, network: Penyedia[], maks = 8): { p: Penyedia; alasan: string; kebutuhan: string; skor: number }[] {
   const k = kebutuhanPembeli(data);
   const skor = (nama: string) => (k.sedang.includes(nama) ? 3 : k.akan.includes(nama) ? 2 : 1);
-  const hasil: { p: Penyedia; alasan: string; s: number }[] = [];
+  const hasil: { p: Penyedia; alasan: string; s: number; kebutuhan: string }[] = [];
   for (const pen of network) {
     let terbaik: { s: number; nama: string; sub: boolean } | null = null;
     for (const nama of k.semua) {
@@ -72,9 +75,9 @@ export function penyediaCocok(data: Record<string, unknown>, network: Penyedia[]
       const s = skor(nama) * 10 + (sub ? 5 : 0);
       if (!terbaik || s > terbaik.s) terbaik = { s, nama, sub };
     }
-    if (terbaik) hasil.push({ p: pen, s: terbaik.s, alasan: `Butuh ${terbaik.nama.toLowerCase()}${pen.subIndustri ? `, dia di ${pen.subIndustri}` : ""}` });
+    if (terbaik) hasil.push({ p: pen, s: terbaik.s, kebutuhan: terbaik.nama, alasan: `Butuh ${kecil(terbaik.nama)}${pen.subIndustri ? `, dia di ${pen.subIndustri}` : ""}` });
   }
-  return hasil.sort((a, b) => b.s - a.s).slice(0, maks).map(({ p: pp, alasan }) => ({ p: pp, alasan }));
+  return hasil.sort((a, b) => b.s - a.s).slice(0, maks).map(({ p: pp, alasan, kebutuhan, s }) => ({ p: pp, alasan, kebutuhan, skor: s }));
 }
 
 export const ringkasKebutuhan = (data: Record<string, unknown>) => {
@@ -83,3 +86,11 @@ export const ringkasKebutuhan = (data: Record<string, unknown>) => {
 };
 
 export type { Jawaban };
+
+const depanNama = (n: string) => n.split(" (")[0].trim().split(/\s+/)[0];
+
+/** Pesan Coach ke pembeli (pembeli dulu): menawarkan perkenalan, tanpa kontak penyedia dan tanpa bahas harga. */
+export function pesanKenalkan(pembeli: { nama: string }, penyedia: { nama: string; bisnis: string; subIndustri: string | null }, kebutuhan: string) {
+  const bidang = penyedia.subIndustri ? ` di bidang ${penyedia.subIndustri.toLowerCase()}` : "";
+  return `Halo ${depanNama(pembeli.nama)}, kemarin Anda menyebut kebutuhan ${kecil(kebutuhan)}. Saya kenal ${depanNama(penyedia.nama)} dari ${penyedia.bisnis}${bidang}, orang yang saya percaya. Boleh saya kenalkan lewat WhatsApp? Kalau belum cocok, tidak apa-apa.`;
+}

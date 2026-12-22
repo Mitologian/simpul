@@ -14,6 +14,7 @@ import { cariChapter, namaChapter } from "./bni";
 import { catatChapter, daftarBni } from "./bni-server";
 import { buatLink } from "./link";
 import { ALASAN_OPTIN } from "./optin";
+import { buatSimpulPembeli } from "./simpul-pembeli";
 
 type Hasil = { ok: true } | { ok: false; galat: string[] };
 
@@ -125,7 +126,8 @@ export async function simpanIsianPembeli(token: string, jawaban: Jawaban): Promi
   if (!baris.nama || !baris.perusahaan) h.galat.push("Nama dan nama perusahaan wajib diisi");
   if (h.galat.length) return { ok: false, galat: [...new Set(h.galat)] };
   if (!(await pakaiLink(token))) return { ok: false, galat: [PESAN_LINK.dipakai] };
-  await db.insert(s.pembeli).values({ ...baris, sumber: "isi_sendiri" });
-  await kabariCoach(`Pembeli baru masuk lewat link: ${baris.nama} (${baris.perusahaan}). ${ringkasKebutuhan(baris.data)}.`);
+  const [dibuat] = await db.insert(s.pembeli).values({ ...baris, sumber: "isi_sendiri" }).returning({ id: s.pembeli.id });
+  const usulan = await buatSimpulPembeli(dibuat.id);
+  await kabariCoach(`Pembeli baru masuk lewat link: ${baris.nama} (${baris.perusahaan}). ${ringkasKebutuhan(baris.data)}.${usulan ? ` ${usulan} usulan penyedia siap dilihat di Simpul, tab Pembeli.` : ""}`);
   return { ok: true };
 }

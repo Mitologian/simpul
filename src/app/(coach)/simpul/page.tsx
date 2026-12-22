@@ -11,6 +11,7 @@ import { aiAktif } from "@/lib/ai";
 import { isNull } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { susunPowerTeam } from "@/lib/power-team";
+import { TabPembeli } from "./tab-pembeli";
 
 const TAHAP = ["japri", "grup", "bertemu", "proposal", "deal"];
 
@@ -92,15 +93,17 @@ function Tab({ tab }: { tab: string }) {
     <div className="seg2" role="tablist">
       <Link href="/simpul" scroll={false} className={tab === "coach" ? "on" : ""} role="tab" aria-selected={tab === "coach"}>Untuk Coach</Link>
       <Link href="/simpul?tab=network" scroll={false} className={tab === "network" ? "on" : ""} role="tab" aria-selected={tab === "network"}>Antar network</Link>
-      <Link href="/simpul?tab=tim" scroll={false} className={tab === "tim" ? "on" : ""} role="tab" aria-selected={tab === "tim"}>Power team</Link>
+      <Link href="/simpul?tab=tim" scroll={false} className={tab === "tim" ? "on" : ""} role="tab" aria-selected={tab === "tim"}>Tim</Link>
+      <Link href="/simpul?tab=pembeli" scroll={false} className={tab === "pembeli" ? "on" : ""} role="tab" aria-selected={tab === "pembeli"}>Pembeli</Link>
     </div>
   );
 }
 
 export default async function SimpulPage({ searchParams }: { searchParams: Promise<{ tab?: string; cari?: string }> }) {
   const sp = await searchParams;
-  const tab = sp.tab === "network" || sp.tab === "tim" ? sp.tab : "coach";
+  const tab = sp.tab === "network" || sp.tab === "tim" || sp.tab === "pembeli" ? sp.tab : "coach";
   if (tab === "coach") return <><h1>Simpul</h1><Tab tab={tab} /><UntukCoach cari={sp.cari} /></>;
+  if (tab === "pembeli") return <><h1>Simpul</h1><Tab tab={tab} /><TabPembeli /></>;
   if (tab === "tim") return <><h1>Simpul</h1><Tab tab={tab} /><PowerTeam /></>;
   const [antrean, berjalan] = await Promise.all([
     daftarSimpul({ status: ["antrean"] }),

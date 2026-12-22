@@ -1,5 +1,6 @@
 import "server-only";
 import { FEE_AKTIF } from "./fitur";
+import { jumlahSimpulPembeliBaru } from "./simpul-pembeli";
 import { bacaBrief, bacaPanduan, bacaPengetahuan, daftarPeluang } from "./peluang";
 import { bacaBekal, buatBekal, janjiTerbuka, siapkanBekalHariIni } from "./bekal";
 import { tahapVCP } from "./bekal-dasar";
@@ -252,7 +253,8 @@ export async function dataLaporanPagi() {
   const janjiLewat = janji.filter(({ x }) => x.batas <= hari);
   const duaMinggu = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
   const belumTerimaKasih = (await referralList()).filter(({ r }) => r.arah === "masuk" && !r.terimaKasihAt && r.tanggal >= duaMinggu && r.tanggal < hari);
-  return { peluang, r, antrean, menunggu, fee, jadwalHariIni, lama, janjiLewat, belumTerimaKasih };
+  const pembeliBaru = await jumlahSimpulPembeliBaru();
+  return { peluang, r, antrean, menunggu, fee, jadwalHariIni, lama, janjiLewat, belumTerimaKasih, pembeliBaru };
 }
 
 export function teksLaporanPagi(d: Awaited<ReturnType<typeof dataLaporanPagi>>) {
@@ -265,6 +267,7 @@ export function teksLaporanPagi(d: Awaited<ReturnType<typeof dataLaporanPagi>>) 
   if (gantung.length) baris.push(`121 yang masih menggantung tanpa langkah: ${gantung.slice(0, 4).map(({ p }) => p.nama).join(", ")}. Tanyakan kelanjutannya.`);
   if (d.peluang.length) baris.push(`${d.peluang.length} peluang bisnis untuk Coach. Teratas: ${d.peluang[0].x.produk} ke ${d.peluang[0].p.nama} (${d.peluang[0].p.bisnis}).`);
   if (d.antrean.length) baris.push(`${d.antrean.length} simpul baru menunggu persetujuan. Teratas: ${d.antrean[0].a.bisnis} dengan ${d.antrean[0].b.bisnis} (skor ${d.antrean[0].m.skor}).`);
+  if (d.pembeliBaru) baris.push(`${d.pembeliBaru} usulan simpul dari pool pembeli menunggu (Simpul, tab Pembeli).`);
   if (d.menunggu.length) baris.push(`${d.menunggu.length} intro belum dijawab lebih dari 3 hari. Mungkin perlu disapa ulang.`);
   if (FEE_AKTIF && d.fee.length) baris.push(`${d.fee.length} fee deal belum masuk.`);
   if (d.lama.length) baris.push(`Sudah lama tidak 121: ${d.lama.map((x) => x.p.nama).join(", ")}.`);

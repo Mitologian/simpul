@@ -286,3 +286,22 @@ export const pembeli = pgTable("pembeli", {
   createdAt: created(),
   updatedAt: updated(),
 }, (t) => [index("pembeli_industri_idx").on(t.industri)]);
+
+/** Usulan simpul dari pool pembeli ke penyedia di Network. Terpisah dari `matches` (antar profil). */
+export const simpulPembeli = pgTable("simpul_pembeli", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  pembeliId: uuid("pembeli_id").notNull().references(() => pembeli.id),
+  penyediaId: uuid("penyedia_id").notNull().references(() => profiles.id),
+  /** Kebutuhan pembeli yang dilayani penyedia ini. */
+  kebutuhan: text("kebutuhan").notNull(),
+  skor: smallint("skor").notNull(),
+  alasan: text("alasan").notNull(),
+  /** antrean | dikejar | dikenalkan | deal | gagal | dilewati */
+  status: text("status").default("antrean").notNull(),
+  alasanLewati: text("alasan_lewati"),
+  createdAt: created(),
+  updatedAt: updated(),
+}, (t) => [
+  uniqueIndex("simpul_pembeli_pasangan_idx").on(t.pembeliId, t.penyediaId),
+  index("simpul_pembeli_status_idx").on(t.status),
+]);

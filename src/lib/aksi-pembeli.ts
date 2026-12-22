@@ -7,6 +7,7 @@ import { wajibCoach } from "./auth";
 import { bankUntuk, jawabanKeProfil, type Jawaban } from "./form";
 import { FORM_PEMBELI, KOLOM_PEMBELI, barisPembeli } from "./pembeli-dasar";
 import { buatLink } from "./link";
+import { buatSimpulPembeli } from "./simpul-pembeli";
 
 type Hasil = { ok: true } | { ok: false; galat: string[] };
 
@@ -17,7 +18,8 @@ export async function simpanPembeliCoach(jawaban: Jawaban): Promise<Hasil> {
   const baris = barisPembeli(h);
   if (!baris.nama || !baris.perusahaan) h.galat.push("Nama dan nama perusahaan wajib diisi");
   if (h.galat.length) return { ok: false, galat: [...new Set(h.galat)] };
-  await db.insert(s.pembeli).values({ ...baris, sumber: "coach" });
+  const [dibuat] = await db.insert(s.pembeli).values({ ...baris, sumber: "coach" }).returning({ id: s.pembeli.id });
+  await buatSimpulPembeli(dibuat.id);
   revalidatePath("/pembeli");
   return { ok: true };
 }
@@ -40,4 +42,20 @@ export async function hapusPembeli(id: string) {
   await db.update(s.pembeli).set({ dihapusAt: new Date(), updatedAt: new Date() }).where(eq(s.pembeli.id, id));
   revalidatePath("/pembeli");
   redirect("/pembeli");
+}
+
+const STATUS_PEMBELI = ["antrean", "dikejar", "dikenalkan", "deal", "gagal", "dilewati"] as const;
+
+export async function ubahStatusSimpulPembeli(id: string, status: string, fd?: FormData) {
+  await wajibCoach();
+  if (!(STATUS_PEMBELI as readonly string[]).includes(status)) return;
+  const alasan = status === "dilewati" ? String(fd?.get("alasan") ?? "").trim().slice(0, 200) || null : null;
+  await db.update(s.simpulPembeli).set({ status, alasanLewati: alasan, updatedAt: new Date() }).where(eq(s.simpulPembeli.id, id));
+  revalidatePath("/simpul");
+}
+
+export async function cariSimpulPembeli() {
+  await wajibCoach();
+  await buatSimpulPembeli();
+  revalidatePath("/simpul");
 }

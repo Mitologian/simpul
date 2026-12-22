@@ -1,6 +1,7 @@
 import { perbaruiBobot, jalankanPencocokan } from "@/lib/pencocokan";
 import { risetHarian } from "@/lib/riset";
 import { cariPeluang } from "@/lib/peluang";
+import { buatSimpulPembeli } from "@/lib/simpul-pembeli";
 
 /**
  * Kerja malam (cron Cloudflare, 01.00 WIB): perbarui bobot skor, riset dalam batas harian,
@@ -14,5 +15,6 @@ export async function POST(req: Request) {
   // Prioritas satu: peluang untuk Coach sendiri.
   const peluang = await cariPeluang(48).catch((e) => ({ galat: String(e) }));
   const cocok = await jalankanPencocokan();
-  return Response.json({ bobot: { berubah: bobot.berubah, data: bobot.data }, riset, peluang, cocok });
+  const pembeli = await buatSimpulPembeli().catch(() => -1);
+  return Response.json({ bobot: { berubah: bobot.berubah, data: bobot.data }, riset, peluang, cocok, pembeli });
 }

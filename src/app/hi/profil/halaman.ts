@@ -6,6 +6,7 @@ export const PROFIL_HTML = `<!doctype html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<script>/* Tamu mengisi kartu nama dulu. Kalau penyimpanan dimatikan, halaman tetap terbuka. */try{if(!localStorage.getItem('kartu-dedy'))location.replace('/hi#isian')}catch{}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Coach Dedy Dahlan | I help people connect</title>
 <meta name="description" content="Coach Dedy Dahlan membantu Anda membangun hubungan yang diingat, disukai, dan dipercaya. Simpan kontak dan terhubung lewat WhatsApp.">

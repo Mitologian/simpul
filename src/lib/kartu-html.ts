@@ -10,9 +10,9 @@ export const balasHtml = (html: string) => new Response(html, { headers: KEPALA 
  * Kerangka kartu nama. Sengaja HTML biasa plus satu skrip kecil di /public/kartu, bukan React:
  * terbuka cepat di ponsel tamu dan gayanya tidak bercampur dengan app Coach.
  */
-export async function halamanKartu(asal: "bni" | "") {
+export async function halamanKartu(asal: "bni" | "", langsung = false) {
   const [isi, chapter] = await Promise.all([bacaIsiKartu(), chapterKartu()]);
-  const data = JSON.stringify({ isi, chapter, asal }).replace(/</g, "\\u003c");
+  const data = JSON.stringify({ isi, chapter, asal, langsung }).replace(/</g, "\\u003c");
   return balasHtml(`<!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Coach Dedy Dahlan</title><meta name="description" content="I help people connect."><meta name="theme-color" content="#2b2e33">

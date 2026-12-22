@@ -20,9 +20,9 @@ export default async function ProfilSaya() {
       </div>
       <p className="hint" style={{ marginTop: 6 }}>Isi kartu nama digital dan Biogains Anda. Tamu melihat perubahan setelah Anda menekan Simpan.</p>
       <LinkKartu daftar={[
-        { nama: "Kartu nama", untuk: "Untuk semua orang", url: `${app}/hi` },
-        { nama: "Kartu nama untuk BNI", untuk: "Pilihan BNI sudah terisi", url: `${app}/hi/biogains` },
-        { nama: "Profil lengkap", untuk: "Langsung ke profil, tanpa isian", url: `${app}/hi/profil` },
+        { nama: "Kartu nama", untuk: "Untuk semua orang, isi data dulu", url: `${app}/hi` },
+        { nama: "Kartu nama untuk BNI", untuk: "Isi data dulu, pilihan BNI sudah terisi", url: `${app}/hi/biogains` },
+        { nama: "Langsung ke Biogains", untuk: "Untuk yang sudah Anda kenal. Tanpa isian, jadi yang membuka tidak tercatat", url: `${app}/hi/langsung` },
       ]} />
       <EditorKartu awal={isi} />
     </>

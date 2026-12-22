@@ -264,3 +264,25 @@ export const bekal = pgTable("bekal", {
   isi: jsonb("isi").notNull(),
   createdAt: created(),
 });
+
+/**
+ * Pool pembeli korporat (HRD, procurement, klien Coach). Terpisah dari `profiles`:
+ * hanya sisi pembeli, form pendek, tidak ikut pencocokan antar Network.
+ */
+export const pembeli = pgTable("pembeli", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nama: text("nama").notNull(),
+  perusahaan: text("perusahaan").notNull(),
+  jabatan: text("jabatan"),
+  industri: text("industri"),
+  wa: text("wa"),
+  email: text("email"),
+  /** Jawaban form lain per kunci pertanyaan: ukuran, sedang, rutin, akan, anggaran, dst. */
+  data: jsonb("data").$type<Record<string, unknown>>().default({}).notNull(),
+  izinBagikan: jsonb("izin_bagikan").$type<string[]>().default([]).notNull(),
+  catatan: text("catatan"),
+  sumber: text("sumber").default("coach").notNull(), // "coach" | "isi_sendiri"
+  dihapusAt: ts("dihapus_at"),
+  createdAt: created(),
+  updatedAt: updated(),
+}, (t) => [index("pembeli_industri_idx").on(t.industri)]);

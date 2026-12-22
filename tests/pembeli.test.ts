@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { FORM_PEMBELI, KOLOM_PEMBELI, barisPembeli, penyediaCocok, ringkasKebutuhan } from "@/lib/pembeli-dasar";
+import { bankUntuk, daftarPertanyaan, jawabanKeProfil } from "@/lib/form";
+
+const net = [
+  { id: "1", nama: "Rina", bisnis: "Rina Training", industri: "SDM & pengembangan", subIndustri: "Training" },
+  { id: "2", nama: "Joko", bisnis: "Joko Rekrut", industri: "SDM & pengembangan", subIndustri: "Rekrutmen" },
+  { id: "3", nama: "Sari", bisnis: "Sari Kafe", industri: "F&B", subIndustri: "Kafe" },
+];
+
+describe("pool pembeli", () => {
+  it("form pendek, kontak pertama dan izin terakhir", () => {
+    const q = daftarPertanyaan(bankUntuk(FORM_PEMBELI), {});
+    expect(q.length).toBeLessThanOrEqual(12);
+    expect(q[0].kunci).toBe("kontak");
+    expect(q.at(-1)?.kunci).toBe("izin");
+    expect(q.map((x) => x.kunci)).toEqual(expect.arrayContaining(["sedang", "rutin", "akan"]));
+  });
+  it("menyimpan jawaban ke baris pembeli, perusahaan dari kolom bisnis", () => {
+    const h = jawabanKeProfil(bankUntuk(FORM_PEMBELI), {
+      kontak: { nama: "Dewi", wa: "081234567890", email: "dewi@pt.id", bisnis: "PT Maju" },
+      jabatan: "HRD atau L&D", industri: "Teknologi", sedang: ["Training dan pengembangan SDM"], izin: ["Kebutuhan saya boleh disampaikan ke penyedia yang cocok"],
+    }, [...KOLOM_PEMBELI]);
+    const b = barisPembeli(h);
+    expect(h.galat).toEqual([]);
+    expect(b).toMatchObject({ nama: "Dewi", perusahaan: "PT Maju", jabatan: "HRD atau L&D", industri: "Teknologi" });
+    expect(b.data.sedang).toEqual(["Training dan pengembangan SDM"]);
+  });
+  it("mencocokkan kebutuhan ke penyedia di Network", () => {
+    const r = penyediaCocok({ sedang: ["Training dan pengembangan SDM"], akan: ["Rekrutmen"] }, net);
+    expect(r.map((x) => x.p.nama)).toEqual(["Rina", "Joko"]);
+    expect(penyediaCocok({ sedang: ["Katering dan F&B"] }, net).map((x) => x.p.nama)).toEqual(["Sari"]);
+    expect(penyediaCocok({}, net)).toEqual([]);
+  });
+  it("ringkas kebutuhan", () => {
+    expect(ringkasKebutuhan({ sedang: ["Rekrutmen"] })).toBe("Sedang cari: Rekrutmen");
+    expect(ringkasKebutuhan({})).toBe("Kebutuhan belum diisi");
+  });
+});

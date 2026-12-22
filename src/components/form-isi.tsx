@@ -1,7 +1,9 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
 import { LABEL_KONTAK, bisaTambah, daftarPertanyaan, indeksDari, type Jawaban, type Posisi, type Pertanyaan } from "@/lib/form";
-import { simpanIsian } from "@/lib/publik";
+import { simpanIsian, simpanIsianPembeli } from "@/lib/publik";
+import { simpanPembeliCoach } from "@/lib/aksi-pembeli";
+import { LABEL_PEMBELI } from "@/lib/pembeli-dasar";
 
 type Props = {
   token: string;
@@ -9,6 +11,8 @@ type Props = {
   /** Kolom kontak yang ditanyakan (pintu 121: hanya yang kosong). */
   kontak: string[];
   awal?: Jawaban;
+  /** pembeli: link pembeli korporat. pembeli-coach: Coach mengisi sendiri di halamannya. */
+  mode?: "pembeli" | "pembeli-coach";
 };
 
 /** Pertanyaan turunan dihapus kalau jawaban asalnya berubah. */
@@ -22,7 +26,7 @@ export function hapusTurunan(bank: Pertanyaan[], j: Jawaban, kunci: string) {
   }
 }
 
-export function FormIsi({ token, bank, kontak, awal = {} }: Props) {
+export function FormIsi({ token, bank, kontak, awal = {}, mode }: Props) {
   const [j, setJ] = useState<Jawaban>(awal);
   const [pos, setPos] = useState<Posisi>({ kunci: null, geser: 0 });
   const [galat, setGalat] = useState<string[]>([]);
@@ -46,7 +50,7 @@ export function FormIsi({ token, bank, kontak, awal = {} }: Props) {
   const kirim = () => {
     if (!j.izin || (Array.isArray(j.izin) && !j.izin.length)) { setGalat(["Izin data wajib dicentang"]); return; }
     mulai(async () => {
-      const r = await simpanIsian(token, j);
+      const r = mode === "pembeli-coach" ? await simpanPembeliCoach(j) : mode === "pembeli" ? await simpanIsianPembeli(token, j) : await simpanIsian(token, j);
       if (r.ok) setSelesai(true);
       else setGalat(r.galat);
     });
@@ -56,7 +60,7 @@ export function FormIsi({ token, bank, kontak, awal = {} }: Props) {
     return (
       <div className="qcard" style={{ alignItems: "center", justifyContent: "center", textAlign: "center" }}>
         <h2>Terima kasih!</h2>
-        <p className="muted">Profil tersimpan. Coach akan menghubungi kalau ada perkenalan yang cocok.</p>
+        <p className="muted">{mode === "pembeli-coach" ? "Pembeli tersimpan di pool pembeli." : mode === "pembeli" ? "Terima kasih, kebutuhan Anda tersimpan. Coach akan menghubungi kalau ada penyedia yang cocok." : "Profil tersimpan. Coach akan menghubungi kalau ada perkenalan yang cocok."}</p>
       </div>
     );
   }
@@ -70,7 +74,7 @@ export function FormIsi({ token, bank, kontak, awal = {} }: Props) {
       <div className="qcard">
         <div className="sub">Pertanyaan {idx + 1} dari {Q.length}</div>
         <h2 id="qh">{q.teks}</h2>
-        <Isian q={q} j={j} kontak={kontak} ubah={ubah} lanjut={lanjut} />
+        <Isian q={q} j={j} kontak={kontak} ubah={ubah} lanjut={lanjut} pembeli={Boolean(mode)} />
         <span className="sp" />
         {galat.length > 0 && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600 }}>{galat.join(". ")}</p>}
         <div className="row">
@@ -90,6 +94,8 @@ type PropsIsian = {
   ubah: (k: string, v: Jawaban[string]) => void; lanjut: () => void;
   /** Coach: simpan jawaban sendiri ke daftar pilihan. */
   tambah?: (q: Pertanyaan, nilai: string, induk?: string) => void;
+  /** Form pembeli korporat: label kontak berbeda. */
+  pembeli?: boolean;
 };
 
 export function Isian(props: PropsIsian) {
@@ -122,7 +128,7 @@ function Lainnya({ onTambah }: { onTambah: (v: string) => void }) {
   );
 }
 
-function IsianDasar({ q, j, kontak, ubah, lanjut }: PropsIsian) {
+function IsianDasar({ q, j, kontak, ubah, lanjut, pembeli }: PropsIsian) {
   const v = j[q.kunci];
   const daftar = Array.isArray(v) ? (v as string[]) : [];
 
@@ -133,7 +139,7 @@ function IsianDasar({ q, j, kontak, ubah, lanjut }: PropsIsian) {
         <div>
           {kontak.map((k) => (
             <div key={k}>
-              <label className="l" htmlFor={`f-${k}`}>{LABEL_KONTAK[k]}</label>
+              <label className="l" htmlFor={`f-${k}`}>{(pembeli ? LABEL_PEMBELI : LABEL_KONTAK)[k]}</label>
               <input id={`f-${k}`} type={k === "email" ? "email" : k === "wa" ? "tel" : "text"} autoComplete={k === "nama" ? "name" : k === "email" ? "email" : k === "wa" ? "tel" : "organization"}
                 value={obj[k] ?? ""} onChange={(e) => ubah(q.kunci, { ...obj, [k]: e.target.value })} />
             </div>
@@ -206,8 +212,8 @@ function IsianDasar({ q, j, kontak, ubah, lanjut }: PropsIsian) {
     case "izin":
       return (
         <div>
-          <p className="small">Saya setuju data bisnis ini dicatat dan dipakai Coach Dedy Dahlan untuk keperluan perkenalan bisnis, sesuai UU PDP. Saya bisa minta data dihapus kapan saja.</p>
-          <label className="l">Yang boleh ditunjukkan ke calon kenalan</label>
+          <p className="small">Saya setuju data ini dicatat dan dipakai Coach Dedy Dahlan untuk keperluan perkenalan bisnis, sesuai UU PDP. Saya bisa minta data dihapus kapan saja.</p>
+          <label className="l">{pembeli ? "Yang saya izinkan" : "Yang boleh ditunjukkan ke calon kenalan"}</label>
           {q.opsi.map((o) => {
             const on = daftar.includes(o);
             return (

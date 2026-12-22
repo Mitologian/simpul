@@ -26,7 +26,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <div className="row"><h1 className="sp">Network</h1><Link className="btn sm" href="/network/baru">+ Tambah</Link></div>
+      <div className="row"><h1 className="sp">Network</h1><Link className="btn sm line" href="/pembeli">Pool pembeli</Link> <Link className="btn sm" href="/network/baru">+ Tambah</Link></div>
       <form className="row" style={{ margin: "8px 0" }} action="/network">
         <input type="search" name="q" defaultValue={sp.q} placeholder="Cari nama, bisnis, produk…" aria-label="Cari" style={{ flex: "1 1 220px" }} />
         <select name="ch" defaultValue={sp.ch ?? ""} aria-label="Chapter" style={{ flex: "1 1 120px", maxWidth: 180 }}>

@@ -50,6 +50,13 @@
       "when": 1797869350416,
       "tag": "0006_janji_bekal",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797900810584,
+      "tag": "0007_pool_pembeli",
+      "breakpoints": true
     }
   ]
 }

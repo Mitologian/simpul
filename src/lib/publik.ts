@@ -8,7 +8,8 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { bacaLink, bankIsian } from "./bank";
-import { KOLOM_KONTAK, jawabanKeProfil, type Jawaban } from "./form";
+import { KOLOM_KONTAK, bankUntuk, jawabanKeProfil, type Jawaban } from "./form";
+import { FORM_PEMBELI, KOLOM_PEMBELI, barisPembeli, ringkasKebutuhan } from "./pembeli-dasar";
 import { cariChapter, namaChapter } from "./bni";
 import { catatChapter, daftarBni } from "./bni-server";
 import { buatLink } from "./link";
@@ -111,5 +112,20 @@ export async function jawabOptin(token: string, jawab: "mau" | "tidak", alasan: 
     await db.update(s.matches).set({ jawabA: "tidak", alasanA: alasanBersih, status: "dilewati", alasanLewati: `Klien lewati: ${alasanBersih ?? "tanpa alasan"}`, updatedAt: kini }).where(eq(s.matches.id, m.id));
     await kabariCoach(`${a.nama} melewati perkenalan dengan ${b.nama}${alasanBersih ? ` (${alasanBersih})` : ""}.`);
   }
+  return { ok: true };
+}
+
+/** Pembeli korporat mengisi sendiri lewat link (sisi "pembeli"). Masuk tabel pembeli, bukan profiles. */
+export async function simpanIsianPembeli(token: string, jawaban: Jawaban): Promise<Hasil> {
+  const r = await bacaLink(token, "isi");
+  if (r.status !== "ok") return { ok: false, galat: [PESAN_LINK[r.status]] };
+  if (r.link.sisi !== "pembeli") return { ok: false, galat: [PESAN_LINK.tidak_ada] };
+  const h = jawabanKeProfil(bankUntuk(FORM_PEMBELI), jawaban, [...KOLOM_PEMBELI]);
+  const baris = barisPembeli(h);
+  if (!baris.nama || !baris.perusahaan) h.galat.push("Nama dan nama perusahaan wajib diisi");
+  if (h.galat.length) return { ok: false, galat: [...new Set(h.galat)] };
+  if (!(await pakaiLink(token))) return { ok: false, galat: [PESAN_LINK.dipakai] };
+  await db.insert(s.pembeli).values({ ...baris, sumber: "isi_sendiri" });
+  await kabariCoach(`Pembeli baru masuk lewat link: ${baris.nama} (${baris.perusahaan}). ${ringkasKebutuhan(baris.data)}.`);
   return { ok: true };
 }

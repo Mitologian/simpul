@@ -1,4 +1,5 @@
 import "server-only";
+import { ATURAN_JEDA_FEE } from "./fitur";
 import { desc, eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { bacaJSON, tanya } from "./ai";
@@ -31,7 +32,7 @@ ${ilmu.teks}
 
 Prinsip: ajari anggota chapter mengenali GEJALA atau PERISTIWA PEMICU, bukan kategori ("kalau ada yang butuh training"). Satu minggu satu fokus, satu produk, satu cerita. Spesifik siapa yang dicari (jabatan, jenis usaha, situasi). Tanpa klaim "terbaik", tanpa harga, tanpa mengarang angka atau nama klien; kalau butuh cerita, tulis [cerita klien: ...] sebagai tempat Coach mengisi sendiri.
 Balas JSON: {"fokus":"satu frasa","gejala":["2-3 kalimat yang biasa diucapkan calon pembeli, dalam tanda kutip"],"permintaan":"satu kalimat permintaan rujukan yang spesifik","naskah":"naskah 120-150 kata, gaya bicara Coach, sapa 'teman-teman'","dua_belas_kata":"pembuka maksimal 12 kata yang bikin penasaran"}
-Bahasa Indonesia, tanpa em dash.`;
+Bahasa Indonesia, tanpa em dash.${ATURAN_JEDA_FEE}`;
   const isi = [
     `Hari ini ${tglPanjang(new Date())}. Pertimbangkan musim (akhir atau awal tahun: raker, kick off, budget training; pertengahan tahun: pendaftaran kuliah).`,
     `Peluang yang sedang terbuka di network Coach (pakai untuk memilih fokus yang relevan, jangan sebut nama orang):\n${peluang.map(({ x, p }) => `- ${x.produk} untuk ${p.industri ?? p.bisnis}: ${x.alasan}`).join("\n") || "- belum ada"}`,

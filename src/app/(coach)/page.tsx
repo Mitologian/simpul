@@ -3,6 +3,7 @@ import { ringkasan, daftarSimpul, introMenunggu, feeBelumMasuk, jadwalMendatang,
 import { kirimPesan } from "@/lib/chat";
 import { FormTanya } from "@/components/form-tanya";
 import { Ring } from "@/components/ikon";
+import { FEE_AKTIF } from "@/lib/fitur";
 import { KartuSimpulBaru, KartuMenunggu, KartuFee, Pasangan } from "@/components/kartu";
 import { rp, tglPanjang, jadwal as fmtJadwal, depan, inisial, waUrl } from "@/lib/format";
 
@@ -13,7 +14,7 @@ export default async function Asisten() {
     ringkasan(), daftarSimpul({ status: ["antrean"] }), introMenunggu(), feeBelumMasuk(), jadwalMendatang(6), chatTerakhir(), daftarSimpul({ status: [...JALAN] }),
   ]);
   const top = antrean.slice(0, 3);
-  const n = top.length + menunggu.length + fee.length;
+  const n = top.length + menunggu.length + (FEE_AKTIF ? fee.length : 0);
   const berikut = jadwal[0];
   const kosong = berikut ? kolomKosong(berikut.p) : [];
 
@@ -26,7 +27,6 @@ export default async function Asisten() {
           <div className="s3">
             <div><b>{r.antrean}</b>simpul baru</div>
             <div><b>{r.introJalan}</b>intro jalan</div>
-            <div><b>{r.feeBelum ? rp(r.feeBelum) : "0"}</b>fee belum masuk</div>
           </div>
         </Link>
 
@@ -38,7 +38,7 @@ export default async function Asisten() {
           </div>
           {top.map((x) => <KartuSimpulBaru key={x.m.id} r={x} />)}
           {menunggu.map((x) => <KartuMenunggu key={x.m.id} r={x} />)}
-          {fee.map((x) => <KartuFee key={x.m.id} r={x} />)}
+          {FEE_AKTIF && fee.map((x) => <KartuFee key={x.m.id} r={x} />)}
 
           {berikut && (
             <>

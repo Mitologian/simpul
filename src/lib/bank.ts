@@ -3,11 +3,12 @@ import { asc, eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { FORM_DASAR, bankUntuk, pakaiTambahan, type Pertanyaan, type Syarat, type Tipe } from "./form";
 import { daftarBni } from "./bni-server";
+import { FEE_AKTIF } from "./fitur";
 
 /** Bank pertanyaan aktif dari database. Kalau tabel masih kosong, pakai bank awal. */
 export async function bankPertanyaan(): Promise<Pertanyaan[]> {
   const semua = await db.select().from(s.questions).orderBy(asc(s.questions.urutan));
-  const rows = semua.filter((r) => r.aktif);
+  const rows = semua.filter((r) => r.aktif && (FEE_AKTIF || r.kunci !== "fee"));
   const tambahan = await opsiTambahan();
   if (!rows.length) return pakaiTambahan(FORM_DASAR, tambahan);
   // Definisi di kode menang untuk pertanyaan bawaan, supaya perubahan teks dan tipe langsung berlaku.

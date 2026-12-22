@@ -342,3 +342,5 @@ a.btn.wa{white-space:normal;text-align:center}
 .ikon-salin{position:absolute;top:8px;right:8px;width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:10px;background:rgba(255,255,255,.7);color:#1e3f2f;cursor:pointer}
 .ikon-salin:active{background:#fff}
 .publik .logo{margin-bottom:18px}
+
+.qcard .btn.sm{overflow-wrap:normal;white-space:nowrap;flex-shrink:0}

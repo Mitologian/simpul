@@ -1,3 +1,4 @@
+import { FEE_AKTIF } from "./fitur";
 /**
  * Form adaptif Simpul. Fungsi murni, tanpa akses database, supaya bisa dipakai
  * di server (validasi) dan di browser (pertanyaan berikutnya menyesuaikan jawaban).
@@ -105,7 +106,7 @@ export const FORM_DASAR: Pertanyaan[] = [
   p(60, "wilayah", "multi", "Wilayah layanan", "wilayah", ["Jabodetabek", "Jawa Barat", "Jawa Tengah & DIY", "Jawa Timur", "Bali", "Sumatra", "Kalimantan", "Sulawesi", "Nasional"]),
   p(70, "nilai", "pilihan", "Kisaran nilai satu transaksi", "nilaiTransaksi", ["Di bawah Rp 10 jt", "Rp 10 jt sampai 50 jt", "Rp 50 jt sampai 250 jt", "Rp 250 jt sampai 1 M", "Di atas Rp 1 M"], { tanpaLain: true }),
   p(72, "good", "multi", "Referral yang bagus untuk Anda: siapa yang mau Anda temui?", null, ORANG_TEMUI),
-  p(74, "bad", "multi", "Referral yang tidak cocok untuk Anda?", null, ["Usaha mikro", "Perorangan", "Budget kecil", "Startup awal", "Pesaing langsung", "Luar wilayah layanan", "Pemerintah"], { cadangan: true }),
+  p(74, "bad", "multi", "Referral yang tidak cocok untuk Anda?", null, ["Usaha mikro", "Perorangan", "Budget kecil", "Startup awal", "Pesaing langsung", "Luar wilayah layanan", "Pemerintah"]),
   p(80, "cari", "multi", "Sedang mencari apa sekarang?", "sedangMencari", CARI),
   p(81, "dicari", "teks", "Siapa persisnya yang sedang Anda cari?", null, [], { ...SEMUA_DIJAWAB("cari", CARI), petunjuk: "Mis. pemilik hotel di Bali, distributor kemasan" }),
   p(82, "urgensi", "swipe", "Seberapa mendesak?", "urgensi", ["Sekadar terbuka", "Sekarang", "3 bulan lagi"], { kiri: "Sekadar terbuka", kanan: "Sekarang", tengah: "3 bulan lagi" }),
@@ -118,7 +119,7 @@ export const FORM_DASAR: Pertanyaan[] = [
   p(112, "jangan", "teks", "Jangan dijodohkan dengan", null, [], { klien: true, petunjuk: "Pesaing atau pihak yang dihindari" }),
   p(113, "lama_putus", "pilihan", "Berapa lama pembeli biasanya memutuskan?", null, ["Kurang dari 2 minggu", "2 minggu sampai 2 bulan", "Lebih dari 2 bulan"], { klien: true, tanpaLain: true }),
   p(114, "kapasitas", "pilihan", "Kapasitas lead per bulan", null, ["1 sampai 3", "4 sampai 10", "11 sampai 25", "Lebih dari 25"], { klien: true, tanpaLain: true }),
-  p(115, "fee", "pilihan", "Kesepakatan fee", null, ["10% dari nilai deal pertama", "Fee tetap per deal", "Dibahas dengan Coach"], { klien: true }),
+  ...(FEE_AKTIF ? [p(115, "fee", "pilihan", "Kesepakatan fee", null, ["10% dari nilai deal pertama", "Fee tetap per deal", "Dibahas dengan Coach"], { klien: true })] : []),
   p(200, "izin", "izin", "Izin data", null, BAGIAN_IZIN),
 ];
 

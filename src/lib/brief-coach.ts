@@ -28,7 +28,7 @@ SIAPA PEMBELI IDEAL
 Tanda butuh: "tim kurang kompak", "susah cari orang", "manajer baru", "mau buka cabang", "karyawan banyak", "mau pakai AI", "outing tahunan", "rapat kerja", "kick off", "town hall", "anak bingung jurusan".
 
 JENIS KOLABORASI YANG DICARI
-- Mitra referral dan komisi: konsultan HR, rekrutmen, headhunter, outsourcing, software HR atau workforce, business coach, konsultan bisnis, akuntan, notaris, broker asuransi korporat, yang klien-nya perusahaan.
+- Mitra referral: konsultan HR, rekrutmen, headhunter, outsourcing, software HR atau workforce, business coach, konsultan bisnis, akuntan, notaris, broker asuransi korporat, yang klien-nya perusahaan.
 - Mitra acara: hotel, venue, resort, EO, katering, merchandise dan goodie bag, percetakan, fotografer (untuk training publik, outing, MBTI Game Day).
 - Associate dan expert: psikolog, trainer atau fasilitator, MC, pakar project management, data, HR.
 - Mitra AI dan teknologi: developer, software house, agensi digital (untuk Ansaka dan AI-lignment).

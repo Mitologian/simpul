@@ -1,4 +1,5 @@
 import { nilaiFee } from "@/lib/catat";
+import { FEE_AKTIF } from "@/lib/fitur";
 import { saranFee } from "@/lib/cocok";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -40,7 +41,7 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
       </div>
       <p>{m.alasan}</p>
       {m.peluang && <p className="sub" style={{ marginTop: 6 }}>Peluang: {m.peluang}</p>}
-      {a.klien && ["antrean", "deal"].includes(m.status) && <p className="sub" style={{ marginTop: 6 }}>Fee: {saranFee(m)}</p>}
+      {FEE_AKTIF && a.klien && ["antrean", "deal"].includes(m.status) && <p className="sub" style={{ marginTop: 6 }}>Fee: {saranFee(m)}</p>}
 
       {m.status === "antrean" && (
         <>
@@ -106,7 +107,7 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
             <label className="sub" htmlFor="nilai" style={{ flexBasis: "100%" }}>Nilai (Rp juta), isi sebelum memilih proposal atau deal</label>
             <input id="nilai" name="nilai" type="text" inputMode="numeric" defaultValue={m.nilai ? m.nilai / 1e6 : ""} style={{ maxWidth: 180 }} />
           </form>
-          {m.status === "deal" && (
+          {FEE_AKTIF && m.status === "deal" && (
             <div className="row" style={{ marginTop: 12 }}>
               <span>Fee {m.feeRupiah ? "tetap" : `${Number(m.feePersen ?? 10)}%`}: <b>{rp(nilaiFee(m))}</b></span>
               {m.feeStatus === "masuk" ? <span className="tag g">Fee sudah masuk</span> : <form action={feeMasuk.bind(null, m.id)}><button className="btn sm gray">Tandai fee masuk</button></form>}

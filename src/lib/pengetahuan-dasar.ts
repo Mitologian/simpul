@@ -52,7 +52,7 @@ export const PENGETAHUAN_BAWAAN = `[SPIN SELLING]
 - Aktifkan mitra lewat konten: webinar bersama, workshop untuk klien mitra, acara gabungan 3-4 mitra, paket bundling dengan venue/EO.
 - Minta rujukan saat klien memuji, memberi testimoni, merasa sangat terbantu, atau program selesai. Sebutkan kalimat pemicu, jangan minta "kalau ada yang butuh training". Jangan minta saat sedang memberi rujukan.
 - Rujukan masuk: berterima kasih ke perujuk dan tanya kenapa merujuk. Jangan telepon dingin nama rujukan; minta perkenalan bertiga.
-- Motivasi utama perujuk adalah membantu. Komisi simpul sebaiknya pelengkap dan transparan.
+- Motivasi utama perujuk adalah membantu.
 
 [COMPETING AGAINST LUCK]
 - Rumuskan job tiap peluang dalam satu kalimat: "Saat [situasi], [orang] ingin [kemajuan], supaya [dampak emosional/sosial]." Jangan dari demografi saja; cari situasi pemicu (ekspansi, merger, promosi massal, kehilangan orang kunci, mulai AI, acara tahunan).
@@ -71,13 +71,12 @@ export const PENGETAHUAN_BAWAAN = `[SPIN SELLING]
 - Proposal singkat: situasi, tujuan, ukuran, nilai, 3 opsi, waktu, biaya. Selalu 3 opsi dari produk Coach yang relevan.
 - Keberatan harga: bandingkan dengan nilai yang disepakati; kalau turun, kurangi cakupan. Advisory dan pendampingan berbasis paket atau retainer, bukan per jam.
 - Belum siap beli besar: tawarkan anak tangga lebih rendah. Pemilik yang sering minta pendapat Coach: tawarkan advisory/retainer.
-- Fee simpul (dari proyek pertama): hanya nama 5-10%, perkenalan kredibel 10-15%, perkenalan langsung jadi 15-20%. Bermitra proyek: penjualan 50%, metodologi 30%, pelaksanaan 20%. Jangan beri fee ke karyawan perusahaan yang dirujuk.
 
 [NETWORKING LIKE A PRO / GIVERS GAIN]
 - Label tiap anggota Network dengan tahap VCP: Visibility (baru kenal), Credibility (sudah 1-to-1, janji terbukti), Profitability (sudah saling merujuk). Di Visibility jangan minta rujukan atau menawarkan; sarankan 1-to-1 dan bantu dulu.
 - Ambil GAINS (Goals, Accomplishments, Interests, Networks, Skills) dari catatan 121; yang kosong sarankan ditanyakan. Kesamaan di luar bisnis = pembuka simpul. Isi Networks = jalan ke pemegang anggaran.
 - Ajari mitra gejala, bukan kategori: "pemilik yang bilang timnya jalan sendiri-sendiri", "baru promosi banyak manajer", "HR pusing siapkan outing", "anak bingung jurusan". Pemicu: ekspansi, merger, ganti generasi, rekrut massal, raker, mulai AI.
-- Catat tingkat rujukan 1-5 (nama saja sampai diperkenalkan langsung). Coach memberi minimal tingkat 3. Perujuk tingkat 4-5 = mitra paling berharga. Tingkat bisa jadi dasar komisi simpul.
+- Catat tingkat rujukan 1-5 (nama saja sampai diperkenalkan langsung). Coach memberi minimal tingkat 3. Perujuk tingkat 4-5 = mitra paling berharga.
 - Usulkan power team per situasi (ekspansi: headhunter, konsultan HR, software HR; acara: venue, EO, katering, merchandise).
 - Sesuaikan pesan dengan gaya: Go-Getter singkat dan opsi; Promoter hangat dan citra; Nurturer tidak mendesak; Examiner data dan bukti.
 - Ingatkan 121 yang belum ditindaklanjuti dan rujukan yang belum direspons. Setiap rujukan: terima kasih dan kabar hasil ke perujuk.`;

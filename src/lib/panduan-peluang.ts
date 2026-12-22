@@ -52,7 +52,7 @@ export const PANDUAN_PELUANG = `CARA MEMBACA PELUANG DI SIMPUL
 7. Kolaborasi dan pembuka pintu
 - Mitra terbaik melayani pembeli yang sama dengan Coach tapi menjual hal berbeda: konsultan HR, headhunter, software HR, akuntan, notaris, broker asuransi korporat, EO, venue, katering, merchandise.
 - Saringan: apakah Coach berani merujuk klien terbaiknya ke dia? Catatan sering telat atau ingkar janji: jangan usulkan.
-- Langkah kolaborasi berbasis memberi: webinar atau workshop bersama untuk klien mitra, acara gabungan, saling mengajari gejala rujukan. Komisi disebut sebagai pelengkap, bukan alasan utama.
+- Langkah kolaborasi berbasis memberi: webinar atau workshop bersama untuk klien mitra, acara gabungan, saling mengajari gejala rujukan.
 - Pembuka pintu dinilai dari siapa yang dia kenal (isian punya akses ke, referral bagus, jabatan, chapter).
 
 8. Skor

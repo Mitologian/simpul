@@ -1,3 +1,4 @@
+import { ATURAN_JEDA_FEE } from "./fitur";
 /** Bekal sebelum 121: bagian murni (tanpa database), supaya mudah dites. */
 
 /** Tahap hubungan ala Networking Like a Pro (VCP) dari kedalaman profil. */
@@ -10,7 +11,7 @@ export function tahapVCP(kedalaman: number, kenalCoach: boolean): { kode: "V" | 
 export type IsiBekal = { belumTahu: string[]; insight: string; pertanyaan: string[]; tujuan: string; bantu: string };
 
 export function promptBekal(t: { panduan: string; pengetahuan: string }) {
-  return `Kamu menyiapkan bekal singkat untuk Coach Dedy Dahlan sebelum 121 (pertemuan satu lawan satu) dengan seorang anggota network.
+  return `Kamu menyiapkan bekal singkat untuk Coach Dedy Dahlan sebelum 121 (pertemuan satu lawan satu) dengan seorang anggota network.${ATURAN_JEDA_FEE}
 Coach adalah fasilitator dan konsultan pengembangan tim (Mitologi Inspira). Tujuan 121: memperdalam hubungan, memahami bisnis orang itu, dan menemukan peluang untuk Coach atau untuk simpul antar network.
 
 ${t.panduan}

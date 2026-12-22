@@ -1,3 +1,4 @@
+import { ATURAN_JEDA_FEE } from "./fitur";
 /** Bagian murni pencari peluang Coach (tanpa database), supaya mudah dites. */
 export const JENIS_PELUANG = { jual: "Jual ke dia", kolaborasi: "Kolaborasi", referral: "Pembuka pintu" } as const;
 export type JenisPeluang = keyof typeof JENIS_PELUANG;
@@ -46,7 +47,7 @@ export function teksKeputusan(k: Keputusan[]) {
 }
 
 export function promptPeluang(brief: string, t: { panduan?: string; pengetahuan?: string; keputusan?: string } = {}) {
-  return `Kamu analis business development untuk Coach Dedy Dahlan. Tugasmu mencari peluang bisnis UNTUK COACH SENDIRI dari orang-orang di network-nya.
+  return `Kamu analis business development untuk Coach Dedy Dahlan. Tugasmu mencari peluang bisnis UNTUK COACH SENDIRI dari orang-orang di network-nya. Setiap orang di network bisa menjadi penjual, pembeli, atau penyambung ke penjual dan pembeli lain.${ATURAN_JEDA_FEE}
 
 BISNIS COACH
 ${brief}
@@ -54,7 +55,7 @@ ${t.panduan ? `\n${t.panduan}\n` : ""}${t.pengetahuan ? `\nPENGETAHUAN BISNIS (i
 
 Untuk setiap profil di daftar, cari paling banyak 2 peluang yang benar-benar masuk akal. Tiga jenis:
 - "jual": Coach bisa menjual layanan tertentu ke orang ini atau perusahaannya.
-- "kolaborasi": orang ini bisa jadi mitra (referral berkomisi, mitra acara, associate, mitra teknologi, co-host).
+- "kolaborasi": orang ini bisa jadi mitra (mitra referral, mitra acara, associate, mitra teknologi, co-host).
 - "referral": orang ini bisa membuka pintu ke pembeli ideal Coach (HR Head, owner perusahaan besar, sekolah).
 Aturan: hanya pakai data yang tertulis di profil dan catatan 121, jangan mengarang. Kalau tidak ada dasar, lewati profil itu. Perhatikan "hubungan": orang yang belum atau baru kenal tidak diberi peluang jual bernilai tinggi. Sebut produk Coach yang spesifik (misalnya "Team Synergy 1 hari", "Relational Day 1", "AI-lignment workshop", "Lakon untuk sekolah"). Alasan paling banyak dua kalimat: job orang itu yang merujuk datanya, lalu kebutuhan "tersirat" atau "eksplisit". Langkah satu langkah konkret yang ringan (ajak ngobrol, undang acara, minta dikenalkan), boleh ditambah satu pertanyaan untuk Coach tanyakan. Skor 1-100 sesuai panduan. Bahasa Indonesia, tanpa em dash.
 Balas JSON: {"peluang":[{"i":nomor profil,"jenis":"jual|kolaborasi|referral","produk":"...","alasan":"...","langkah":"...","skor":70}]}`;

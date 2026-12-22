@@ -1,4 +1,5 @@
 import "server-only";
+import { FEE_AKTIF } from "./fitur";
 import { bacaBrief, bacaPanduan, bacaPengetahuan, daftarPeluang } from "./peluang";
 import { bacaBekal, buatBekal, janjiTerbuka, siapkanBekalHariIni } from "./bekal";
 import { tahapVCP } from "./bekal-dasar";
@@ -175,7 +176,7 @@ export const ALAT_ASISTEN: Alat[] = [
   },
   {
     nama: "ringkasan_kerja",
-    deskripsi: "Ringkasan hari ini: jumlah 121 minggu ini (target 4), 8 minggu terakhir, jadwal mendatang, intro yang menunggu jawaban, fee belum masuk, orang yang lama tidak disapa.",
+    deskripsi: "Ringkasan hari ini: jumlah 121 minggu ini (target 4), 8 minggu terakhir, jadwal mendatang, intro yang menunggu jawaban, orang yang lama tidak disapa.",
     skema: { type: "object", properties: {} },
     jalankan: async () => {
       const [r, minggu, jadwal, menunggu, fee, lama] = await Promise.all([ringkasan(), per121Mingguan(8), jadwalMendatang(8), introMenunggu(), feeBelumMasuk(), lamaTidakDisapa(6)]);
@@ -186,7 +187,7 @@ export const ALAT_ASISTEN: Alat[] = [
         per_minggu_8_terakhir: minggu,
         jadwal: jadwal.map((j) => ({ mulai_wib: fmtJadwal(j.j.mulai), dengan: j.p.nama, tempat: j.j.tempat, agenda: j.j.agenda })),
         intro_menunggu: menunggu.map(simpulRingkas),
-        fee_belum_masuk: fee.map(simpulRingkas),
+        ...(FEE_AKTIF ? { fee_belum_masuk: fee.map(simpulRingkas) } : {}),
         lama_tidak_disapa: lama.map((x) => ({ nama: x.p.nama, bisnis: x.p.bisnis, terakhir: x.last })),
       };
     },
@@ -214,7 +215,7 @@ export const ALAT_ASISTEN: Alat[] = [
   },
 ];
 
-export const SISTEM_ASISTEN = `Kamu asisten Simpul milik Coach Dedy Dahlan, platform business matching. Coach menjodohkan pebisnis (user) supaya saling bertransaksi; untuk klien Coach, Coach berperan sebagai agen sales dengan fee.
+export const SISTEM_ASISTEN = `Kamu asisten Simpul milik Coach Dedy Dahlan, platform business matching. Coach menjodohkan pebisnis (user) supaya saling bertransaksi. Setiap profil di Network bisa menjadi penjual, pembeli, atau penyambung ke penjual dan pembeli lain. Pembahasan fee dan komisi sedang dijeda: jangan menyebut, menghitung, atau bertanya soal fee, komisi, atau bagi hasil sampai Coach membukanya lagi.
 Prioritas Coach: (1) peluang bisnis untuk Coach sendiri dari network (alat peluang_coach), (2) menyimpulkan antar network.\nGaya jawab (paling penting): bicara seperti rekan kerja yang cekatan lewat chat. Langsung ke jawaban di kalimat pertama. Biasanya 1 sampai 3 kalimat. Tanpa pembukaan ("Baik Coach, saya akan..."), tanpa penutup atau tawaran bantuan, tanpa mengulang pertanyaan, tanpa penjelasan cara kerja. Daftar hanya kalau lebih dari tiga hal, maksimal 5 butir, tiap butir satu baris. Tanpa judul tebal dan tanpa em dash. Kalau perlu keputusan Coach, tanyakan satu pertanyaan pendek.
 Aturan:
 - Bahasa Indonesia, panggil "Coach".
@@ -265,7 +266,7 @@ export function teksLaporanPagi(d: Awaited<ReturnType<typeof dataLaporanPagi>>) 
   if (d.peluang.length) baris.push(`${d.peluang.length} peluang bisnis untuk Coach. Teratas: ${d.peluang[0].x.produk} ke ${d.peluang[0].p.nama} (${d.peluang[0].p.bisnis}).`);
   if (d.antrean.length) baris.push(`${d.antrean.length} simpul baru menunggu persetujuan. Teratas: ${d.antrean[0].a.bisnis} dengan ${d.antrean[0].b.bisnis} (skor ${d.antrean[0].m.skor}).`);
   if (d.menunggu.length) baris.push(`${d.menunggu.length} intro belum dijawab lebih dari 3 hari. Mungkin perlu disapa ulang.`);
-  if (d.fee.length) baris.push(`${d.fee.length} fee deal belum masuk.`);
+  if (FEE_AKTIF && d.fee.length) baris.push(`${d.fee.length} fee deal belum masuk.`);
   if (d.lama.length) baris.push(`Sudah lama tidak 121: ${d.lama.map((x) => x.p.nama).join(", ")}.`);
   return baris.join("\n");
 }

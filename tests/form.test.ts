@@ -11,7 +11,7 @@ describe("form adaptif", () => {
     expect(q.at(-1)?.kunci).toBe("izin");
     const klien = daftarPertanyaan(bankUntuk(FORM_DASAR, { klien: true }), { industri: "SDM & pengembangan", sub: "Training", b2: "B2B" });
     expect(klien.length).toBeLessThanOrEqual(MAKS_PERTANYAAN);
-    expect(kunci(klien)).toContain("fee");
+    expect(kunci(klien)).not.toContain("fee"); // fee dijeda (FEE_AKTIF = false)
     expect(klien.at(-1)?.kunci).toBe("izin");
   });
 

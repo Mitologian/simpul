@@ -37,8 +37,9 @@ a{color:var(--redt)}
 .pair{display:flex}.pair .av+.av{margin-left:-6px;border:2px solid var(--bg);background:var(--bg2);color:var(--ink2)}
 .menu{position:relative}
 .menu summary{list-style:none;cursor:pointer}.menu summary::-webkit-details-marker{display:none}
-.menu .dd{position:absolute;right:0;top:46px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;min-width:230px;z-index:50}
-.menu .dd a{display:block;padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--ink);font-weight:600;font-size:14px}
+.menu .dd{position:absolute;right:0;top:46px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:6px;width:270px;z-index:50}
+.menu .dd a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--ink);font-weight:600;font-size:14px}
+.menu .dd svg{width:21px;height:21px;flex:none;fill:none;stroke:var(--red);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .menu .dd a:hover{background:var(--bg2)}
 .menu .dd small{display:block;color:var(--abu);font-weight:500;font-size:12px}
 .desk{display:flex}.mob{display:none}

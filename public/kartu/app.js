@@ -94,14 +94,14 @@ const LAYAR = {
     const persen = Math.round((NAV.filter(([k]) => dibaca.has(k)).length / NAV.length) * 100);
     const maju = persen === 100 ? (g.k === 'rujuk' ? '' : `<div class="prg"><button class="rjk" data-bag="rujuk">${ik('rujuk')}<span><b>${_('Cara merujuk saya')}</b><small>${_('Tap di sini')}</small></span>${ik('panah')}</button></div>`)
       : `<div class="prg"><div class="kmj"><span>${_(persen < 40 ? 'Kenali saya' : 'Makin kenal 👍')}</span><b>${persen}%</b></div><div class="rel"><i style="width:${persen}%"></i></div></div>`;
-    return ['bg', `<header class="kp"><div class="bni"><b>BNI<sup>®</sup></b><small>GROW</small></div><div class="nma"><b>Dedy Dahlan</b><small>BNI Grow · Bio GAINS</small></div><a class="bul wab" ${luar(waLink())} aria-label="WhatsApp">${ik('wa')}</a><button class="bul" data-bagi aria-label="${_('Bagikan')}">${ik('naik')}</button>${lgb()}</header>
+    return ['bg', `<header class="kp"><div class="bni"><b>BNI<sup>®</sup></b><small>GROW</small></div><div class="nma"><b>Dedy Dahlan</b><small>BNI Grow · Bio GAINS</small></div>${lgb()}<a class="bul wab" ${luar(waLink())} aria-label="WhatsApp">${ik('wa')}</a><button class="bul" data-bagi aria-label="${_('Bagikan')}">${ik('naik')}</button></header>
     <div class="gul" id="isi-bio"><div class="bnr"><a class="bk" href="#link" aria-label="${_('Kembali')}">${ik('kir')}</a></div>${maju}
     <section class="inf"><div class="jdl"><i>${ik(g.k)}</i><h1>${T(g.judul)}</h1></div><div class="ibd">${g.k === 'rujuk' ? isiRujuk(g) : g.blok.map((b, i) => blok(b, i, g)).join('')}</div></section>
     ${lanjut ? `<button class="ljt" data-bag="${lanjut.k}"><span>${_('Berikutnya:')} <b>${T(lanjut.judul)}</b></span>${ik('panah')}</button>` : ''}</div>
     <nav class="tab" aria-label="Bio GAINS">${NAV.map(([k, l]) => `<button data-bag="${k}" class="${k === g.k ? 'on' : ''}" ${k === g.k ? 'aria-current="true"' : ''}>${ik(k)}${_(l)}${dibaca.has(k) && k !== g.k ? `<i class="cek">${ik('cek')}</i>` : ''}</button>`).join('')}</nav>`];
   },
 };
-const NAV = [['bni', 'BNI'], ['gains', 'Bio GAINS'], ['bisnis', 'Bisnis saya'], ['sphere', 'Contact sphere'], ['klien', 'Klien']];
+const NAV = [['bni', 'BNI'], ['gains', 'Bio GAINS'], ['bisnis', 'Bisnis'], ['sphere', 'Sphere'], ['klien', 'Klien']];
 const tuju = (u) => (u === 'biogains' ? 'href="#biogains"' : u === 'profil' ? 'href="/hi/profil"' : luar(u));
 const video = (u) => /youtu\.?be/.test(u);
 const poster = (c) => `<a class="pos ${c.utuh ? 'utuh' : ''}" ${gb(c.f)} ${tuju(c.u)}>${video(c.u) ? `<i class="pl">${ik('main')}</i>` : ''}<span><b>${T(c.t)}</b><small>${T(c.s)}</small></span></a>`;
@@ -136,10 +136,10 @@ const blok = (b, i, g) => {
 };
 const UKURAN = [['bread', '🍞', 'Bread', 'Easy entry'], ['cheese', '🧀', 'Cheese', 'Tasty middle'], ['meat', '🥩', 'Meat', 'Main course']];
 const isiRujuk = (g) => {
-  const [, ikon, nama, ket] = UKURAN.find(([k]) => k === ukuran), isi = (u) => g.blok.map((b, i) => ((b.ukuran ?? '') === u ? blok(b, i, g) : '')).join('');
+  const [, , nama, ket] = UKURAN.find(([k]) => k === ukuran), isi = (u) => g.blok.map((b, i) => ((b.ukuran ?? '') === u ? blok(b, i, g) : '')).join('');
   return `${isi('')}<h2 class="jd">What &amp; how</h2><p class="ptg">${_('Dengar kata kuncinya, pilih ukurannya, lalu sebut kalimatnya.')}</p>
-    <div class="ukr" role="group">${UKURAN.map(([k, e, l]) => `<button data-ukuran="${k}" class="u-${k}" aria-pressed="${k === ukuran}"><i>${e}</i>${l}</button>`).join('')}</div>
-    <div class="tgk u-${ukuran}"><div class="tkp"><i>${ikon}</i><div><b>${nama}</b><small>${ket}</small></div></div>${isi(ukuran)}</div>
+    <div class="ukr" role="group">${UKURAN.map(([k, e, l]) => `<button data-ukuran="${k}" class="u-${k}" aria-pressed="${k === ukuran}">${e} ${l}</button>`).join('')}</div>
+    <div class="tgk u-${ukuran}"><div class="tkp"><b>${nama}</b><small>${ket}</small></div><div class="tis">${isi(ukuran)}</div></div>
     <div class="ttp">${ik('rujuk')}<b>${_('Langkah terakhir: kenalkan kita')}</b><p>${_('Kenalkan, lalu sambungkan. Idealnya WhatsApp bertiga, meeting singkat, atau kasih nomor saya.')}</p><a ${luar(waLink())}>${_('Hubungi saya')}</a></div>`;
 };
 

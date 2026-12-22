@@ -211,7 +211,7 @@ document.addEventListener('click', (e) => {
   else if ((x = q('[data-salin]'))) salin($('.yt', x).textContent, 'Pesan disalin.').then((ok) => { if (ok) { x.classList.add('sls'); $('em', x).innerHTML = _('Tersalin'); } });
   else if ((x = q('[data-besar]'))) lembar(`<img src="${esc(x.dataset.besar)}" alt=""><button class="ln" data-tutup>${_('Tutup')}</button>`, _('Perbesar foto'));
   else if (q('[data-web]')) lembar(`<h2 class="j">${_('Mau ke website yang mana?')}</h2>${D.web.filter((w) => w.on && w.u).map((w) => `<a ${tuju(w.u)}><i ${gb(w.f)}></i><span><b>${T(w.t)}</b><small>${esc(w.u.replace(/^https?:\/\/(www\.)?/, ''))}. ${T(w.s)}</small></span>${ik('kan')}</a>`).join('')}<button class="ln" data-tutup>${_('Tutup')}</button>`, 'Website');
-  else if (q('[data-bagi]')) { const url = location.origin + '/hi'; if (navigator.share) navigator.share({ title: 'Coach Dedy Dahlan', url }).catch(() => {}); else salin(url, 'Tautan disalin.'); }
+  else if (q('[data-bagi]')) { const url = 'https://hi.dedydahlan.com'; if (navigator.share) navigator.share({ title: 'Coach Dedy Dahlan', url }).catch(() => {}); else salin(url, 'Tautan disalin.'); }
   else if (q('[data-ulang]')) { saya = null; Object.assign(isian, { nama: '', wa: '', bisnis: '', chapter: '', ketik: false }); ingat(); location.hash = '#isian'; }
   else if (e.target.matches('[data-tutup]')) tutup();
 });

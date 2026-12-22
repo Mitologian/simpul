@@ -64,6 +64,13 @@
       "when": 1797901837825,
       "tag": "0008_simpul_pembeli",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797908557343,
+      "tag": "0009_kartu_nama",
+      "breakpoints": true
     }
   ]
 }

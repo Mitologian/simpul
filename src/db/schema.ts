@@ -305,3 +305,28 @@ export const simpulPembeli = pgTable("simpul_pembeli", {
   uniqueIndex("simpul_pembeli_pasangan_idx").on(t.pembeliId, t.penyediaId),
   index("simpul_pembeli_status_idx").on(t.status),
 ]);
+
+/** Orang yang mengisi kartu nama digital (/hi). Mencatat asal, tujuan, dan link "Giliran Anda". */
+export const kenalan = pgTable("kenalan", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nama: text("nama").notNull(),
+  wa: text("wa").notNull(), // sudah rapi: 62...
+  bisnis: text("bisnis").default("").notNull(),
+  asal: text("asal").notNull(), // "bni" | "pemilik" | "perusahaan" | "lain"
+  chapter: text("chapter"),
+  profileId: uuid("profile_id").references(() => profiles.id),
+  pembeliId: uuid("pembeli_id").references(() => pembeli.id),
+  /** Nomor sudah ada di Simpul sebelum orang ini mengisi. Data lama tidak boleh ditimpa lewat link. */
+  lama: boolean("lama").default(false).notNull(),
+  token: text("token"),
+  status: text("status").default("masuk").notNull(), // "masuk" | "pilah" | "abaikan"
+  createdAt: created(),
+}, (t) => [index("kenalan_created_idx").on(t.createdAt), index("kenalan_token_idx").on(t.token)]);
+
+/** Foto kartu nama yang diunggah Coach dari Profil saya, sudah dikecilkan di browser. */
+export const kartuFoto = pgTable("kartu_foto", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  mime: text("mime").notNull(),
+  isi: text("isi").notNull(), // base64
+  createdAt: created(),
+});

@@ -1,0 +1,25 @@
+import "server-only";
+import { bacaIsiKartu, chapterKartu } from "./kartu";
+
+const FONT = "https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300..600&family=Montserrat:wght@300..600&family=Plus+Jakarta+Sans:wght@300..600&display=swap";
+const KEPALA = { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "frame-ancestors 'self'", "x-robots-tag": "noindex" };
+
+export const balasHtml = (html: string) => new Response(html, { headers: KEPALA });
+
+/**
+ * Kerangka kartu nama. Sengaja HTML biasa plus satu skrip kecil di /public/kartu, bukan React:
+ * terbuka cepat di ponsel tamu dan gayanya tidak bercampur dengan app Coach.
+ */
+export async function halamanKartu(asal: "bni" | "") {
+  const [isi, chapter] = await Promise.all([bacaIsiKartu(), chapterKartu()]);
+  const data = JSON.stringify({ isi, chapter, asal }).replace(/</g, "\\u003c");
+  return balasHtml(`<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Coach Dedy Dahlan</title><meta name="description" content="I help people connect."><meta name="theme-color" content="#2b2e33">
+<meta property="og:title" content="Coach Dedy Dahlan"><meta property="og:description" content="I help people connect.">
+<link rel="icon" href="/kartu/img/dd.png"><link rel="preload" as="image" href="/kartu/img/cover.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${FONT}">
+<link rel="stylesheet" href="/kartu/gaya.css"></head>
+<body><main id="akar"></main><div id="kabar" role="status"></div><noscript>Halaman ini butuh JavaScript. WhatsApp: 0811 2060 043</noscript>
+<script id="data" type="application/json">${data}</script><script src="/kartu/app.js"></script></body></html>`);
+}

@@ -14,6 +14,8 @@ import { cariChapter, namaChapter } from "./bni";
 import { catatChapter, daftarBni } from "./bni-server";
 import { buatLink } from "./link";
 import { ALASAN_OPTIN } from "./optin";
+import { kenalanDariToken } from "./kartu";
+import { isiYangKosong } from "./kartu-dasar";
 import { buatSimpulPembeli } from "./simpul-pembeli";
 
 type Hasil = { ok: true } | { ok: false; galat: string[] };
@@ -25,6 +27,8 @@ const PESAN_LINK = {
 } as const;
 
 const depan = (n: string) => n.trim().split(/\s+/)[0];
+
+const catatanBeda = (beda: string[]) => (beda.length ? ` Berbeda dengan catatan Anda, belum diubah: ${beda.join("; ").slice(0, 700)}.` : "");
 
 async function kabariCoach(isi: string) {
   await db.insert(s.chatMessages).values({ peran: "asisten", isi, jenis: "pengingat" });
@@ -58,6 +62,8 @@ export async function simpanIsian(token: string, jawaban: Jawaban): Promise<Hasi
 
   const asal = Object.fromEntries([...Object.keys(h.profil), ...Object.keys(h.data)].map((k) => [k, "isi_sendiri"]));
   const jumlah = Object.keys(asal).length;
+  const kenal = prof || l.sisi ? null : await kenalanDariToken(token);
+  const [lama] = kenal?.profileId ? await db.select().from(s.profiles).where(and(eq(s.profiles.id, kenal.profileId), isNull(s.profiles.dihapusAt))) : [];
   if (prof) {
     await db.update(s.profiles).set({
       ...h.profil,
@@ -68,6 +74,15 @@ export async function simpanIsian(token: string, jawaban: Jawaban): Promise<Hasi
       updatedAt: new Date(),
     }).where(eq(s.profiles.id, prof.id));
     await kabariCoach(`${prof.nama} mengisi profil lewat link: ${jumlah} isian tersimpan.`);
+  } else if (lama) {
+    // Dari kartu nama dengan nomor yang sudah tercatat: hanya isi bagian yang masih kosong.
+    const a = isiYangKosong(lama, h.profil), b = isiYangKosong(lama.data, h.data);
+    const baru = [...Object.keys(a.isi), ...Object.keys(b.isi)];
+    await db.update(s.profiles).set({
+      ...a.isi, data: { ...lama.data, ...b.isi }, asalKolom: { ...lama.asalKolom, ...Object.fromEntries(baru.map((k) => [k, "isi_sendiri"])) },
+      izinBagikan: lama.izinBagikan.length ? lama.izinBagikan : h.izinBagikan ?? [], updatedAt: new Date(),
+    }).where(eq(s.profiles.id, lama.id));
+    await kabariCoach(`${lama.nama} mengisi profil dari kartu nama: ${baru.length} isian baru tersimpan.${catatanBeda([...a.beda, ...b.beda])}`);
   } else {
     const { nama, bisnis, ...lain } = h.profil;
     await db.insert(s.profiles).values({ nama, bisnis, ...lain, data: h.data, asalKolom: asal, izinBagikan: h.izinBagikan ?? [], sumber: "isi_sendiri", kenalCoach: true, kedalaman: 1 });
@@ -126,6 +141,18 @@ export async function simpanIsianPembeli(token: string, jawaban: Jawaban): Promi
   if (!baris.nama || !baris.perusahaan) h.galat.push("Nama dan nama perusahaan wajib diisi");
   if (h.galat.length) return { ok: false, galat: [...new Set(h.galat)] };
   if (!(await pakaiLink(token))) return { ok: false, galat: [PESAN_LINK.dipakai] };
+  const kenal = await kenalanDariToken(token);
+  const [ada] = kenal?.pembeliId ? await db.select().from(s.pembeli).where(and(eq(s.pembeli.id, kenal.pembeliId), isNull(s.pembeli.dihapusAt))) : [];
+  if (ada) {
+    // Dari kartu nama: lengkapi baris yang sudah dibuat. Pembeli yang lebih dulu tercatat hanya diisi bagian kosongnya.
+    const { data, izinBagikan, ...kolom } = baris;
+    const a = kenal!.lama ? isiYangKosong(ada, kolom) : { isi: kolom, beda: [] };
+    const b = kenal!.lama ? isiYangKosong(ada.data, data) : { isi: data, beda: [] };
+    await db.update(s.pembeli).set({ ...a.isi, data: { ...ada.data, ...b.isi }, izinBagikan: ada.izinBagikan.length ? ada.izinBagikan : izinBagikan, updatedAt: new Date() }).where(eq(s.pembeli.id, ada.id));
+    const usul = await buatSimpulPembeli(ada.id);
+    await kabariCoach(`${ada.nama} (${ada.perusahaan}) melengkapi kebutuhan dari kartu nama. ${ringkasKebutuhan({ ...ada.data, ...b.isi })}.${usul ? ` ${usul} usulan penyedia siap dilihat di Simpul, tab Pembeli.` : ""}${catatanBeda([...a.beda, ...b.beda])}`);
+    return { ok: true };
+  }
   const [dibuat] = await db.insert(s.pembeli).values({ ...baris, sumber: "isi_sendiri" }).returning({ id: s.pembeli.id });
   const usulan = await buatSimpulPembeli(dibuat.id);
   await kabariCoach(`Pembeli baru masuk lewat link: ${baris.nama} (${baris.perusahaan}). ${ringkasKebutuhan(baris.data)}.${usulan ? ` ${usulan} usulan penyedia siap dilihat di Simpul, tab Pembeli.` : ""}`);

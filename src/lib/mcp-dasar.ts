@@ -6,6 +6,7 @@ import { cariChapter, namaChapter, type DaftarBni } from "./bni";
 import { KUNCI_DATA, KOLOM_SESI } from "./catat";
 import { FORM_DASAR } from "./form";
 import { rapikanWa } from "./kartu-dasar";
+import { MAKS_ISI } from "./sesi-dasar";
 
 export type Kolom = { kunci: string; label: string; tempat: "kolom" | "data"; banyak: boolean; opsi: string[]; bebas: boolean; maks: number };
 
@@ -104,4 +105,24 @@ export function periksaMinta(q: Record<string, unknown>, sumber: string): { ok: 
   if (t("resource") && t("resource").replace(/\/$/, "") !== sumber) return { ok: false, galat: "Alamat koneksi tidak cocok dengan Simpul ini." };
   if (t("state").length > 3000) return { ok: false, galat: "Permintaan tidak lengkap. Ulangi dari Claude." };
   return { ok: true, minta: { state: t("state"), challenge: t("code_challenge") } };
+}
+
+export type IsianSesi = { tanggal: string; luar: boolean; dibahas: string; nextStep: string | null; janji: string[] };
+const tanggalSah = (t: string) => /^\d{4}-\d{2}-\d{2}$/.test(t) && !Number.isNaN(Date.parse(t)) && new Date(t).toISOString().startsWith(t);
+
+/** Periksa catatan pertemuan dari Claude. Yang terlalu panjang ditolak, bukan dipotong, supaya tidak ada isi yang hilang. */
+export function rapikanSesi(x: Record<string, unknown>, hariIni: string): { sesi: IsianSesi; galat: string[] } {
+  const galat: string[] = [];
+  const t = (k: string) => (typeof x[k] === "string" ? (x[k] as string) : "").replace(/\r/g, "").trim();
+  const tanggal = t("tanggal") || hariIni;
+  if (!tanggalSah(tanggal)) galat.push("tanggal: pakai bentuk yyyy-mm-dd");
+  else if (tanggal > hariIni) galat.push("tanggal: pertemuan belum terjadi");
+  if (x.jenis !== "121" && x.jenis !== "luar") galat.push("jenis: pilih 121 atau luar");
+  const dibahas = t("dibahas"), next = t("langkah_berikutnya").replace(/\s+/g, " ");
+  if (!dibahas) galat.push("dibahas: wajib diisi");
+  if (dibahas.length > MAKS_ISI) galat.push(`dibahas: maksimal ${MAKS_ISI} huruf`);
+  if (next.length > 300) galat.push("langkah_berikutnya: maksimal 300 huruf");
+  const janji = Array.isArray(x.janji) ? x.janji.map((j) => (typeof j === "string" ? j.replace(/\s+/g, " ").trim() : "")).filter(Boolean) : [];
+  if (janji.length > 6 || janji.some((j) => j.length > 200)) galat.push("janji: maksimal 6, masing-masing 200 huruf");
+  return { sesi: { tanggal, luar: x.jenis === "luar", dibahas, nextStep: next || null, janji: [...new Set(janji)] }, galat };
 }

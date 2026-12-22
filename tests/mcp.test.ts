@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BALIK, KOLOM, gabungIsi, periksaMinta, rapikanChapter, rapikanIsi } from "@/lib/mcp-dasar";
+import { BALIK, KOLOM, gabungIsi, periksaMinta, rapikanChapter, rapikanIsi, rapikanSesi } from "@/lib/mcp-dasar";
 import { tujuanMasuk } from "@/lib/lanjut";
 
 const sumber = "https://simpul.contoh/api/mcp";
@@ -35,6 +35,13 @@ describe("koneksi Claude", () => {
     const d = { chapter: { Multiply: "Bandung" }, region: [] };
     expect(rapikanChapter({ chapter: "bni multiply", region: "Bali" }, d)).toEqual({ chapter: "Multiply", region: "Bandung" });
     expect(gabungIsi({ kolom: {}, data: {} }, { chapter: "Multiply" }).data).toEqual({ chapter: "Multiply", bni: true });
+  });
+
+  it("catatan pertemuan: tanggal dan jenis harus jelas, esai tidak dipotong", () => {
+    const h = "2026-12-22";
+    expect(rapikanSesi({ jenis: "121", dibahas: " Baris 1\nBaris 2 ", janji: ["Kirim  proposal", ""] }, h)).toEqual({ sesi: { tanggal: h, luar: false, dibahas: "Baris 1\nBaris 2", nextStep: null, janji: ["Kirim proposal"] }, galat: [] });
+    for (const x of [{ jenis: "lain" }, { tanggal: "2026-12-23" }, { tanggal: "2026-02-30" }, { tanggal: "kemarin" }, { dibahas: "" }, { dibahas: "a".repeat(8001) }, { langkah_berikutnya: "a".repeat(301) }])
+      expect(rapikanSesi({ jenis: "121", dibahas: "isi", ...x }, h).galat).toHaveLength(1);
   });
 
   it("izin hanya untuk Claude, dengan PKCE dan alamat yang cocok", () => {

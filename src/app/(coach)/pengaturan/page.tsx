@@ -195,7 +195,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
 
       <form action={putuskanClaude} className="card" style={{ marginTop: 12 }}>
         <b>Claude</b>
-        <p className="sub" style={{ marginTop: 4 }}>Input dan lengkapi profil Network dari obrolan Claude. Claude bisa membaca, menambah, dan mengubah profil, tapi tidak bisa menghapus.</p>
+        <p className="sub" style={{ marginTop: 4 }}>Input profil Network dan catatan 121 dari obrolan Claude. Claude bisa membaca dan menambah, serta mengubah profil, tapi tidak bisa menghapus.</p>
         {sp.claude === "putus" && <p className="hint" role="status" style={{ marginTop: 8 }}>Koneksi Claude diputuskan.</p>}
         {sambungan.length > 0 ? (
           <>

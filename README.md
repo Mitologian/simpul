@@ -38,7 +38,7 @@ Cloudflare Workers Builds terhubung ke repo ini dan deploy otomatis setiap push 
 
 ## Koneksi Claude
 
-`/api/mcp` membuat Claude bisa membaca, menambah, dan melengkapi profil Network (tanpa hapus). Coach menambahkannya sebagai custom connector di Claude lalu memberi izin di `/sambung`; izin diputuskan di Pengaturan.
+`/api/mcp` membuat Claude bisa membaca, menambah, dan melengkapi profil Network serta mencatat 121 (tanpa hapus). Coach menambahkannya sebagai custom connector di Claude lalu memberi izin di `/sambung`; izin diputuskan di Pengaturan.
 Izin memakai OAuth dengan PKCE dan hanya menerima alamat balik `claude.ai`. Kode dan token disimpan sebagai hash di tabel `koneksi_claude`. Kolom yang boleh diisi ada di `src/lib/mcp-dasar.ts`.
 
 Uji di runtime Workers secara lokal: isi `.dev.vars`, lalu `npm run preview`.

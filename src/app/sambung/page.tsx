@@ -29,8 +29,8 @@ export default async function Sambung({ searchParams }: { searchParams: Promise<
       {!r.ok ? <p role="alert" style={{ color: "var(--redt)", fontWeight: 600, marginTop: 16 }}>{r.galat}</p> : (
         <form action={jawab} className="card" style={{ marginTop: 20 }}>
           <h1>Izinkan Claude membuka Network?</h1>
-          <p style={{ marginTop: 12 }}><b>Claude bisa:</b> membaca semua profil Network termasuk WhatsApp dan email, menambah orang, dan mengisi atau mengubah profil.</p>
-          <p style={{ marginTop: 8 }}><b>Claude tidak bisa:</b> menghapus profil, atau membuka catatan 121, peluang, simpul, dan pembeli.</p>
+          <p style={{ marginTop: 12 }}><b>Claude bisa:</b> membaca semua profil Network termasuk WhatsApp dan email, menambah orang, mengisi atau mengubah profil, serta membaca dan menambah catatan 121.</p>
+          <p style={{ marginTop: 8 }}><b>Claude tidak bisa:</b> menghapus apa pun, mengubah catatan 121 lama, atau membuka peluang, simpul, dan pembeli.</p>
           <p className="sub" style={{ marginTop: 12 }}>Izin dikirim ke <b>{new URL(BALIK).hostname}</b> dan berlaku sampai diputuskan di Pengaturan. Setiap perubahan tercatat di riwayat profil. Lanjutkan hanya kalau Coach sendiri yang baru saja menekan Hubungkan di Claude.</p>
           {KUNCI.map((k) => <input key={k} type="hidden" name={k} value={typeof sp[k] === "string" ? sp[k] : ""} />)}
           <button className="btn full" name="jawab" value="izinkan" style={{ marginTop: 16 }}>Izinkan</button>

@@ -25,7 +25,7 @@ export async function chapterKartu(): Promise<string[]> {
   try { return Object.keys((await daftarBni()).chapter).sort(); } catch { return []; }
 }
 
-const samaWa = (kolom: typeof s.profiles.wa | typeof s.pembeli.wa, wa: string): SQL =>
+export const samaWa = (kolom: typeof s.profiles.wa | typeof s.pembeli.wa, wa: string): SQL =>
   sql`regexp_replace(regexp_replace(coalesce(${kolom}, ''), '\\D', '', 'g'), '^(62)?0*', '') = ${wa.replace(/^62/, "")}`;
 
 /** Batas isian per 10 menit dari semua tamu. Cukup longgar untuk satu acara besar. */

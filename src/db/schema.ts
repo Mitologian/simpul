@@ -333,6 +333,23 @@ export const kartuFoto = pgTable("kartu_foto", {
   createdAt: created(),
 });
 
+/** Izin Claude membuka Network. Hanya sidik (hash) kode dan token yang disimpan. */
+export const koneksiClaude = pgTable("koneksi_claude", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  kodeHash: text("kode_hash").notNull().unique(),
+  kodeHabis: ts("kode_habis").notNull(),
+  challenge: text("challenge").notNull(),
+  aksesHash: text("akses_hash").unique(),
+  aksesHabis: ts("akses_habis"),
+  segarHash: text("segar_hash").unique(),
+  segarHabis: ts("segar_habis"),
+  /** Token penyegar sebelumnya, untuk mendeteksi token curian. */
+  segarLama: text("segar_lama"),
+  dipakaiAt: ts("dipakai_at"),
+  dicabutAt: ts("dicabut_at"),
+  createdAt: created(),
+});
+
 /**
  * Jejak aksi yang tidak punya tabel sendiri (status peluang, perkenalan, perubahan data).
  * Pertemuan, jadwal, janji, dan referral dibaca langsung dari tabelnya supaya tidak tercatat dua kali.

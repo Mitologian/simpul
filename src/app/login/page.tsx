@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { authAktif, supabaseServer } from "@/lib/supabase";
 import { emailCoach } from "@/lib/auth";
+import { tujuanMasuk } from "@/lib/lanjut";
 
 const COOKIE_EMAIL = "simpul_login_email";
 
@@ -31,7 +32,7 @@ async function cekKode(form: FormData) {
   const { error } = await sb.auth.verifyOtp({ email, token, type: "email" });
   if (error) redirect("/login?terkirim=1&salah=1");
   store.delete({ name: COOKIE_EMAIL, path: "/login" });
-  redirect("/");
+  redirect(tujuanMasuk(store));
 }
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ terkirim?: string; salah?: string; gagal?: string }> }) {

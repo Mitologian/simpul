@@ -25,7 +25,8 @@ const blok = z.discriminatedUnion("j", [
   z.object({ j: z.literal("video"), ...dasar, u: alamat, f: foto }),
 ]);
 export const KUNCI_BAGIAN = ["bni", "gains", "bisnis", "sphere", "klien", "rujuk"] as const;
-const bagian = z.object({ k: z.enum(KUNCI_BAGIAN), judul: dwi(80), blok: z.array(blok).max(20) });
+// atas: foto di bagian atas halaman Biogains. Kosong berarti foto bawaan.
+const bagian = z.object({ k: z.enum(KUNCI_BAGIAN), judul: dwi(80), atas: foto.optional(), blok: z.array(blok).max(20) });
 
 export const skemaIsi = z.object({
   peran: dwi(80), bni: layar, non: layar, web: z.array(kartu).max(4),

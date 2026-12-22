@@ -150,6 +150,15 @@ export function EditorKartu({ awal }: { awal: IsiKartu }) {
           {tab === "bio" && (
             <>
               <label className="l">Halaman<select value={bagian} onChange={(e) => setBagian(Number(e.target.value))}>{isi.bio.map((b, i) => <option key={b.k} value={i}>{b.judul.id}</option>)}</select></label>
+              <div className="card">
+                <h2 className="lab" style={{ marginTop: 0 }}>Foto atas halaman ini</h2>
+                <div className="kp-atas" style={{ backgroundImage: `url('${isi.bio[bagian].atas ?? "/kartu/img/hero.jpg"}')` }} />
+                <p className="hint">Ukuran paling pas 1000 × 500 piksel (mendatar 2:1). Taruh wajah di tengah karena tepinya bisa terpotong di HP.</p>
+                <div className="row" style={{ marginTop: 10 }}>
+                  <label className="btn line sm kp-file">Ganti foto<input type="file" accept="image/*" onChange={(e) => { unggah(e.target.files?.[0], (d, f) => { d.bio[bagian].atas = f; }); e.target.value = ""; }} /></label>
+                  {isi.bio[bagian].atas && <button type="button" className="btn gray sm" onClick={() => ubah((d) => { delete d.bio[bagian].atas; })}>Pakai foto bawaan</button>}
+                </div>
+              </div>
               {isi.bio[bagian].blok.map((b, i) => (
                 <BlokEditor key={`${bagian}-${i}`} b={b} en={en} ganti={(f) => ubah((d) => f(d.bio[bagian].blok[i]))} unggah={(file, pasang) => unggah(file, (d, f) => pasang(d.bio[bagian].blok[i], f))} />
               ))}

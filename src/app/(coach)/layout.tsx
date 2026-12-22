@@ -21,7 +21,9 @@ export default async function CoachLayout({ children }: { children: React.ReactN
               {/* eslint-disable-next-line @next/next/no-img-element -- foto kecil statis, tanpa optimasi gambar di Workers */}
               <img src="/ikon/coach.jpg" alt="" width={38} height={38} /></summary>
             <div className="dd">
-              <Link href="/profil-saya">Profil saya<small>Kartu nama, Biogains, kenalan baru</small></Link>
+              <a href="/hi" target="_blank" rel="noopener">Buka kartu nama<small>Tampilan yang dilihat tamu</small></a>
+              <Link href="/profil-saya">Profil saya<small>Ubah kartu nama, Biogains, salin link</small></Link>
+              <Link href="/profil-saya/kenalan">Kenalan baru<small>Orang yang mengisi kartu nama</small></Link>
               <Link href="/pengaturan">Pengaturan<small>Riset harian, pertanyaan form</small></Link>
             </div>
           </details>

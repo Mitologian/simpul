@@ -336,3 +336,9 @@ details.sesi{display:block;cursor:pointer}details.sesi summary{display:flex;flex
 .li b,.li .s,.card b{overflow-wrap:anywhere}
 .card,.li,.qcard,.gapb{max-width:100%;min-width:0}
 a.btn.wa{white-space:normal;text-align:center}
+
+/* Kotak pesan dengan ikon salin di pojok kanan atas. */
+.wa.kotak{position:relative;padding-right:46px}
+.ikon-salin{position:absolute;top:8px;right:8px;width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:10px;background:rgba(255,255,255,.7);color:#1e3f2f;cursor:pointer}
+.ikon-salin:active{background:#fff}
+.publik .logo{margin-bottom:18px}

@@ -26,7 +26,7 @@ export default async function Baru({ searchParams }: { searchParams: Promise<{ g
         <p className="sub" style={{ marginTop: 4 }}>Untuk satu orang. Dia menjawab semua pertanyaan, dan profilnya langsung masuk Network saat dikirim, tanpa perlu 121 dulu. Satu link untuk satu orang, berlaku {HARI_BERLAKU} hari.</p>
         {sp.t ? (
           <>
-            <SalinLink pesan={`Halo, boleh minta waktunya 3 menit untuk mengisi profil bisnis di sini? Supaya saya bisa mengenalkan Anda ke orang yang tepat: ${app}/i/${sp.t}`} />
+            <SalinLink link={`${app}/i/${sp.t}`} pesan={`Halo, boleh minta waktunya 3 menit untuk mengisi profil bisnis di sini? Supaya saya bisa mengenalkan Anda ke orang yang tepat: ${app}/i/${sp.t}`} />
             <form action={buatLinkOrangBaru} style={{ marginTop: 10 }}><button className="btn sm line">Buat link untuk orang lain</button></form>
           </>
         ) : (
@@ -38,7 +38,7 @@ export default async function Baru({ searchParams }: { searchParams: Promise<{ g
         <p className="sub" style={{ marginTop: 4 }}>Satu link untuk banyak orang, cocok dibagikan di grup BNI. Pengisi otomatis ditandai member BNI dan ditanya chapter-nya. Berlaku setahun.</p>
         {tokenBni ? (
           <>
-            <SalinLink pesan={`Halo rekan BNI, boleh minta 3 menit untuk mengisi profil bisnis di sini? Supaya saya bisa membantu mencarikan referral dan koneksi yang pas: ${app}/i/${tokenBni}`} />
+            <SalinLink link={`${app}/i/${tokenBni}`} pesan={`Halo rekan BNI, boleh minta 3 menit untuk mengisi profil bisnis di sini? Supaya saya bisa membantu mencarikan referral dan koneksi yang pas: ${app}/i/${tokenBni}`} />
             <form action={gantiLinkBni} style={{ marginTop: 10 }}><button className="btn sm line">Ganti link (yang lama mati)</button></form>
           </>
         ) : (

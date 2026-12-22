@@ -23,7 +23,7 @@ export default async function IsiSendiri({ params }: { params: Promise<{ token: 
     <Publik dari={sapa}>
       <h1>Profil bisnis</h1>
       <p className="hint" style={{ marginTop: 8 }}>
-        {l.kolom.length ? `Paling banyak ${bank.length} pertanyaan singkat, hanya untuk bagian yang belum Coach catat.` : "Sekitar 3 menit. Pilihan berikutnya menyesuaikan jawaban Anda."}
+        {l.kolom.length ? `Paling banyak ${bank.length} pertanyaan singkat, hanya untuk bagian yang belum Coach catat.` : "Sekitar 3 menit. Data dan pilihan akan membantu saya memahami dan menemukan referral bisnis untuk Anda."}
       </p>
       <div className="fwrap" style={{ marginTop: 6 }}>
         <FormIsi token={token} bank={bank} kontak={kontak} awal={awal} />

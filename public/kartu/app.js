@@ -24,7 +24,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 /* Teks tetap: Indonesia sebagai kunci, Inggris sebagai isi. */
 const EN = {
   'Mari berkenalan': "Let's connect", 'Senang berkenalan': 'Nice to meet you', Nama: 'Name', Bisnis: 'Business', Pekerjaan: 'What you do', Perusahaan: 'Company', 'Pemilik bisnis': 'Business owner', Lainnya: 'Other', 'Pilih chapter': 'Choose chapter', 'Chapter lain': 'Other chapter', 'Pilih dari daftar': 'Choose from list', 'Ketik nama chapter': 'Type your chapter',
-  'Kita kenal dari mana?': 'How do we know each other?', 'Simpan dan lanjut': 'Save and continue', 'Menyimpan': 'Saving', 'Lihat profil dulu': 'View profile first',
+  'Kita kenal dari mana?': 'How do we know each other?', 'Simpan dan lanjut': 'Save and continue', 'Menyimpan': 'Saving', 'Lihat profil dulu': 'View profile first', 'Lihat Biogains dulu': 'View Biogains first',
   'Data ini hanya dipakai Coach Dedy untuk menghubungi Anda kembali.': 'Coach Dedy only uses this to get back to you.',
   'Isi nama Anda.': 'Enter your name.', 'Nomor WhatsApp belum lengkap.': 'That WhatsApp number looks incomplete.', 'Isi nama bisnis atau perusahaan.': 'Enter your business or company name.', 'Pilih atau ketik chapter Anda.': 'Choose or type your chapter.', 'Pilih salah satu.': 'Choose one.',
   'Belum tersimpan. Periksa koneksi, lalu coba lagi.': 'Not saved yet. Check your connection and try again.', 'Sedang ramai. Coba lagi beberapa menit lagi.': 'It is busy right now. Try again in a few minutes.',
@@ -70,7 +70,7 @@ const LAYAR = {
     <div class="ch" role="group" aria-label="${_('Kita kenal dari mana?')}">${ASAL.map(([k, l]) => `<button type="button" data-asal="${k}" class="${k === isian.asal ? 'on' : ''}" aria-pressed="${k === isian.asal}">${_(l)}</button>`).join('')}</div>
     <input class="jbk" name="situs" tabindex="-1" autocomplete="off" aria-hidden="true">
     <p class="glt" role="alert">${_(galat)}</p>
-    <button class="cta" ${sibuk ? 'disabled' : ''}>${_(sibuk ? 'Menyimpan' : 'Simpan dan lanjut')}</button><a class="ln" href="/hi/profil">${_('Lihat profil dulu')}</a><p class="ktr">${_('Data ini hanya dipakai Coach Dedy untuk menghubungi Anda kembali.')}</p></form></div>`],
+    <button class="cta" ${sibuk ? 'disabled' : ''}>${_(sibuk ? 'Menyimpan' : 'Simpan dan lanjut')}</button>${isian.asal === 'bni' ? `<a class="ln" href="#biogains">${_('Lihat Biogains dulu')}</a>` : `<a class="ln" href="/hi/profil">${_('Lihat profil dulu')}</a>`}<p class="ktr">${_('Data ini hanya dipakai Coach Dedy untuk menghubungi Anda kembali.')}</p></form></div>`],
   link: () => {
     const j = saya?.asal === 'bni' ? 'bni' : 'non', d = D[j], K = d.kartu.filter((c) => c.on && c.u), nama = esc((saya?.nama ?? '').split(' ')[0]), sub = T(d.sub);
     const atas = j === 'bni' ? `<div class="top"><div><i></i><span><h1 class="j">${T(d.sapa)} ${nama}</h1><p class="s">${sub}</p></span>${lgb()}</div></div>`
@@ -84,7 +84,7 @@ const LAYAR = {
     const g = D.bio.find((x) => x.k === bagian) ?? D.bio[0], n = D.bio.findIndex((x) => x.k === g.k), lanjut = D.bio[n + 1];
     return ['ga', `<div class="kp"><a class="bk" href="${saya ? '#link' : '#isian'}" aria-label="${_('Kembali')}">${ik('kir')}</a><span class="bni">BNI</span><div><b>Dedy Dahlan</b><small>Bio GAINS</small></div>${lgb()}<a class="wab" ${luar(waLink())} aria-label="WhatsApp">${ik('wa')}</a></div>
     <div class="gul" id="isi-bio"><div class="bnr"></div><div class="pb"><h1 class="j">${T(g.judul)}</h1>${g.k === 'rujuk' ? isiRujuk(g) : g.blok.map(blok).join('')}
-    ${lanjut ? `<button class="gt" data-bag="${lanjut.k}"><span><small>${_('Berikutnya:')}</small><b>${T(lanjut.judul)}</b></span>${ik('kan')}</button>` : ''}</div></div>
+    ${lanjut ? `<button class="gt" data-bag="${lanjut.k}"><span><small>${_('Berikutnya:')}</small><b>${T(lanjut.judul)}</b></span>${ik('kan')}</button>` : ''}${saya ? '' : `<a class="cta" href="#isian">${_('Mari berkenalan')}</a>`}</div></div>
     <nav class="tab" aria-label="Bio GAINS">${NAV.map(([k, l]) => `<button data-bag="${k}" class="${k === g.k ? 'on' : ''}" ${k === g.k ? 'aria-current="true"' : ''}>${ik(k)}${_(l)}</button>`).join('')}</nav>`];
   },
 };

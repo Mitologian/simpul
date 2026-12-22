@@ -51,3 +51,21 @@ describe("pesan kenalkan", () => {
     expect(r[0]).toMatchObject({ kebutuhan: "Rekrutmen", skor: 35 });
   });
 });
+
+import { type Pertanyaan } from "@/lib/form";
+describe("form BNI dan izin", () => {
+  const region: Pertanyaan = { kunci: "region", teks: "Region", tipe: "pilihan", opsi: ["Bali", "Bandung"], syarat: {}, kolomProfil: null, urutan: 11 };
+  const chapter: Pertanyaan = { kunci: "chapter", teks: "Chapter", tipe: "pilihan", opsi: [], syarat: { opsiDari: "region", peta: { Bali: ["Sanur"], Bandung: ["Braga", "Dago"] }, tetapAda: true }, kolomProfil: null, urutan: 11.5 };
+  it("chapter hanya dari region terpilih, tetap ada untuk region baru", () => {
+    expect(daftarPertanyaan([region, chapter], { region: "Bandung" })[1].opsi).toEqual(["Braga", "Dago"]);
+    expect(daftarPertanyaan([region, chapter], { region: "Medan" })[1].opsi).toEqual([]);
+    expect(daftarPertanyaan([region, chapter], {})[1].kunci).toBe("chapter");
+  });
+  it("satu centang izin menyetujui semua bagian", () => {
+    const izin: Pertanyaan = { kunci: "izin", teks: "Izin", tipe: "izin", opsi: ["A", "B"], syarat: {}, kolomProfil: null, urutan: 200 };
+    const h = jawabanKeProfil([izin], { izin: true }, []);
+    expect(h.galat).toEqual([]);
+    expect(h.izinBagikan).toEqual(["A", "B"]);
+    expect(jawabanKeProfil([izin], { izin: false }, []).galat.length).toBe(1);
+  });
+});

@@ -28,7 +28,7 @@ const OPSI_KEBUTUHAN = Object.keys(KEBUTUHAN);
 
 export const FORM_PEMBELI: Pertanyaan[] = [
   p(10, "kontak", "kontak", "Kenalan dulu", null),
-  p(12, "jabatan", "pilihan", "Peran Anda di perusahaan?", "jabatan", ["HRD atau L&D", "Procurement", "Pemilik atau direksi", "Manajer operasional", "Marketing", "Finance"]),
+  p(12, "jabatan", "multi", "Peran Anda di perusahaan?", "jabatan", ["HRD atau L&D", "Procurement", "Pemilik atau direksi", "Manajer operasional", "Marketing", "Finance"]),
   p(20, "industri", "pilihan", "Bidang perusahaan Anda?", "industri", [...Object.keys(BIDANG), "Pemerintah atau BUMN"]),
   p(25, "ukuran", "pilihan", "Berapa karyawan di perusahaan Anda?", null, ["Di bawah 50", "50 sampai 200", "200 sampai 1.000", "Di atas 1.000"], { tanpaLain: true }),
   p(30, "sedang", "multi", "Sedang dicari sekarang?", null, OPSI_KEBUTUHAN),

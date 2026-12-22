@@ -45,6 +45,12 @@ export async function bacaLink(token: string, jenis: "isi" | "optin") {
 export async function bankIsian(l: { sisi: string | null; kolom: string[] }, prof?: { klien: boolean; data: unknown }) {
   const bank = bankUntuk(await bankPertanyaan(), { klien: prof?.klien ?? false, kolom: l.kolom, ...(l.kolom.length && prof ? { dataAda: Object.keys((prof.data ?? {}) as object) } : {}) });
   if (l.sisi !== "bni") return bank;
-  const chapter: Pertanyaan = { kunci: "chapter", teks: "Chapter BNI Anda?", tipe: "pilihan", opsi: Object.keys((await daftarBni()).chapter).sort(), syarat: {}, kolomProfil: null, urutan: 11 };
-  return [...bank.filter((q) => q.kunci !== "chapter"), chapter].sort((a, b) => a.urutan - b.urutan);
+  // Region dulu, lalu hanya chapter di region itu. Region atau chapter baru boleh diketik (Lainnya).
+  const d = await daftarBni();
+  const peta: Record<string, string[]> = {};
+  for (const [nama, region] of Object.entries(d.chapter)) if (region) (peta[region] ??= []).push(nama);
+  for (const r of Object.keys(peta)) peta[r].sort();
+  const region: Pertanyaan = { kunci: "region", teks: "Region BNI Anda?", tipe: "pilihan", opsi: Object.keys(peta).sort(), syarat: {}, kolomProfil: null, urutan: 11 };
+  const chapter: Pertanyaan = { kunci: "chapter", teks: "Chapter BNI Anda?", tipe: "pilihan", opsi: [], syarat: { opsiDari: "region", peta, tetapAda: true }, kolomProfil: null, urutan: 11.5 };
+  return [...bank.filter((q) => q.kunci !== "chapter" && q.kunci !== "region"), region, chapter].sort((a, b) => a.urutan - b.urutan);
 }

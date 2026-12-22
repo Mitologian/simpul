@@ -48,7 +48,7 @@ export function FormIsi({ token, bank, kontak, awal = {}, mode }: Props) {
   const lanjut = () => setPos({ kunci: q.kunci, geser: 1 });
 
   const kirim = () => {
-    if (!j.izin || (Array.isArray(j.izin) && !j.izin.length)) { setGalat(["Izin data wajib dicentang"]); return; }
+    if (!j.izin || (Array.isArray(j.izin) && !j.izin.length)) { setGalat(["Centang dulu untuk menyimpan"]); return; }
     mulai(async () => {
       const r = mode === "pembeli-coach" ? await simpanPembeliCoach(j) : mode === "pembeli" ? await simpanIsianPembeli(token, j) : await simpanIsian(token, j);
       if (r.ok) setSelesai(true);
@@ -211,19 +211,10 @@ function IsianDasar({ q, j, kontak, ubah, lanjut, pembeli }: PropsIsian) {
       );
     case "izin":
       return (
-        <div>
-          <p className="small">Saya setuju data ini dicatat dan dipakai Coach Dedy Dahlan untuk keperluan perkenalan bisnis, sesuai UU PDP. Saya bisa minta data dihapus kapan saja.</p>
-          <label className="l">{pembeli ? "Yang saya izinkan" : "Yang boleh ditunjukkan ke calon kenalan"}</label>
-          {q.opsi.map((o) => {
-            const on = daftar.includes(o);
-            return (
-              <label key={o} style={{ display: "flex", gap: 10, alignItems: "center", minHeight: 40 }}>
-                <input type="checkbox" checked={on} onChange={() => ubah(q.kunci, on ? daftar.filter((x) => x !== o) : [...daftar, o])} /> {o}
-              </label>
-            );
-          })}
-          <p className="sub">Centang minimal satu untuk menyetujui.</p>
-        </div>
+        <label style={{ display: "flex", gap: 12, alignItems: "flex-start", minHeight: 44 }}>
+          <input type="checkbox" checked={Boolean(v)} onChange={(e) => ubah(q.kunci, e.target.checked)} style={{ marginTop: 3 }} />
+          <span>{pembeli ? "Saya setuju data ini dipakai untuk mencarikan penyedia yang cocok." : "Saya setuju data ini dipakai untuk mencarikan perkenalan bisnis yang cocok."}</span>
+        </label>
       );
   }
 }

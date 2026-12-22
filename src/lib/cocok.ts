@@ -116,7 +116,7 @@ export function nilaiWilayah(a: ProfilCocok, b: ProfilCocok) {
 }
 
 export function nilaiUrgensi(a: ProfilCocok, b: ProfilCocok) {
-  const u = (s: string | null) => (s === "Sekarang" ? 1 : s === "3 bulan lagi" ? 0.6 : s === "Sekadar terbuka" ? 0.3 : 0.4);
+  const u = (s: string | null) => (s === "Sekarang" ? 1 : s === "Dalam 1 bulan" ? 0.8 : s === "3 bulan lagi" ? 0.6 : s === "Sekadar terbuka" ? 0.3 : 0.4);
   return Math.max(u(a.urgensi), u(b.urgensi));
 }
 

@@ -20,6 +20,8 @@ export type Syarat = {
   /** Pilihan diambil dari peta sesuai jawaban kunci lain. Tanpa entri = pertanyaan dilewati. */
   opsiDari?: string;
   peta?: Record<string, string[]>;
+  /** Pertanyaan tetap tampil dengan pilihan kosong (hanya "Lainnya") kalau peta tidak punya entri. */
+  tetapAda?: boolean;
   /** swipe: label kiri, kanan, dan tap. */
   kiri?: string;
   kanan?: string;
@@ -109,7 +111,7 @@ export const FORM_DASAR: Pertanyaan[] = [
   p(74, "bad", "multi", "Referral yang tidak cocok untuk Anda?", null, ["Usaha mikro", "Perorangan", "Budget kecil", "Startup awal", "Pesaing langsung", "Luar wilayah layanan", "Pemerintah"]),
   p(80, "cari", "multi", "Sedang mencari apa sekarang?", "sedangMencari", CARI),
   p(81, "dicari", "teks", "Siapa persisnya yang sedang Anda cari?", null, [], { ...SEMUA_DIJAWAB("cari", CARI), petunjuk: "Mis. pemilik hotel di Bali, distributor kemasan" }),
-  p(82, "urgensi", "swipe", "Seberapa mendesak?", "urgensi", ["Sekadar terbuka", "Sekarang", "3 bulan lagi"], { kiri: "Sekadar terbuka", kanan: "Sekarang", tengah: "3 bulan lagi" }),
+  p(82, "urgensi", "pilihan", "Kapan dibutuhkan?", "urgensi", ["Sekarang", "Dalam 1 bulan", "3 bulan lagi", "Sekadar terbuka"], { tanpaLain: true }),
   p(84, "butuh", "multi", "Supplier atau jasa apa yang rutin Anda butuhkan?", null, ["Percetakan", "Kemasan", "Logistik", "Agensi digital", "Software", "Akuntan & pajak", "Legal & notaris", "Asuransi", "Training", "Rekrutmen", "Katering", "Event organizer", "Kontraktor & renovasi", "Furnitur & interior", "IT support"]),
   p(86, "market_baru", "multi", "Market baru yang mau Anda buka?", null, [...INDUSTRI_PEMBELI, "Wilayah baru", "Ekspor"]),
   p(90, "mitra", "multi", "Mitra Searah: bidang apa yang melayani klien yang sama dengan Anda, sebelum atau sesudah Anda?", "mitraSearah", ["Desain interior", "Arsitek", "Kontraktor", "Furnitur", "Agensi digital", "Event organizer", "Percetakan", "Konsultan pajak", "Akuntan", "Notaris", "Lawyer", "Asuransi", "Training", "Rekrutmen", "Software house", "Logistik", "Katering"]),
@@ -207,7 +209,7 @@ export function daftarPertanyaan(bank: Pertanyaan[], jawaban: Jawaban): Pertanya
     if (q.syarat.opsiDari) {
       const asal = sebagaiDaftar(jawaban[q.syarat.opsiDari])[0];
       opsi = (asal && q.syarat.peta?.[asal]) || [];
-      if (!opsi.length) continue;
+      if (!opsi.length && !q.syarat.tetapAda) continue;
     }
     hasil.push({ ...q, opsi });
   }
@@ -276,7 +278,7 @@ export function jawabanKeProfil(bank: Pertanyaan[], jawaban: Jawaban, kolomKonta
       // Pilihan dan multi boleh berisi jawaban sendiri ("Lainnya"), dibersihkan dan dibatasi panjangnya.
       case "pilihan": {
         const s = bersih(v, 80);
-        if (s) { nilai = s; simpan = s; }
+        if (s && (!q.syarat.tanpaLain || q.opsi.includes(s))) { nilai = s; simpan = s; }
         break;
       }
       case "multi": {

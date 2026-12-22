@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { wajibCoach } from "./auth";
 import { buatLink } from "./link";
@@ -88,4 +88,30 @@ export async function batalkanJadwal(id: string) {
 export async function linkIsiSendiri(profileId: string, kolom: string[] = []) {
   await wajibCoach();
   return buatLink({ jenis: "isi", profileId, kolom });
+}
+
+/** Dia menjawab lewat WhatsApp, bukan lewat link: Coach yang mencatat jawabannya. */
+export async function catatJawaban(id: string, sisi: "a" | "b", jawab: "mau" | "tidak") {
+  await wajibCoach();
+  const [m] = await db.select().from(s.matches).where(eq(s.matches.id, id));
+  if (!m || m.status !== "japri" || (sisi === "a" && m.jawabB !== "mau")) return;
+  const kini = new Date();
+  if (jawab === "tidak") {
+    await db.update(s.matches).set({ ...(sisi === "b" ? { jawabB: "tidak" as const } : { jawabA: "tidak" as const }), status: "dilewati", alasanLewati: `${sisi === "b" ? "Pembeli" : "Penjual"} belum mau, dijawab lewat WhatsApp`, updatedAt: kini }).where(eq(s.matches.id, id));
+  } else if (sisi === "b") {
+    await db.update(s.matches).set({ jawabB: "mau", updatedAt: kini }).where(eq(s.matches.id, id));
+    await bukaJapriPenjual(id);
+  } else {
+    await db.update(s.matches).set({ jawabA: "mau", status: "grup", updatedAt: kini }).where(eq(s.matches.id, id));
+  }
+  // Link yang belum dipakai ditutup supaya jawabannya tidak tertimpa.
+  await db.update(s.links).set({ dipakaiAt: kini }).where(and(eq(s.links.matchId, id), eq(s.links.sisi, sisi), isNull(s.links.dipakaiAt)));
+  segarkan();
+}
+
+/** Link perkenalan yang kedaluwarsa dan belum dijawab diperpanjang 7 hari, alamatnya tetap sama. */
+export async function perpanjangLink(token: string) {
+  await wajibCoach();
+  await db.update(s.links).set({ kedaluwarsaAt: new Date(Date.now() + 7 * 864e5) }).where(and(eq(s.links.token, token), isNull(s.links.dipakaiAt)));
+  segarkan();
 }

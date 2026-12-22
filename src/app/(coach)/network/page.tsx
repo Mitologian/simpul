@@ -55,7 +55,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
       <p className="sub" style={{ marginTop: 12 }}>{ada ? `${n} dari ${total} profil` : `${total} profil`}</p>
       <div className="tblw">
         <table className="nt">
-          <thead><tr><th>NAMA · BISNIS</th><th className="hm">BIDANG</th><th>STATUS</th><th className="hm">121 TERAKHIR</th><th className="hm">SEDANG MENCARI</th></tr></thead>
+          <thead><tr><th>NAMA · BISNIS</th><th className="hm">BIDANG</th><th>STATUS</th><th className="hm">KONTAK TERAKHIR</th><th className="hm">SEDANG MENCARI</th></tr></thead>
           <tbody>
             {baris.map(({ p, last }) => (
               <tr className="r" key={p.id}>

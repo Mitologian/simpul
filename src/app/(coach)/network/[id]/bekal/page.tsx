@@ -16,7 +16,7 @@ export default async function HalamanBekal({ params, searchParams }: { params: P
   const [b, janji, [sesi], peluang] = await Promise.all([
     bacaBekal(id), janjiTerbuka(id),
     db.select().from(s.sessions121).where(eq(s.sessions121.profileId, id)).orderBy(desc(s.sessions121.tanggal)).limit(1),
-    db.select().from(s.peluang).where(and(eq(s.peluang.profileId, id), sql`${s.peluang.status} in ('baru', 'dikejar')`)).limit(3),
+    db.select().from(s.peluang).where(and(eq(s.peluang.profileId, id), sql`${s.peluang.status} in ('baru', 'dikejar', 'ditawarkan')`)).limit(3),
   ]);
   const tahap = tahapVCP(p.kedalaman, p.kenalCoach);
   const d = (p.data ?? {}) as Record<string, unknown>;

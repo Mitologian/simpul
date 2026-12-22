@@ -7,6 +7,9 @@ import type { Simpul } from "@/lib/data";
 export const JALUR: Record<string, string> = {
   cocok_langsung: "Cocok langsung", sinyal_beli: "Sinyal beli", mitra_searah: "Mitra Searah", influencer: "Influencer", jalur_hangat: "Jalur hangat",
 };
+export const LABEL_STATUS: Record<string, string> = {
+  antrean: "usulan", japri: "menunggu jawaban", grup: "siap dibuat grup", bertemu: "sudah dikenalkan", proposal: "tahap proposal", deal: "jadi deal", gagal: "tidak jadi", dilewati: "tidak cocok",
+};
 export const ALASAN_LEWATI = ["Sudah saling kenal", "Waktunya belum tepat", "Skala tidak cocok", "Ada konflik kepentingan", "Lainnya"];
 
 export function Pasangan({ a, b }: { a: string; b: string }) {
@@ -16,10 +19,10 @@ export function Pasangan({ a, b }: { a: string; b: string }) {
 export function TombolLewati({ id }: { id: string }) {
   return (
     <details className="lw">
-      <summary className="btn sm gray">Lewati</summary>
+      <summary className="btn sm gray">Tidak cocok</summary>
       <form action={lewatiSimpul} className="lwf">
         <input type="hidden" name="id" value={id} />
-        <span className="sub" style={{ flexBasis: "100%" }}>Kenapa dilewati? Jadi bahan belajar skor.</span>
+        <span className="sub" style={{ flexBasis: "100%" }}>Kenapa? Pilih satu, kartu ini langsung ditutup dan AI belajar dari alasannya.</span>
         {ALASAN_LEWATI.map((a) => <button key={a} name="alasan" value={a}>{a}</button>)}
       </form>
     </details>
@@ -40,7 +43,7 @@ export function KartuSimpulBaru({ r }: { r: Simpul }) {
         </div>
       </div>
       <div className="row" style={{ marginTop: 10 }}>
-        <form action={setujuiSimpul.bind(null, m.id)}><button className="btn sm">{via ? `Setujui, minta ${depan(via.nama)}` : "Setujui & japri"}</button></form>
+        <form action={setujuiSimpul.bind(null, m.id)}><button className="btn sm">{via ? `Setuju, minta ${depan(via.nama)}` : "Setuju, siapkan pesan"}</button></form>
         <TombolLewati id={m.id} />
         <Link className="btn sm line" href={`/simpul/${m.id}`}>Detail</Link>
       </div>

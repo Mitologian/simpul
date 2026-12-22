@@ -6,11 +6,11 @@ import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { satuSimpul } from "@/lib/data";
-import { setujuiSimpul, bukaJapriPenjual, grupDibuat, ubahHasil, feeMasuk } from "@/lib/aksi";
+import { catatJawaban, perpanjangLink, setujuiSimpul, bukaJapriPenjual, grupDibuat, ubahHasil, feeMasuk } from "@/lib/aksi";
 import { TombolLewati, JALUR } from "@/components/kartu";
 import { depan, rp, waUrl } from "@/lib/format";
 
-const LANGKAH = ["Setujui", "Japri", "Grup", "Hasil"];
+const LANGKAH = ["Coach setuju", "Tanya keduanya", "Buat grup", "Hasil"];
 const langkahKe = (st: string) => (st === "antrean" ? 0 : st === "japri" ? 1 : st === "grup" ? 2 : 3);
 
 function draf(nama: string, lain: string, bisnisLain: string, alasan: string, url: string) {
@@ -26,7 +26,22 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
   const app = process.env.NEXT_PUBLIC_APP_URL ?? "";
   const url = (sisi: string) => { const l = links.find((x) => x.sisi === sisi); return l ? `${app}/o/${l.token}` : null; };
   const step = langkahKe(m.status);
-  const jawab = (v: string) => (v === "mau" ? <span className="tag g">Mau kenalan</span> : v === "tidak" ? <span className="tag y">Lewati</span> : <span className="tag n">Belum jawab</span>);
+  const jawab = (v: string) => (v === "mau" ? <span className="tag g">Mau kenalan</span> : v === "tidak" ? <span className="tag y">Belum mau</span> : <span className="tag n">Belum jawab</span>);
+
+  // Banyak orang membalas di WhatsApp tanpa membuka link, jadi Coach bisa mencatat jawabannya.
+  const manual = (sisi: "a" | "b", nama: string) => {
+    const l = links.find((x) => x.sisi === sisi);
+    return (
+      <>
+        {l && !l.dipakaiAt && l.kedaluwarsaAt < new Date() && <form action={perpanjangLink.bind(null, l.token)} className="row" style={{ marginTop: 8 }}><span className="tag y">Link kedaluwarsa</span><button className="btn sm line">Aktifkan lagi 7 hari</button></form>}
+        <div className="row" style={{ marginTop: 8, gap: 6 }}>
+          <span className="sub" style={{ flexBasis: "100%" }}>{nama} menjawab langsung di WhatsApp? Catat di sini:</span>
+          <form action={catatJawaban.bind(null, m.id, sisi, "mau")}><button className="btn sm line">{nama} mau</button></form>
+          <form action={catatJawaban.bind(null, m.id, sisi, "tidak")}><button className="btn sm gray">{nama} belum mau</button></form>
+        </div>
+      </>
+    );
+  };
 
   return (
     <div style={{ maxWidth: 760 }}>
@@ -51,7 +66,7 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
             {via && <><dt>Jalur hangat</dt><dd>Lewat {via.nama}</dd></>}
           </dl>
           <div className="row" style={{ marginTop: 18 }}>
-            <form action={setujuiSimpul.bind(null, m.id)}><button className="btn">Setujui & japri</button></form>
+            <form action={setujuiSimpul.bind(null, m.id)}><button className="btn">Setuju, siapkan pesan</button></form>
             <TombolLewati id={m.id} />
           </div>
         </>
@@ -60,7 +75,7 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
       {m.status === "japri" && (
         <>
           <p className="hint" style={{ marginTop: 14 }}>Pembeli dulu: kirim ke {depan(b.nama)}. Setelah dia mau, baru kirim ke {depan(a.nama)}.</p>
-          <div className="lab">Japri ke {depan(b.nama)}<span className="sp" />{jawab(m.jawabB)}</div>
+          <div className="lab">Pesan ke {depan(b.nama)}<span className="sp" />{jawab(m.jawabB)}</div>
           {url("b") ? (
             <>
               <div className="wa">{draf(depan(b.nama), depan(a.nama), a.bisnis, m.alasan, url("b")!)}</div>
@@ -68,18 +83,20 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
                 : <p className="sub"><span className="tag y">Nomor belum ada</span> {via ? `Minta ${via.nama} mengenalkan dulu.` : "Lengkapi nomor di profil."}</p>}
             </>
           ) : <p className="sub">Link belum dibuat.</p>}
-          <div className="lab" style={{ marginTop: 18 }}>Japri ke {depan(a.nama)}<span className="sp" />{jawab(m.jawabA)}</div>
+          {m.jawabB === "belum" && manual("b", depan(b.nama))}
+          <div className="lab" style={{ marginTop: 18 }}>Pesan ke {depan(a.nama)}<span className="sp" />{jawab(m.jawabA)}</div>
           {m.jawabB !== "mau" ? (
             <p className="sub">Draf terbuka setelah {depan(b.nama)} menjawab mau.</p>
           ) : url("a") ? (
             <>
               <div className="wa">{draf(depan(a.nama), depan(b.nama), b.bisnis, m.alasan, url("a")!)}</div>
               {a.wa && <a className="btn wa sm" target="_blank" rel="noopener" href={waUrl(a.wa, draf(depan(a.nama), depan(b.nama), b.bisnis, m.alasan, url("a")!))}>Kirim dari WhatsApp</a>}
+              {m.jawabA === "belum" && manual("a", depan(a.nama))}
             </>
           ) : (
-            <form action={bukaJapriPenjual.bind(null, m.id)}><button className="btn sm">Siapkan japri ke {depan(a.nama)}</button></form>
+            <form action={bukaJapriPenjual.bind(null, m.id)}><button className="btn sm">Siapkan pesan ke {depan(a.nama)}</button></form>
           )}
-          <p className="sub" style={{ marginTop: 14 }}>Jawaban masuk otomatis saat user membuka link dan memilih.</p>
+          <p className="sub" style={{ marginTop: 14 }}>Kalau dia menjawab lewat link, jawabannya masuk otomatis. Isi link: kartu profil singkat, geser kanan mau, geser kiri belum.</p>
         </>
       )}
 
@@ -93,16 +110,16 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
       )}
 
       {m.status === "dilewati" && (
-        <p className="hint" style={{ marginTop: 14 }}>Dilewati. {m.alasanLewati}</p>
+        <p className="hint" style={{ marginTop: 14 }}>Ditutup. {m.alasanLewati}</p>
       )}
 
       {["bertemu", "proposal", "deal"].includes(m.status) && (
         <>
-          <div className="lab">Hasil intro</div>
+          <div className="lab">Bagaimana hasilnya?</div>
           <form action={ubahHasil} className="row">
             <input type="hidden" name="id" value={m.id} />
             {["bertemu", "proposal", "deal", "gagal"].map((st) => (
-              <button key={st} name="status" value={st} className={`btn sm ${m.status === st ? "" : st === "gagal" ? "gray" : "line"}`}>{st[0].toUpperCase() + st.slice(1)}</button>
+              <button key={st} name="status" value={st} className={`btn sm ${m.status === st ? "" : st === "gagal" ? "gray" : "line"}`}>{({ bertemu: "Sudah dikenalkan", proposal: "Sudah kirim proposal", deal: "Jadi deal", gagal: "Tidak jadi" } as Record<string, string>)[st]}</button>
             ))}
             <label className="sub" htmlFor="nilai" style={{ flexBasis: "100%" }}>Nilai (Rp juta), isi sebelum memilih proposal atau deal</label>
             <input id="nilai" name="nilai" type="text" inputMode="numeric" defaultValue={m.nilai ? m.nilai / 1e6 : ""} style={{ maxWidth: 180 }} />

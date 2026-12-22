@@ -49,7 +49,7 @@ const STATUS_PEMBELI = ["antrean", "dikejar", "dikenalkan", "deal", "gagal", "di
 export async function ubahStatusSimpulPembeli(id: string, status: string, fd?: FormData) {
   await wajibCoach();
   if (!(STATUS_PEMBELI as readonly string[]).includes(status)) return;
-  const alasan = status === "dilewati" ? String(fd?.get("alasan") ?? "").trim().slice(0, 200) || null : null;
+  const alasan = ["dilewati", "gagal"].includes(status) ? String(fd?.get("alasan") ?? "").trim().slice(0, 200) || null : null;
   await db.update(s.simpulPembeli).set({ status, alasanLewati: alasan, updatedAt: new Date() }).where(eq(s.simpulPembeli.id, id));
   revalidatePath("/simpul");
 }

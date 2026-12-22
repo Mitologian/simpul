@@ -64,6 +64,3 @@ export const PANDUAN_PELUANG = `CARA MEMBACA PELUANG DI SIMPUL
 9. Contoh
 - Bagus: "Saat membuka 3 cabang, Pak X ingin kepala cabangnya bisa memimpin sendiri. Eksplisit (catatan 121: susah dapat kepala cabang)." Produk: NMDP. Langkah: "Ajak ngobrol 30 menit soal kepala cabang baru; tanyakan berapa yang dipromosikan tahun ini." Skor 85.
 - Ngawur: "Pemilik kafe kecil, baru kenal. Produk: Team Synergy 2 hari." Tim terlalu kecil dan belum ada hubungan.`;
-
-/** Alasan singkat saat Coach melewati peluang. Dipakai AI untuk belajar. */
-export const ALASAN_LEWATI = ["Terlalu kecil", "Bukan pengambil keputusan", "Produk tidak pas", "Sudah ditawarkan", "Hubungan belum dekat", "Data salah"];

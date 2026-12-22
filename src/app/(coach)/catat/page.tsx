@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { asc, eq, isNull } from "drizzle-orm";
+import { asc, eq, isNull, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { kolomKosong, KOLOM_INTI } from "@/lib/data";
 import { linkIsiSendiri } from "@/lib/aksi";
@@ -13,6 +13,7 @@ import { IsianBni } from "@/components/isian-bni";
 import { cariChapter, labelChapter, namaChapter } from "@/lib/bni";
 import { catatChapter, daftarBni } from "@/lib/bni-server";
 import { KOLOM_PROFIL_CATAT } from "@/lib/catat";
+import { SUMBER_UPDATE } from "@/lib/sesi-dasar";
 import { aiAktif } from "@/lib/ai";
 import { transkripAktif } from "@/lib/transkrip";
 import { bankCatat121 } from "@/lib/aksi-catat";
@@ -64,9 +65,13 @@ export default async function Catat({ searchParams }: { searchParams: Promise<{ 
   const baru = !p && ketik ? ketik : "";
   const bniDaftar = await daftarBni();
   const chap = p ? labelChapter((p.data as Record<string, unknown>)?.chapter, (p.data as Record<string, unknown>)?.region) : "";
+  const [hitung] = p ? await db.select({ n: sql<number>`count(*) filter (where ${s.sessions121.sumber} <> ${SUMBER_UPDATE})::int` }).from(s.sessions121).where(eq(s.sessions121.profileId, p.id)) : [];
+  const pernah = hitung?.n ?? 0;
+  /** Sudah pernah 121: tawarkan catatan singkat dulu, form profil hanya kalau diminta. */
+  const pilihDulu = pernah > 0 && !sp.cara;
   const cara = sp.cara ?? "saya";
   const kosong = p ? kolomKosong(p) : [];
-  const bank = p && cara !== "dia" ? await bankCatat121(p.id) : [];
+  const bank = p && cara !== "dia" && !pilihDulu ? await bankCatat121(p.id) : [];
   const url = sp.t ? `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/i/${sp.t}` : null;
 
   return (
@@ -76,7 +81,7 @@ export default async function Catat({ searchParams }: { searchParams: Promise<{ 
       <form action="/catat" className="row" style={{ flexWrap: "nowrap" }}>
         <input id="nama" name="nama" type="text" list="dl-nama" autoComplete="off" defaultValue={p?.nama ?? baru} placeholder="Ketik nama" required />
         <datalist id="dl-nama">{semua.map((x) => <option key={x.id} value={x.nama} label={x.bisnis !== "-" ? x.bisnis : undefined} />)}</datalist>
-        <input type="hidden" name="cara" value={cara} />
+        {sp.cara && <input type="hidden" name="cara" value={sp.cara} />}
         <button className="btn sm line">Lanjut</button>
       </form>
       <p className="sub" style={{ marginTop: 6 }}>Nama yang sudah ada muncul saat diketik. Nama baru akan dibuatkan profil.</p>
@@ -99,6 +104,14 @@ export default async function Catat({ searchParams }: { searchParams: Promise<{ 
             <span className="tag y">{KOLOM_INTI.length - kosong.length}/{KOLOM_INTI.length} terisi</span>
           </div>
           {kosong.length > 0 && <div className="gapb"><b>Masih kosong:</b> {kosong.join(" · ")}</div>}
+          {pilihDulu ? (
+            <div style={{ marginTop: 14 }}>
+              <p className="sub">Sudah {pernah} kali 121 dengan {depan(p.nama)}. Cukup catat isi pertemuan kali ini, tidak perlu isi profil lagi.</p>
+              <Link className="btn full" style={{ marginTop: 10 }} href={`/network/${p.id}/sesi`}>Catat 121 ke-{pernah + 1}</Link>
+              <Link className="btn full line" style={{ marginTop: 8 }} href={`/network/${p.id}/sesi?jenis=luar`}>Catat obrolan di luar 121</Link>
+              <Link className="btn full gray" style={{ marginTop: 8 }} href={`/catat?p=${p.id}&cara=saya`}>Lengkapi profil atau upload catatan</Link>
+            </div>
+          ) : <>
           <label className="l">Siapa yang mengisi?</label>
           {CARA.map(([k, ic, cl, t, s2]) => (
             <Link key={k} scroll={false} href={`/catat?p=${p.id}&cara=${k}`} className={`way${cara === k ? " on" : ""}`} aria-current={cara === k ? "true" : undefined} style={{ textDecoration: "none" }}>
@@ -121,6 +134,7 @@ export default async function Catat({ searchParams }: { searchParams: Promise<{ 
             <CatatSaya key={`${p.id}-${cara}`} p={{ id: p.id, nama: p.nama, bisnis: p.bisnis }} dua={cara === "dua"} aiAktif={aiAktif()} transkripAktif={transkripAktif()} bank={bank}
               sudah={Object.fromEntries(KOLOM_PROFIL_CATAT.map(([k]) => [k, p[k] ?? ""]).filter(([, v]) => v))} />
           )}
+          </>}
         </>
       )}
     </div>

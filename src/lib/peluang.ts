@@ -1,4 +1,5 @@
 import "server-only";
+import { PELUANG_AKTIF } from "./tahap-peluang";
 import { and, asc, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { bacaJSON, tanya } from "./ai";
@@ -39,7 +40,7 @@ async function sesiTerakhir(ids: string[]) {
 
 async function keputusanTerbaru(n = 20) {
   const rows = await db.select({ x: s.peluang, p: s.profiles }).from(s.peluang).innerJoin(s.profiles, eq(s.profiles.id, s.peluang.profileId))
-    .where(sql`${s.peluang.status} in ('dikejar', 'berhasil', 'dilewati')`).orderBy(desc(s.peluang.updatedAt)).limit(n);
+    .where(sql`${s.peluang.status} in ('dikejar', 'ditawarkan', 'berhasil', 'gagal', 'dilewati')`).orderBy(desc(s.peluang.updatedAt)).limit(n);
   return teksKeputusan(rows.map(({ x, p }) => ({ status: x.status, catatan: x.catatan, produk: x.produk, jenis: x.jenis, nama: p.nama, bisnis: p.bisnis, industri: p.industri })));
 }
 
@@ -82,7 +83,7 @@ export async function cariPeluang(batas = 36): Promise<{ dinilai: number; baru: 
   return { dinilai, baru };
 }
 
-export async function daftarPeluang(status: string[] = ["baru", "dikejar"], limit = 200) {
+export async function daftarPeluang(status: string[] = PELUANG_AKTIF, limit = 200) {
   return db.select({ x: s.peluang, p: s.profiles }).from(s.peluang)
     .innerJoin(s.profiles, eq(s.profiles.id, s.peluang.profileId))
     .where(and(isNull(s.profiles.dihapusAt), sql`${s.peluang.status} in ${status}`))

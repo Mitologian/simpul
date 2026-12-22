@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { asc, eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
-import { per121Mingguan, jadwalMendatang, referralList, catatanTerakhir, lamaTidakDisapa } from "@/lib/data";
+import { per121Mingguan, jadwalMendatang, referralList, catatanTerakhir, lamaTidakDisapa, langkahTerbuka, jadwalBelumDicatat } from "@/lib/data";
+import { janjiTerbuka } from "@/lib/bekal";
+import { selesaiJanji } from "@/lib/aksi-janji";
+import { selesaiLangkah } from "@/lib/aksi-sesi";
+import { SUMBER_UPDATE } from "@/lib/sesi-dasar";
 import { tambahJadwal, batalkanJadwal } from "@/lib/aksi";
 import { ubahTingkat, sudahTerimaKasih } from "@/lib/aksi-rujukan";
 import { TINGKAT_RUJUKAN, champion, geserHari } from "@/lib/rujukan";
@@ -122,38 +126,77 @@ export default async function Halaman121({ searchParams }: { searchParams: Promi
       <div style={{ marginTop: 10 }}>
         {c.length === 0 && <p className="empty-note">Belum ada catatan 121.</p>}
         {c.map(({ c, p }) => (
-          <Link className="li" key={c.id} href={`/network/${p.id}`} style={{ textDecoration: "none", color: "inherit" }}>
+          <Link className="li" key={c.id} href={`/network/${p.id}#riwayat`} style={{ textDecoration: "none", color: "inherit" }}>
             <div className="av">{inisial(p.nama)}</div>
-            <div className="sp"><b>{p.nama}</b><span className="s">{p.bisnis}{c.nextStep ? ` · next: ${c.nextStep}` : ""}</span></div>
+            <div className="sp"><b>{p.nama}</b><span className="s">{c.sumber === SUMBER_UPDATE ? "Di luar 121" : "121"} · {c.catatan?.dibahas || c.catatan?.kabar || c.catatan?.peluang || c.catatan?.notes || c.nextStep || p.bisnis}</span></div>
             <span className="s">{tgl(c.tanggal)}</span>
           </Link>
         ))}
       </div>
     );
   } else {
-    const [lama, akhir] = await Promise.all([lamaTidakDisapa(6), catatanTerakhir(12)]);
-    const nx = akhir.filter((x) => x.c.nextStep).slice(0, 6);
+    const [lamaSemua, nx, belum, janji] = await Promise.all([lamaTidakDisapa(20), langkahTerbuka(), jadwalBelumDicatat(), janjiTerbuka()]);
+    const ada = new Set([...nx, ...belum].map((x) => x.p.id));
+    const lama = lamaSemua.filter(({ p }) => !ada.has(p.id)).slice(0, 6);
+    const aksi = (id: string, utama = true) => (
+      <>
+        <Link className={`btn sm${utama ? "" : " line"}`} href={`/network/${id}/sesi?jenis=luar`}>Catat perkembangan</Link>
+        <Link className="btn sm line" scroll={false} href={`/121?tab=jadwal&p=${id}`}>Jadwalkan 121</Link>
+        <Link className="btn sm line" href={`/network/${id}#riwayat`}>Riwayat</Link>
+        <Link className="btn sm line" href={`/network/${id}/ubah`}>Ubah data</Link>
+      </>
+    );
+    const kepala = (p: { nama: string }, s2: string) => <div className="row" style={{ flexWrap: "nowrap" }}><div className="av">{inisial(p.nama)}</div><div className="sp"><b>{p.nama}</b><div className="sub">{s2}</div></div></div>;
     isi = (
-      <div className="pgrid" style={{ marginTop: 10 }}>
-        {nx.map(({ c, p }) => (
-          <div className="card" key={c.id}>
-            <div className="row" style={{ flexWrap: "nowrap" }}><div className="av">{inisial(p.nama)}</div><div className="sp"><b>{p.nama}</b><div className="sub">{p.bisnis} · {tgl(c.tanggal)}</div></div></div>
-            <div style={{ background: "var(--red2)", color: "var(--redt)", borderRadius: 10, padding: "6px 10px", fontSize: 13, marginTop: 10 }}>→ {c.nextStep}</div>
-            <div className="row" style={{ marginTop: 10 }}><Link className="btn sm" scroll={false} href={`/121?tab=jadwal&p=${p.id}`}>Jadwalkan</Link></div>
-          </div>
-        ))}
-        {lama.map(({ p, last }) => (
-          <div className="card" key={p.id}>
-            <div className="row" style={{ flexWrap: "nowrap" }}><div className="av g">{inisial(p.nama)}</div><div className="sp"><b>{p.nama}</b><div className="sub">{p.bisnis} · {DALAM[p.kedalaman]}</div></div></div>
-            <div style={{ background: "var(--bg2)", borderRadius: 10, padding: "6px 10px", fontSize: 13, marginTop: 10 }}>→ {last ? `Terakhir 121 ${tgl(last)}` : "Belum pernah 121"}</div>
-            <div className="row" style={{ marginTop: 10 }}>
-              <Link className="btn sm" scroll={false} href={`/121?tab=jadwal&p=${p.id}`}>Jadwalkan</Link>
-              {p.wa && <a className="btn sm wa" target="_blank" rel="noopener" href={waUrl(p.wa, `Halo ${depan(p.nama)}, apa kabar? Kapan bisa 121 lagi?`)}>WhatsApp</a>}
+      <>
+        {belum.length > 0 && <>
+          <div className="sec">121 belum dicatat<span className="c">{belum.length}</span></div>
+          <div className="pgrid">{belum.map(({ j, p }) => (
+            <div className="card" key={j.id}>
+              {kepala(p, `${p.bisnis} · dijadwalkan ${fmtJadwal(j.mulai)}`)}
+              <div className="row" style={{ marginTop: 10, gap: 6 }}>
+                <Link className="btn sm" href={`/catat?p=${p.id}`}>Catat 121 ini</Link>
+                <form action={batalkanJadwal.bind(null, j.id)}><button className="btn sm gray">Tidak jadi ketemu</button></form>
+              </div>
             </div>
-          </div>
-        ))}
-        {nx.length + lama.length === 0 && <p className="empty-note">Belum ada yang perlu ditindaklanjuti.</p>}
-      </div>
+          ))}</div>
+        </>}
+        {janji.length > 0 && <>
+          <div className="sec">Janji Coach<span className="c">{janji.length}</span></div>
+          {janji.map(({ x, p }) => (
+            <form key={x.id} action={selesaiJanji.bind(null, x.id)} className="li">
+              <div className="sp"><b>{x.teks}</b><span className="s">{p.nama} · paling lambat {tgl(x.batas)}{x.batas < hariIni() ? " · lewat" : ""}</span></div>
+              <button className="btn sm line">Sudah</button>
+            </form>
+          ))}
+        </>}
+        {nx.length > 0 && <>
+          <div className="sec">Langkah berikutnya<span className="c">{nx.length}</span></div>
+          <div className="pgrid">{nx.map(({ c, p }) => (
+            <div className="card" key={c.id}>
+              {kepala(p, `${p.bisnis} · ${tgl(c.tanggal)}`)}
+              <div className="row" style={{ background: "var(--red2)", color: "var(--redt)", borderRadius: 10, padding: "6px 10px", fontSize: 13, marginTop: 10, flexWrap: "nowrap" }}>
+                <span className="sp">{c.nextStep}</span>
+                <form action={selesaiLangkah.bind(null, c.id)}><button className="btn sm line">Sudah</button></form>
+              </div>
+              <div className="row" style={{ marginTop: 10, gap: 6 }}>{aksi(p.id)}</div>
+            </div>
+          ))}</div>
+        </>}
+        {lama.length > 0 && <>
+          <div className="sec">Sudah lama tidak ngobrol<span className="c">{lama.length}</span></div>
+          <div className="pgrid">{lama.map(({ p, last }) => (
+            <div className="card" key={p.id}>
+              {kepala(p, `${p.bisnis} · ${last ? `terakhir ${tgl(last)}` : "belum pernah 121"}`)}
+              <div className="row" style={{ marginTop: 10, gap: 6 }}>
+                {p.wa && <a className="btn sm wa" target="_blank" rel="noopener" href={waUrl(p.wa, `Halo ${depan(p.nama)}, apa kabar? Kapan bisa ${last ? "121 lagi" : "121"}?`)}>WhatsApp</a>}
+                {aksi(p.id, false)}
+              </div>
+            </div>
+          ))}</div>
+        </>}
+        {nx.length + lama.length + belum.length + janji.length === 0 && <p className="empty-note">Belum ada yang perlu ditindaklanjuti.</p>}
+      </>
     );
   }
 

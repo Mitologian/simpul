@@ -4,7 +4,9 @@ import { ubahStatusSimpulPembeli, cariSimpulPembeli } from "@/lib/aksi-pembeli";
 import { pesanKenalkan } from "@/lib/pembeli-dasar";
 import { waUrl } from "@/lib/format";
 
-const LABEL: Record<string, string> = { antrean: "Baru", dikejar: "Dikejar", dikenalkan: "Sudah dikenalkan", deal: "Deal", gagal: "Gagal", dilewati: "Dilewati" };
+const LABEL: Record<string, string> = { antrean: "Usulan baru", dikejar: "Menunggu jawaban pembeli", dikenalkan: "Sudah dikenalkan", deal: "Jadi deal", gagal: "Tidak jadi", dilewati: "Tidak cocok" };
+const TIDAK_COCOK = ["Kebutuhan tidak pas", "Penyedia belum teruji", "Sudah punya penyedia", "Data salah"];
+const TIDAK_JADI = ["Pembeli belum mau", "Harga atau anggaran", "Pilih yang lain", "Tidak ada kabar"];
 
 export async function TabPembeli() {
   const [antrean, jalan, selesai] = await Promise.all([
@@ -15,6 +17,16 @@ export async function TabPembeli() {
   const kartu = (x: Awaited<ReturnType<typeof daftarSimpulPembeli>>[number], aksi: boolean) => {
     const { m, pembeli: b, penyedia: p } = x;
     const pesan = pesanKenalkan(b, p, m.kebutuhan);
+    const ke = (status: string, label: string, utama = false) => <form action={ubahStatusSimpulPembeli.bind(null, m.id, status)}><button className={`btn sm${utama ? "" : " line"}`}>{label}</button></form>;
+    const tutup = (status: string, label: string, alasan: string[]) => (
+      <details className="lw">
+        <summary className="btn sm gray">{label}</summary>
+        <form action={ubahStatusSimpulPembeli.bind(null, m.id, status)} className="lwf">
+          <span className="sub" style={{ flexBasis: "100%" }}>Kenapa? Pilih satu, kartu ini langsung ditutup.</span>
+          {alasan.map((x) => <button key={x} name="alasan" value={x}>{x}</button>)}
+        </form>
+      </details>
+    );
     return (
       <div className="card" key={m.id}>
         <b style={{ fontSize: 15 }}>{b.perusahaan} × {p.bisnis}</b>
@@ -29,18 +41,14 @@ export async function TabPembeli() {
           <Link className="btn sm line" href={`/network/${p.id}`}>Penyedia</Link>
           {aksi && b.wa && <a className="btn sm wa" href={waUrl(b.wa, pesan)} target="_blank" rel="noreferrer">WhatsApp pembeli</a>}
         </div>
-        {aksi && (
-          <div className="row" style={{ marginTop: 8, gap: 6 }}>
-            {m.status === "antrean" && <form action={ubahStatusSimpulPembeli.bind(null, m.id, "dikejar")}><button className="btn sm">Kejar</button></form>}
-            {m.status !== "dikenalkan" && <form action={ubahStatusSimpulPembeli.bind(null, m.id, "dikenalkan")}><button className="btn sm line">Sudah dikenalkan</button></form>}
-            {m.status === "dikenalkan" && <form action={ubahStatusSimpulPembeli.bind(null, m.id, "deal")}><button className="btn sm">Deal</button></form>}
-            {m.status === "dikenalkan" && <form action={ubahStatusSimpulPembeli.bind(null, m.id, "gagal")}><button className="btn sm gray">Gagal</button></form>}
-            <form action={ubahStatusSimpulPembeli.bind(null, m.id, "dilewati")} className="row" style={{ gap: 6 }}>
-              <input name="alasan" type="text" placeholder="Alasan lewati (boleh kosong)" aria-label="Alasan lewati" maxLength={200} style={{ maxWidth: 200 }} />
-              <button className="btn sm gray">Lewati</button>
-            </form>
-          </div>
-        )}
+        <div className="row" style={{ marginTop: 8, gap: 6 }}>
+          {m.status === "antrean" && ke("dikejar", "Pembeli sudah saya hubungi", true)}
+          {m.status === "dikejar" && ke("dikenalkan", "Dia mau, sudah saya kenalkan", true)}
+          {m.status === "dikenalkan" && ke("deal", "Jadi deal", true)}
+          {m.status === "antrean" && tutup("dilewati", "Tidak cocok", TIDAK_COCOK)}
+          {["dikejar", "dikenalkan"].includes(m.status) && tutup("gagal", "Tidak jadi", TIDAK_JADI)}
+          {!aksi && ke("antrean", "Buka lagi")}
+        </div>
         {m.alasanLewati && <p className="sub" style={{ marginTop: 6 }}>Alasan: {m.alasanLewati}</p>}
       </div>
     );
@@ -48,6 +56,7 @@ export async function TabPembeli() {
   return (
     <>
       <p className="hint" style={{ marginTop: 8, maxWidth: 720 }}>Pembeli dari pool dipasangkan ke penyedia di Network sesuai kebutuhannya. Hubungi pembeli dulu, kenalkan ke penyedia setelah dia mau.</p>
+      <p className="sub" style={{ marginTop: 6 }}>Alurnya: Usulan baru → Menunggu jawaban pembeli → Sudah dikenalkan → Jadi deal atau Tidak jadi.</p>
       <form action={cariSimpulPembeli} style={{ marginTop: 8 }}><button className="btn sm line">Cari usulan baru</button></form>
       <div className="sec">Usulan baru<span className="c">{antrean.length}</span></div>
       {antrean.length === 0 && <p className="empty-note">Belum ada usulan. Tambah pembeli di <Link href="/pembeli">Pool pembeli</Link> atau tekan Cari usulan baru.</p>}

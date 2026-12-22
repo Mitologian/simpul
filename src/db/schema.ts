@@ -239,7 +239,7 @@ export const peluang = pgTable("peluang", {
   alasan: text("alasan").notNull(),
   langkah: text("langkah"),
   skor: integer("skor").default(50).notNull(),
-  status: text("status").default("baru").notNull(), // baru | dikejar | dilewati | berhasil
+  status: text("status").default("baru").notNull(), // baru | dikejar | ditawarkan | berhasil | gagal | dilewati
   /** Alasan Coach saat melewati, dipakai AI untuk belajar. */
   catatan: text("catatan"),
   createdAt: created(),

@@ -1,8 +1,9 @@
 import "server-only";
-import { and, asc, desc, eq, gte, inArray, isNull, sql, ilike, or } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, ne, sql, ilike, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema as s } from "@/db";
 import { seninIni } from "./format";
+import { SUMBER_UPDATE } from "./sesi-dasar";
 
 const A = alias(s.profiles, "a");
 const B = alias(s.profiles, "b");
@@ -45,7 +46,7 @@ export async function per121Mingguan(n: number) {
   const rows = await db
     .select({ tanggal: s.sessions121.tanggal })
     .from(s.sessions121)
-    .where(gte(s.sessions121.tanggal, awal.toISOString().slice(0, 10)));
+    .where(and(gte(s.sessions121.tanggal, awal.toISOString().slice(0, 10)), ne(s.sessions121.sumber, SUMBER_UPDATE)));
   const hasil = Array(n).fill(0) as number[];
   for (const r of rows) {
     const i = Math.floor((new Date(r.tanggal + "T00:00:00Z").getTime() - awal.getTime()) / (7 * 864e5));
@@ -62,7 +63,7 @@ export async function ringkasan() {
       .select({ n: sql<number>`coalesce(sum(coalesce(${s.matches.feeRupiah}, ${s.matches.nilai} * coalesce(${s.matches.feePersen}, 10) / 100)), 0)::float` })
       .from(s.matches)
       .where(and(eq(s.matches.status, "deal"), or(isNull(s.matches.feeStatus), eq(s.matches.feeStatus, "belum")))),
-    db.select({ n: sql<number>`count(*)::int` }).from(s.sessions121).where(gte(s.sessions121.tanggal, seninIni())),
+    db.select({ n: sql<number>`count(*)::int` }).from(s.sessions121).where(and(gte(s.sessions121.tanggal, seninIni()), ne(s.sessions121.sumber, SUMBER_UPDATE))),
   ]);
   return { antrean, introJalan: jalan[0]?.n ?? 0, feeBelum: fee[0]?.n ?? 0, minggu121: mingguIni[0]?.n ?? 0 };
 }
@@ -202,7 +203,8 @@ export async function catatanTerakhir(limit = 30) {
     .select({ c: s.sessions121, p: s.profiles })
     .from(s.sessions121)
     .innerJoin(s.profiles, eq(s.profiles.id, s.sessions121.profileId))
-    .orderBy(desc(s.sessions121.tanggal))
+    .where(isNull(s.profiles.dihapusAt))
+    .orderBy(desc(s.sessions121.tanggal), desc(s.sessions121.createdAt))
     .limit(limit);
 }
 
@@ -212,3 +214,21 @@ export async function lamaTidakDisapa(limit = 6) {
 }
 
 
+
+/** Langkah berikutnya yang masih terbuka, satu per orang. 121 baru menggantikan yang lama;
+    obrolan di luar 121 tanpa langkah baru tidak menghapus langkah yang sudah ada. */
+export async function langkahTerbuka(limit = 20) {
+  const rows = await db.selectDistinctOn([s.sessions121.profileId], { c: s.sessions121, p: s.profiles }).from(s.sessions121)
+    .innerJoin(s.profiles, eq(s.profiles.id, s.sessions121.profileId))
+    .where(and(isNull(s.profiles.dihapusAt), sql`not (${s.sessions121.sumber} = ${SUMBER_UPDATE} and ${s.sessions121.nextStep} is null and ${s.sessions121.catatan}->>'selesai' is null)`))
+    .orderBy(s.sessions121.profileId, desc(s.sessions121.tanggal), desc(s.sessions121.createdAt));
+  return rows.filter((x) => x.c.nextStep).sort((a, b) => b.c.tanggal.localeCompare(a.c.tanggal)).slice(0, limit);
+}
+
+/** Jadwal 121 yang sudah lewat (14 hari terakhir) tapi belum ada catatannya. */
+export async function jadwalBelumDicatat() {
+  return db.select({ j: s.schedules, p: s.profiles }).from(s.schedules).innerJoin(s.profiles, eq(s.profiles.id, s.schedules.profileId))
+    .where(and(isNull(s.schedules.batalAt), isNull(s.profiles.dihapusAt), lt(s.schedules.mulai, new Date()), gte(s.schedules.mulai, new Date(Date.now() - 14 * 864e5)),
+      sql`not exists (select 1 from sessions_121 x where x.profile_id = ${s.schedules.profileId} and x.sumber <> ${SUMBER_UPDATE} and x.tanggal >= (${s.schedules.mulai} at time zone 'Asia/Jakarta')::date)`))
+    .orderBy(desc(s.schedules.mulai));
+}

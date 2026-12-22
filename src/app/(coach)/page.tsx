@@ -4,7 +4,7 @@ import { kirimPesan } from "@/lib/chat";
 import { FormTanya } from "@/components/form-tanya";
 import { Ring } from "@/components/ikon";
 import { FEE_AKTIF } from "@/lib/fitur";
-import { KartuSimpulBaru, KartuMenunggu, KartuFee, Pasangan } from "@/components/kartu";
+import { KartuSimpulBaru, KartuMenunggu, KartuFee, LABEL_STATUS, Pasangan } from "@/components/kartu";
 import { rp, tglPanjang, jadwal as fmtJadwal, depan, inisial, waUrl } from "@/lib/format";
 
 const TANYA = ["Siapa yang belum jawab intro?", "Siapa yang cocok untuk pebisnis lampu?", "Siapa yang kenal HRD di Astra?", "Target 121 minggu ini?"];
@@ -82,7 +82,7 @@ export default async function Asisten() {
           {jalan.length === 0 && <p className="sub">Belum ada.</p>}
           {jalan.map(({ m, a, b }) => (
             <Link className="mini" key={m.id} href={`/simpul/${m.id}`}>
-              <Pasangan a={a.nama} b={b.nama} /><div className="sp"><b>{a.bisnis} × {b.bisnis}</b></div><span className={`tag ${m.status === "japri" ? "y" : ""}`}>{m.status}</span>
+              <Pasangan a={a.nama} b={b.nama} /><div className="sp"><b>{a.bisnis} × {b.bisnis}</b></div><span className={`tag ${m.status === "japri" ? "y" : ""}`}>{LABEL_STATUS[m.status] ?? m.status}</span>
             </Link>
           ))}
           <Link href="/simpul" className="small">Semua simpul</Link>

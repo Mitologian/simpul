@@ -32,7 +32,7 @@ export async function buatBekal(profileId: string): Promise<{ ok: true; bekal: I
   if (!p) return { ok: false, galat: "Profil tidak ditemukan" };
   const [sesi, peluang, janji, panduan, ilmu] = await Promise.all([
     db.select().from(s.sessions121).where(eq(s.sessions121.profileId, p.id)).orderBy(desc(s.sessions121.tanggal)).limit(3),
-    db.select().from(s.peluang).where(and(eq(s.peluang.profileId, p.id), sql`${s.peluang.status} in ('baru', 'dikejar')`)).limit(3),
+    db.select().from(s.peluang).where(and(eq(s.peluang.profileId, p.id), sql`${s.peluang.status} in ('baru', 'dikejar', 'ditawarkan')`)).limit(3),
     janjiTerbuka(p.id),
     bacaPanduan(), bacaPengetahuan(),
   ]);

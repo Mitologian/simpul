@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, or, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { per121Mingguan, jadwalMendatang, referralList, catatanTerakhir, lamaTidakDisapa, langkahTerbuka, jadwalBelumDicatat } from "@/lib/data";
 import { janjiTerbuka } from "@/lib/bekal";
@@ -36,7 +36,7 @@ export default async function Halaman121({ searchParams }: { searchParams: Promi
 
   let isi: React.ReactNode = null;
   if (tab === "jadwal") {
-    const kenal = await db.select({ id: s.profiles.id, nama: s.profiles.nama }).from(s.profiles).where(eq(s.profiles.kenalCoach, true)).orderBy(asc(s.profiles.nama));
+    const kenal = await db.select({ id: s.profiles.id, nama: s.profiles.nama }).from(s.profiles).where(p ? or(eq(s.profiles.kenalCoach, true), sql`${s.profiles.id}::text = ${p}`) : eq(s.profiles.kenalCoach, true)).orderBy(asc(s.profiles.nama));
     isi = (
       <div className="grid2" style={{ marginTop: 10, alignItems: "start" }}>
         <div>

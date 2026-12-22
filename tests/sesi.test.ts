@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { judulSesi, pecahJanji } from "@/lib/sesi-dasar";
-import { tahapPeluang, tombolBerhasil } from "@/lib/tahap-peluang";
+import { bacaHasil, langkahPeluang, tahapPeluang } from "@/lib/tahap-peluang";
 
 describe("riwayat pertemuan", () => {
   it("nomor 121 tidak menghitung obrolan di luar 121, terbaru dulu", () => {
@@ -13,10 +13,23 @@ describe("riwayat pertemuan", () => {
 });
 
 describe("alur peluang", () => {
-  it("alasan lama Sudah ditawarkan dibaca sebagai menunggu jawaban", () => {
+  it("alasan lama Sudah ditawarkan dan tahap dikejar dibaca sebagai ditawarkan", () => {
     expect(tahapPeluang({ status: "dilewati", catatan: "Sudah ditawarkan" })).toBe("ditawarkan");
     expect(tahapPeluang({ status: "dilewati", catatan: "Data salah" })).toBe("dilewati");
+    expect(tahapPeluang({ status: "dikejar", catatan: null })).toBe("ditawarkan");
     expect(tahapPeluang({ status: "aneh", catatan: null })).toBe("baru");
   });
-  it("tombol hasil mengikuti jenis", () => expect(tombolBerhasil("jual")).toBe("Jadi klien"));
+  it("hasil dari form catatan 121", () => {
+    expect(bacaHasil("")).toBeNull();
+    expect(bacaHasil("dilewati")).toBeNull();
+    expect(bacaHasil("berhasil")).toEqual({ status: "berhasil", catatan: null });
+    expect(bacaHasil("gagal:Belum butuh")).toEqual({ status: "gagal", catatan: "Belum butuh" });
+  });
+  it("langkah kartu mengikuti jadwal dan catatan 121", () => {
+    const d = new Date();
+    expect(langkahPeluang({})).toBe("jadwalkan");
+    expect(langkahPeluang({ jadwal: d, sesi: { tanggal: "2026-12-22", inti: "" } })).toBe("terjadwal");
+    expect(langkahPeluang({ terlewat: d })).toBe("catat");
+    expect(langkahPeluang({ sesi: { tanggal: "2026-12-22", inti: "" } })).toBe("putuskan");
+  });
 });

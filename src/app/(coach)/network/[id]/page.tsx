@@ -8,6 +8,9 @@ import { DALAM, tgl, depan, waUrl } from "@/lib/format";
 import { FORM_DASAR } from "@/lib/form";
 import { labelChapter } from "@/lib/bni";
 import { janjiTerbuka } from "@/lib/bekal";
+import { kabarPeluang } from "@/lib/peluang";
+import { tahapPeluang } from "@/lib/tahap-peluang";
+import { KartuPeluang } from "@/components/kartu-peluang";
 import { selesaiJanji } from "@/lib/aksi-janji";
 import { ISIAN_SESI, LABEL_SESI, judulSesi } from "@/lib/sesi-dasar";
 
@@ -16,11 +19,14 @@ export default async function Profil({ params, searchParams }: { params: Promise
   const { id } = await params;
   const [p] = await db.select().from(s.profiles).where(eq(s.profiles.id, id));
   if (!p) notFound();
-  const [sesi, simpul, janji] = await Promise.all([
+  const [sesi, simpul, janji, peluang] = await Promise.all([
     db.select().from(s.sessions121).where(eq(s.sessions121.profileId, id)).orderBy(desc(s.sessions121.tanggal), desc(s.sessions121.createdAt)),
     daftarSimpul({ profileId: id }),
     janjiTerbuka(id),
+    db.select().from(s.peluang).where(eq(s.peluang.profileId, id)).orderBy(desc(s.peluang.updatedAt)),
   ]);
+  const terbuka = peluang.filter((x) => ["baru", "ditawarkan"].includes(tahapPeluang(x)));
+  const kabar = await kabarPeluang(terbuka);
   const kosong = kolomKosong(p);
   const baris: [string, string | null][] = [
     ["Bisnis", p.bisnis], ["Industri", [p.industri, p.subIndustri].filter(Boolean).join(" · ") || null], ["Produk", p.produk],
@@ -60,6 +66,10 @@ export default async function Profil({ params, searchParams }: { params: Promise
         {p.kenalCoach && <Link className="btn sm line" href={`/121?tab=jadwal&p=${p.id}`}>Jadwalkan</Link>}
         {p.wa && <a className="btn sm wa" target="_blank" rel="noopener" href={waUrl(p.wa, `Halo ${depan(p.nama)}, apa kabar bisnisnya?`)}>WhatsApp</a>}
       </div>
+      {terbuka.length > 0 && <>
+        <div className="lab" style={{ marginTop: 20 }}>Peluang untuk Coach <span className="c">{terbuka.length}</span></div>
+        <div style={{ display: "grid", gap: 10 }}>{terbuka.map((x) => <KartuPeluang key={x.id} x={x} p={p} kabar={kabar.get(x.id)} tanpaNama />)}</div>
+      </>}
       {janji.length > 0 && <>
         <div className="lab" style={{ marginTop: 20 }}>Janji Coach <span className="c">{janji.length}</span></div>
         {janji.map(({ x }) => (

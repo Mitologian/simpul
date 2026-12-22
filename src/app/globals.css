@@ -281,6 +281,8 @@ table.nt{width:100%;border-collapse:collapse;font-size:14px}
 a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 details.lw summary{list-style:none}details.lw summary::-webkit-details-marker{display:none}
 details.lw[open]{flex-basis:100%}
+.langkah{margin-top:10px;background:var(--red2);color:var(--redt);border-radius:10px;padding:8px 10px;font-size:13px}
+.hasil{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);gap:6px}
 .lwf{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .lwf button{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 12px;font-size:13px;font-weight:600;min-height:40px}
 .nt a{color:inherit;text-decoration:none}

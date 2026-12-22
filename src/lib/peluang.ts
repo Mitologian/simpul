@@ -1,5 +1,7 @@
 import "server-only";
-import { PELUANG_AKTIF } from "./tahap-peluang";
+import { PELUANG_AKTIF, type Kabar } from "./tahap-peluang";
+import { hariIni } from "./format";
+import { SUMBER_UPDATE } from "./sesi-dasar";
 import { and, asc, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { bacaJSON, tanya } from "./ai";
@@ -87,10 +89,37 @@ export async function daftarPeluang(status: string[] = PELUANG_AKTIF, limit = 20
   return db.select({ x: s.peluang, p: s.profiles }).from(s.peluang)
     .innerJoin(s.profiles, eq(s.profiles.id, s.peluang.profileId))
     .where(and(isNull(s.profiles.dihapusAt), sql`${s.peluang.status} in ${status}`))
-    .orderBy(sql`case when ${s.peluang.status} = 'dikejar' then 0 else 1 end`, desc(s.peluang.skor), asc(s.peluang.createdAt)).limit(limit);
+    .orderBy(sql`case when ${s.peluang.status} in ('dikejar', 'ditawarkan') then 0 else 1 end`, desc(s.peluang.skor), asc(s.peluang.createdAt)).limit(limit);
 }
 
 export async function sisaBelumDinilai() {
   const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(s.profiles).where(and(isNull(s.profiles.dihapusAt), or(isNull(s.profiles.peluangCekAt), sql`${s.profiles.updatedAt} > ${s.profiles.peluangCekAt}`)));
   return r?.n ?? 0;
+}
+
+/** Kabar tiap peluang yang ditawarkan: jadwal dan catatan 121 sejak ditawarkan. Sumbernya hanya satu, modul 121. */
+export async function kabarPeluang(xs: (typeof s.peluang.$inferSelect)[]) {
+  const hasil = new Map<string, Kabar>();
+  if (!xs.length) return hasil;
+  const ids = [...new Set(xs.map((x) => x.profileId))];
+  const [jadwal, sesi] = await Promise.all([
+    db.select().from(s.schedules).where(and(isNull(s.schedules.batalAt), sql`${s.schedules.profileId} in ${ids}`)).orderBy(asc(s.schedules.mulai)),
+    db.select().from(s.sessions121).where(sql`${s.sessions121.profileId} in ${ids}`).orderBy(desc(s.sessions121.tanggal), desc(s.sessions121.createdAt)),
+  ]);
+  const kini = new Date();
+  for (const x of xs) {
+    const j = jadwal.filter((r) => r.profileId === x.profileId);
+    const c = sesi.filter((r) => r.profileId === x.profileId);
+    const batas = new Date(Math.max(x.updatedAt.getTime(), kini.getTime() - 14 * 864e5));
+    const lewat = j.filter((r) => r.mulai < kini && r.mulai >= batas).at(-1);
+    const dicatat = lewat && c.some((r) => r.sumber !== SUMBER_UPDATE && r.tanggal >= hariIni(lewat.mulai));
+    const akhir = c.find((r) => r.createdAt >= x.updatedAt);
+    const k = (akhir?.catatan ?? {}) as Record<string, string>;
+    hasil.set(x.id, {
+      jadwal: j.find((r) => r.mulai >= kini)?.mulai,
+      terlewat: lewat && !dicatat ? lewat.mulai : undefined,
+      sesi: akhir ? { tanggal: akhir.tanggal, inti: (k.dibahas || k.kabar || k.peluang || k.notes || "").slice(0, 140) } : undefined,
+    });
+  }
+  return hasil;
 }

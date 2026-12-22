@@ -2,11 +2,11 @@ import Link from "next/link";
 import { daftarSimpul, JALAN } from "@/lib/data";
 import { setujuiSimpul } from "@/lib/aksi";
 import { Pasangan, TombolLewati, JALUR, LABEL_STATUS } from "@/components/kartu";
-import { depan, rp, waUrl } from "@/lib/format";
-import { daftarPeluang, sisaBelumDinilai } from "@/lib/peluang";
-import { JENIS_PELUANG, type JenisPeluang } from "@/lib/peluang-dasar";
-import { ALASAN_TIDAK_COCOK, ALASAN_TIDAK_JADI, LABEL_PELUANG, PELUANG_AKTIF, STATUS_PELUANG, tahapPeluang, tombolBerhasil } from "@/lib/tahap-peluang";
-import { cariPeluangSekarang, ubahStatusPeluang } from "@/lib/aksi-peluang";
+import { rp } from "@/lib/format";
+import { daftarPeluang, kabarPeluang, sisaBelumDinilai } from "@/lib/peluang";
+import { PELUANG_AKTIF, tahapPeluang } from "@/lib/tahap-peluang";
+import { KartuPeluang } from "@/components/kartu-peluang";
+import { cariPeluangSekarang } from "@/lib/aksi-peluang";
 import { aiAktif } from "@/lib/ai";
 import { isNull } from "drizzle-orm";
 import { db, schema as s } from "@/db";
@@ -15,81 +15,33 @@ import { TabPembeli } from "./tab-pembeli";
 
 const TAHAP = ["japri", "grup", "bertemu", "proposal", "deal"];
 
-/** Alasan sebagai tombol: sekali tekan langsung tersimpan. */
-function TutupPeluang({ id, status, label, tanya, alasan }: { id: string; status: "dilewati" | "gagal"; label: string; tanya: string; alasan: string[] }) {
-  return (
-    <details className="lw">
-      <summary className="btn sm gray">{label}</summary>
-      <form action={ubahStatusPeluang.bind(null, id, status)} className="lwf">
-        <span className="sub" style={{ flexBasis: "100%" }}>{tanya} Pilih satu, kartu ini langsung ditutup dan AI belajar dari alasannya.</span>
-        {alasan.map((a) => <button key={a} name="alasan" value={a}>{a}</button>)}
-      </form>
-    </details>
-  );
-}
-
-function KartuPeluang({ x, p }: Awaited<ReturnType<typeof daftarPeluang>>[number]) {
-  const t = tahapPeluang(x);
-  const ke = (status: string, label: string, utama = false) => <form action={ubahStatusPeluang.bind(null, x.id, status)}><button className={`btn sm${utama ? "" : " line"}`}>{label}</button></form>;
-  return (
-    <div className="card">
-      <Link href={`/network/${p.id}`} prefetch={false} style={{ color: "inherit" }}><b style={{ fontSize: 15 }}>{p.nama}</b></Link>
-      <span className="sub"> · {p.bisnis}</span>
-      <div style={{ marginTop: 4 }}><b>{x.produk}</b></div>
-      <p className="sub" style={{ marginTop: 3 }}>{x.alasan}</p>
-      {x.langkah && ["baru", "dikejar"].includes(t) && <p style={{ marginTop: 6, fontSize: 14 }}>Saran langkah: {x.langkah}</p>}
-      <div className="row" style={{ marginTop: 7, gap: 5 }}>
-        <span className="tag">skor {x.skor}</span><span className="tag n">{JENIS_PELUANG[x.jenis as JenisPeluang] ?? x.jenis}</span>
-        {!PELUANG_AKTIF.includes(t) && <span className={`tag ${t === "berhasil" ? "g" : "y"}`}>{LABEL_PELUANG[t]}{x.catatan ? `: ${x.catatan}` : ""}</span>}
-      </div>
-      <div className="row" style={{ marginTop: 12, gap: 6 }}>
-        {t === "baru" && <>{ke("dikejar", "Mau saya dekati", true)}{ke("ditawarkan", "Sudah saya tawarkan")}<TutupPeluang id={x.id} status="dilewati" label="Tidak cocok" tanya="Kenapa tidak cocok?" alasan={ALASAN_TIDAK_COCOK} /></>}
-        {t === "dikejar" && <>{ke("ditawarkan", "Sudah saya tawarkan", true)}<TutupPeluang id={x.id} status="dilewati" label="Tidak cocok" tanya="Kenapa tidak cocok?" alasan={ALASAN_TIDAK_COCOK} /></>}
-        {t === "ditawarkan" && <>{ke("berhasil", tombolBerhasil(x.jenis), true)}<TutupPeluang id={x.id} status="gagal" label="Tidak jadi" tanya="Kenapa tidak jadi?" alasan={ALASAN_TIDAK_JADI} /></>}
-        {!PELUANG_AKTIF.includes(t) && ke("baru", "Buka lagi")}
-      </div>
-      {["dikejar", "ditawarkan"].includes(t) && (
-        <div className="row" style={{ marginTop: 8, gap: 6 }}>
-          {p.wa && <a className="btn sm wa" target="_blank" rel="noopener" href={waUrl(p.wa, `Halo ${depan(p.nama)}, `)}>WhatsApp</a>}
-          <Link className="btn sm line" prefetch={false} href={`/network/${p.id}/sesi?jenis=luar`}>Catat obrolan</Link>
-        </div>
-      )}
-    </div>
-  );
-}
-
 async function UntukCoach({ cari }: { cari?: string }) {
-  const [semua, sisa] = await Promise.all([daftarPeluang([...STATUS_PELUANG]), sisaBelumDinilai()]);
+  const [semua, sisa] = await Promise.all([daftarPeluang([...PELUANG_AKTIF, "berhasil", "gagal", "dilewati"], 500), sisaBelumDinilai()]);
   const [baru, dinilai, galat] = (cari ?? "").split(":");
   const di = (...t: string[]) => semua.filter((d) => t.includes(tahapPeluang(d.x)));
-  const bagian: [string, string, typeof semua][] = [
-    ["Menunggu jawaban dia", "Sudah Coach tawarkan. Tandai kalau sudah ada hasilnya.", di("ditawarkan")],
-    ["Sedang didekati", "Hubungi atau ajak 121. Setelah menawarkan, tekan Sudah saya tawarkan.", di("dikejar")],
-  ];
-  const lain = di("baru"), tutup = di("berhasil", "gagal", "dilewati").sort((a, b) => b.x.updatedAt.getTime() - a.x.updatedAt.getTime()).slice(0, 30);
+  const jalan = di("ditawarkan"), usulan = di("baru");
+  const arsip = di("berhasil", "gagal", "dilewati").sort((a, b) => b.x.updatedAt.getTime() - a.x.updatedAt.getTime());
+  const kabar = await kabarPeluang(jalan.map((d) => d.x));
+  const n = (t: string) => arsip.filter((d) => tahapPeluang(d.x) === t).length;
   return (
     <>
-      <p className="hint" style={{ marginTop: 8, maxWidth: 720 }}>Siapa di network yang bisa jadi klien Coach, diajak kerja sama, atau membukakan pintu. Dicari otomatis tiap malam.</p>
-      <p className="sub" style={{ marginTop: 6, maxWidth: 720 }}>Alurnya: Usulan baru → Sedang didekati → Menunggu jawaban dia → Berhasil atau Tidak jadi.</p>
+      <p className="hint" style={{ marginTop: 8, maxWidth: 720 }}>Siapa di network yang bisa jadi klien Coach, diajak kerja sama, atau membukakan pintu. Pilih Tawarkan atau Lewati. Yang ditawarkan lanjut ke 121, lalu Deal atau Loss.</p>
       {cari && <p className="hint" role="status" style={{ marginTop: 8 }}>{galat ? decodeURIComponent(galat) : `${dinilai} profil dinilai, ${baru} peluang baru.`}</p>}
       <div className="row" style={{ marginTop: 10 }}>
-        <form action={cariPeluangSekarang}><button className="btn sm" disabled={!aiAktif() || sisa === 0}>Cari peluang sekarang</button></form>
-        <span className="sub">{sisa ? `${sisa} profil belum dinilai. Sekali tekan menilai sampai 36 profil.` : "Semua profil sudah dinilai."}</span>
+        <form action={cariPeluangSekarang}><button className="btn sm line" disabled={!aiAktif() || sisa === 0}>Cari peluang sekarang</button></form>
+        <span className="sub">{sisa ? `${sisa} profil belum dinilai. Sekali tekan menilai sampai 36 profil.` : "Semua profil sudah dinilai. Dicari lagi otomatis tiap malam."}</span>
       </div>
-      {bagian.filter(([, , d]) => d.length).map(([judul, ket, d]) => (
-        <section key={judul}>
-          <div className="sec">{judul}<span className="c">{d.length}</span></div>
-          <p className="sub" style={{ margin: "2px 0 8px" }}>{ket}</p>
-          <div className="pgrid">{d.map((y) => <KartuPeluang key={y.x.id} {...y} />)}</div>
-        </section>
-      ))}
-      <div className="sec">Usulan baru<span className="c">{lain.length}</span></div>
-      {lain.length === 0 && <p className="empty-note">Belum ada. Tekan Cari peluang sekarang, atau tunggu kerja malam.</p>}
-      <div className="pgrid">{lain.map((d) => <KartuPeluang key={d.x.id} {...d} />)}</div>
-      {tutup.length > 0 && (
+      {jalan.length > 0 && <>
+        <div className="sec">Sedang ditawarkan<span className="c">{jalan.length}</span></div>
+        <div className="pgrid">{jalan.map((d) => <KartuPeluang key={d.x.id} {...d} kabar={kabar.get(d.x.id)} />)}</div>
+      </>}
+      <div className="sec">Usulan baru<span className="c">{usulan.length}</span></div>
+      {usulan.length === 0 && <p className="empty-note">Belum ada. Tekan Cari peluang sekarang, atau tunggu kerja malam.</p>}
+      <div className="pgrid">{usulan.map((d) => <KartuPeluang key={d.x.id} {...d} />)}</div>
+      {arsip.length > 0 && (
         <details style={{ marginTop: 20 }}>
-          <summary className="btn sm line" style={{ display: "inline-flex" }}>Lihat yang sudah selesai ({tutup.length})</summary>
-          <div className="pgrid" style={{ marginTop: 10 }}>{tutup.map((d) => <KartuPeluang key={d.x.id} {...d} />)}</div>
+          <summary className="btn sm line" style={{ display: "inline-flex" }}>Arsip: {n("berhasil")} deal, {n("gagal")} loss, {n("dilewati")} dilewati</summary>
+          <div className="pgrid" style={{ marginTop: 10 }}>{arsip.slice(0, 60).map((d) => <KartuPeluang key={d.x.id} {...d} />)}</div>
         </details>
       )}
     </>

@@ -7,13 +7,12 @@ import { wajibCoach } from "./auth";
 import { cariPeluang } from "./peluang";
 import { STATUS_PELUANG } from "./tahap-peluang";
 
-
 export async function ubahStatusPeluang(id: string, status: string, form?: FormData) {
   await wajibCoach();
   if (!(STATUS_PELUANG as readonly string[]).includes(status)) return;
   const alasan = form ? String(form.get("alasan") ?? "").trim().slice(0, 120) : "";
   await db.update(s.peluang).set({ status, catatan: ["dilewati", "gagal"].includes(status) ? alasan || null : null, updatedAt: new Date() }).where(eq(s.peluang.id, id));
-  revalidatePath("/simpul");
+  revalidatePath("/", "layout");
 }
 
 export async function cariPeluangSekarang() {

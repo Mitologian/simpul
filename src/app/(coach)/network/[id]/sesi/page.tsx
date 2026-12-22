@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { wajibCoach } from "@/lib/auth";
 import { hapusSesi, simpanSesi } from "@/lib/aksi-sesi";
 import { ISIAN_SESI, SUMBER_UPDATE } from "@/lib/sesi-dasar";
 import { DALAM, depan, hariIni, tgl } from "@/lib/format";
+import { ALASAN_LOSS, PELUANG_DITAWARKAN } from "@/lib/tahap-peluang";
 import { geserHari } from "@/lib/rujukan";
 
 /** Catat pertemuan lanjutan tanpa form profil, atau ubah catatan lama (?s=id). */
@@ -21,6 +22,7 @@ export default async function CatatSesi({ params, searchParams }: { params: Prom
   const ke = semua.filter((x) => x.sumber !== SUMBER_UPDATE).length + 1;
   const luar = ubah ? ubah.sumber === SUMBER_UPDATE : sp.jenis === "luar";
   const akhir = semua[0];
+  const tawaran = ubah ? [] : await db.select().from(s.peluang).where(and(eq(s.peluang.profileId, id), inArray(s.peluang.status, PELUANG_DITAWARKAN)));
   const c = (ubah?.catatan ?? {}) as Record<string, string>;
   return (
     <div style={{ maxWidth: 560, margin: "0 auto" }}>
@@ -47,6 +49,16 @@ export default async function CatatSesi({ params, searchParams }: { params: Prom
           <div key={k}>
             <label className="l" htmlFor={`s-${k}`}>{label}</label>
             <textarea id={`s-${k}`} name={k} rows={3} defaultValue={c[k] ?? ""} placeholder={contoh} maxLength={4000} />
+          </div>
+        ))}
+        {tawaran.map((x) => (
+          <div key={x.id}>
+            <label className="l" htmlFor={`s-p-${x.id}`}>Tawaran Coach: {x.produk}</label>
+            <select id={`s-p-${x.id}`} name={`peluang_${x.id}`} defaultValue="">
+              <option value="">Masih jalan</option>
+              <option value="berhasil">Deal</option>
+              {ALASAN_LOSS.map((a) => <option key={a} value={`gagal:${a}`}>Loss: {a}</option>)}
+            </select>
           </div>
         ))}
         <label className="l" htmlFor="s-next">Langkah berikutnya?</label>

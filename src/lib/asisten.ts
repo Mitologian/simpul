@@ -1,3 +1,4 @@
+import { LABEL_PELUANG, tahapPeluang } from "./tahap-peluang";
 import "server-only";
 import { FEE_AKTIF } from "./fitur";
 import { jumlahSimpulPembeliBaru } from "./simpul-pembeli";
@@ -68,7 +69,7 @@ export const ALAT_ASISTEN: Alat[] = [
       const rows = (await daftarPeluang(["baru", "dikejar", "ditawarkan"], 200)).filter(({ x, p }) => (!i.jenis || x.jenis === i.jenis) && (!t || `${p.nama} ${p.bisnis} ${x.produk}`.toLowerCase().includes(t)));
       return {
         jumlah: rows.length,
-        hasil: rows.slice(0, 25).map(({ x, p }) => ({ nama: p.nama, bisnis: p.bisnis, jenis: x.jenis, produk: x.produk, alasan: x.alasan, langkah: x.langkah, skor: x.skor, status: x.status })),
+        hasil: rows.slice(0, 25).map(({ x, p }) => ({ nama: p.nama, bisnis: p.bisnis, jenis: x.jenis, produk: x.produk, alasan: x.alasan, langkah: x.langkah, skor: x.skor, status: LABEL_PELUANG[tahapPeluang(x)] })),
         ...(i.brief ? { brief: (await bacaBrief()).teks } : {}),
       };
     },

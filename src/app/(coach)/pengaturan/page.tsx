@@ -222,7 +222,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
 
       <form action={simpanTeks.bind(null, "panduan_peluang")} className="card" style={{ marginTop: 12 }}>
         <b>Panduan membaca peluang</b>
-        <p className="sub" style={{ marginTop: 4 }}>Cara AI menilai: tanda beli, pengambil keputusan, produk yang pas, skor. {panduan.bawaan ? "Versi 2, sudah disesuaikan dengan 8 buku sales. Silakan dikoreksi." : "Memakai versi yang Coach simpan. Kosongkan lalu simpan untuk kembali ke versi bawaan terbaru."} AI juga belajar dari pilihan Coach di kartu peluang (didekati, ditawarkan, berhasil, tidak cocok, tidak jadi) beserta alasannya.</p>
+        <p className="sub" style={{ marginTop: 4 }}>Cara AI menilai: tanda beli, pengambil keputusan, produk yang pas, skor. {panduan.bawaan ? "Versi 2, sudah disesuaikan dengan 8 buku sales. Silakan dikoreksi." : "Memakai versi yang Coach simpan. Kosongkan lalu simpan untuk kembali ke versi bawaan terbaru."} AI juga belajar dari pilihan Coach di kartu peluang (Tawarkan, Lewati, Deal, Loss) beserta alasannya.</p>
         {sp.panduan && <p className="hint" role="status" style={{ marginTop: 8 }}>Tersimpan.</p>}
         <textarea name="teks" rows={14} defaultValue={panduan.teks} aria-label="Panduan membaca peluang" style={{ marginTop: 8 }} />
         <label className="row small" style={{ marginTop: 8 }}><input type="checkbox" name="ulang" value="1" /> Nilai ulang semua profil</label>

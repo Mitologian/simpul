@@ -1,12 +1,13 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { wajibCoach } from "./auth";
 import { labelChapter } from "./bni";
 import { hariIni } from "./format";
 import { geserHari } from "./rujukan";
+import { bacaHasil } from "./tahap-peluang";
 import { ISIAN_SESI, SUMBER_UPDATE, pecahJanji } from "./sesi-dasar";
 
 const tglSah = (t: string) => /^\d{4}-\d{2}-\d{2}$/.test(t) && !Number.isNaN(Date.parse(t));
@@ -23,8 +24,9 @@ export async function simpanSesi(profileId: string, sesiId: string | null, form:
   const nextStep = t("next", 300) || null;
   const janji = pecahJanji(t("janji", 2000));
   const refMasuk = form.get("refMasuk") === "1", refKeluar = form.get("refKeluar") === "1";
+  const hasil = sesiId ? [] : [...form.entries()].flatMap(([k, v]) => { const h = k.startsWith("peluang_") ? bacaHasil(String(v)) : null; return h ? [{ id: k.slice(8), ...h }] : []; });
   const alamat = `/network/${profileId}/sesi`;
-  if (!sesiId && !Object.values(isi).some(Boolean) && !nextStep && !janji.length && !refMasuk && !refKeluar) redirect(`${alamat}?galat=1${luar ? "&jenis=luar" : ""}`);
+  if (!sesiId && !Object.values(isi).some(Boolean) && !nextStep && !janji.length && !refMasuk && !refKeluar && !hasil.length) redirect(`${alamat}?galat=1${luar ? "&jenis=luar" : ""}`);
 
   const dalam = Number(form.get("kedalaman"));
   await db.transaction(async (tx) => {
@@ -44,6 +46,8 @@ export async function simpanSesi(profileId: string, sesiId: string | null, form:
       const batas = tglSah(batasIsi) ? batasIsi : geserHari(hariIni(), 3);
       if (janji.length) await tx.insert(s.janji).values(janji.map((teks) => ({ profileId, sesiId: baru.id, jenis: "janji", teks, batas })));
       const ref = (arah: "masuk" | "keluar") => tx.insert(s.referrals).values({ profileId, tanggal, arah, deskripsi: luar ? "Dicatat dari obrolan di luar 121" : "Dicatat saat 121" });
+      // Hasil tawaran ditutup dari catatan yang sama, tidak perlu ditandai lagi di Simpul.
+      for (const h of hasil) await tx.update(s.peluang).set({ status: h.status, catatan: h.catatan, updatedAt: new Date() }).where(and(sql`${s.peluang.id}::text = ${h.id}`, eq(s.peluang.profileId, profileId)));
       if (refMasuk) await ref("masuk");
       if (refKeluar) await ref("keluar");
     }

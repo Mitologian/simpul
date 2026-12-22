@@ -20,7 +20,7 @@ const teks = (v: unknown, n: number) => (typeof v === "string" ? v : "").replace
 /** Susun bahan presentasi mingguan BNI: satu permintaan rujukan berbentuk gejala, plus naskah sekitar 60 detik. */
 export async function buatBahanBNI(): Promise<{ ok: true; teks: string } | { ok: false; galat: string }> {
   const [brief, ilmu, peluang, lalu] = await Promise.all([
-    bacaBrief(), bacaPengetahuan(), daftarPeluang(["baru", "dikejar"], 15),
+    bacaBrief(), bacaPengetahuan(), daftarPeluang(["baru", "dikejar", "ditawarkan"], 15),
     db.select({ isi: s.chatMessages.isi }).from(s.chatMessages).where(eq(s.chatMessages.jenis, "bni_mingguan")).orderBy(desc(s.chatMessages.createdAt)).limit(4),
   ]);
   const sistem = `Kamu menyiapkan bahan presentasi mingguan BNI (sekitar 60 detik) untuk Coach Dedy Dahlan.

@@ -42,7 +42,7 @@ export type Keputusan = { status: string; catatan: string | null; produk: string
 /** Contoh keputusan Coach terbaru, supaya AI belajar seleranya. */
 export function teksKeputusan(k: Keputusan[]) {
   if (!k.length) return "";
-  const label: Record<string, string> = { dikejar: "DIKEJAR", ditawarkan: "SUDAH DITAWARKAN", berhasil: "BERHASIL", gagal: "TIDAK JADI", dilewati: "DILEWATI" };
+  const label: Record<string, string> = { dikejar: "DITAWARKAN", ditawarkan: "DITAWARKAN", berhasil: "DEAL", gagal: "LOSS", dilewati: "DILEWATI" };
   return k.map((x) => `- [${label[x.status] ?? x.status}${["dilewati", "gagal"].includes(x.status) && x.catatan ? `: ${x.catatan}` : ""}] ${x.produk} (${x.jenis}) untuk ${x.nama}, ${x.bisnis}${x.industri ? `, ${x.industri}` : ""}`).join("\n");
 }
 

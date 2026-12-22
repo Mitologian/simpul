@@ -24,7 +24,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 /* Teks tetap: Indonesia sebagai kunci, Inggris sebagai isi. */
 const EN = {
   'Mari berkenalan': "Let's connect", 'Senang berkenalan': 'Nice to meet you', Nama: 'Name', Bisnis: 'Business', Pekerjaan: 'What you do', Perusahaan: 'Company', 'Pemilik bisnis': 'Business owner', Lainnya: 'Other', 'Pilih chapter': 'Choose chapter', 'Chapter lain': 'Other chapter', 'Pilih dari daftar': 'Choose from list', 'Ketik nama chapter': 'Type your chapter',
-  'Kita kenal dari mana?': 'How do we know each other?', 'Simpan dan lanjut': 'Save and continue', 'Menyimpan': 'Saving', 'Lihat profil dulu': 'View profile first', 'Lihat Biogains dulu': 'View Biogains first',
+  'Kita kenal dari mana?': 'How do we know each other?', 'Simpan dan lanjut': 'Save and continue', 'Menyimpan': 'Saving',
   'Data ini hanya dipakai Coach Dedy untuk menghubungi Anda kembali.': 'Coach Dedy only uses this to get back to you.',
   'Isi nama Anda.': 'Enter your name.', 'Nomor WhatsApp belum lengkap.': 'That WhatsApp number looks incomplete.', 'Isi nama bisnis atau perusahaan.': 'Enter your business or company name.', 'Pilih atau ketik chapter Anda.': 'Choose or type your chapter.', 'Pilih salah satu.': 'Choose one.',
   'Belum tersimpan. Periksa koneksi, lalu coba lagi.': 'Not saved yet. Check your connection and try again.', 'Sedang ramai. Coba lagi beberapa menit lagi.': 'It is busy right now. Try again in a few minutes.',
@@ -34,6 +34,11 @@ const EN = {
 };
 let saya = null;
 try { if (!pratinjau) saya = JSON.parse(localStorage.getItem(KUNCI)); } catch { /* penyimpanan dimatikan */ }
+// Link langsung untuk orang yang sudah dikenal Coach: tanpa isian. Tidak diingat, supaya kartu nama biasa tetap meminta isian.
+if (mulai.langsung) {
+  saya ??= { nama: '', bisnis: '', asal: 'bni', giliran: null };
+  if (!location.hash) history.replaceState(null, '', '#biogains');
+}
 const ingat = () => { try { if (!pratinjau) { if (saya) localStorage.setItem(KUNCI, JSON.stringify(saya)); else localStorage.removeItem(KUNCI); } } catch { /* tidak apa-apa */ } };
 let lang = 'id';
 try { lang = localStorage.getItem(KUNCI + '-bahasa') === 'en' ? 'en' : 'id'; } catch { /* bawaan */ }
@@ -47,7 +52,7 @@ const gb = (f) => `style="background-image:url('${esc(f)}')"`;
 const lgb = () => `<div class="lgb" role="group" aria-label="${_('Bahasa')}">${['id', 'en'].map((l) => `<button type="button" data-lang="${l}" aria-pressed="${lang === l}">${l.toUpperCase()}</button>`).join('')}</div>`;
 const halus = matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth';
 const waLink = () => {
-  const n = !saya ? '' : lang === 'en' ? `Hi Coach Dedy, I'm ${saya.nama}${saya.bisnis ? ` from ${saya.bisnis}` : ''}. Nice to meet you!` : `Halo Coach Dedy, saya ${saya.nama}${saya.bisnis ? ` dari ${saya.bisnis}` : ''}. Senang berkenalan!`;
+  const n = !saya?.nama ? '' : lang === 'en' ? `Hi Coach Dedy, I'm ${saya.nama}${saya.bisnis ? ` from ${saya.bisnis}` : ''}. Nice to meet you!` : `Halo Coach Dedy, saya ${saya.nama}${saya.bisnis ? ` dari ${saya.bisnis}` : ''}. Senang berkenalan!`;
   return `https://wa.me/${NOMOR}${n ? `?text=${encodeURIComponent(n)}` : ''}`;
 };
 let waktuKabar;
@@ -70,21 +75,21 @@ const LAYAR = {
     <div class="ch" role="group" aria-label="${_('Kita kenal dari mana?')}">${ASAL.map(([k, l]) => `<button type="button" data-asal="${k}" class="${k === isian.asal ? 'on' : ''}" aria-pressed="${k === isian.asal}">${_(l)}</button>`).join('')}</div>
     <input class="jbk" name="situs" tabindex="-1" autocomplete="off" aria-hidden="true">
     <p class="glt" role="alert">${_(galat)}</p>
-    <button class="cta" ${sibuk ? 'disabled' : ''}>${_(sibuk ? 'Menyimpan' : 'Simpan dan lanjut')}</button>${isian.asal === 'bni' ? `<a class="ln" href="#biogains">${_('Lihat Biogains dulu')}</a>` : `<a class="ln" href="/hi/profil">${_('Lihat profil dulu')}</a>`}<p class="ktr">${_('Data ini hanya dipakai Coach Dedy untuk menghubungi Anda kembali.')}</p></form></div>`],
+    <button class="cta" ${sibuk ? 'disabled' : ''}>${_(sibuk ? 'Menyimpan' : 'Simpan dan lanjut')}</button><p class="ktr">${_('Data ini hanya dipakai Coach Dedy untuk menghubungi Anda kembali.')}</p></form></div>`],
   link: () => {
-    const j = saya?.asal === 'bni' ? 'bni' : 'non', d = D[j], K = d.kartu.filter((c) => c.on && c.u), nama = esc((saya?.nama ?? '').split(' ')[0]), sub = T(d.sub);
-    const atas = j === 'bni' ? `<div class="top"><div><i></i><span><h1 class="j">${T(d.sapa)} ${nama}</h1><p class="s">${sub}</p></span>${lgb()}</div></div>`
-      : `<div class="hd"><span><h1 class="j">${T(d.sapa)}<br>${nama}</h1>${sub ? `<p class="s">${sub}</p>` : ''}</span><div class="kn">${lgb()}<img src="/kartu/img/tanda-tangan.webp" alt="Tanda tangan Dedy Dahlan" width="92" height="45"></div></div>`;
+    const j = saya?.asal === 'bni' ? 'bni' : 'non', d = D[j], K = d.kartu.filter((c) => c.on && c.u), nama = esc((saya?.nama ?? '').split(' ')[0]), sub = nama ? T(d.sub) : T(D.peran), sapa = nama ? `${T(d.sapa)}${j === 'bni' ? ' ' : '<br>'}${nama}` : 'Dedy Dahlan';
+    const atas = j === 'bni' ? `<div class="top"><div><i></i><span><h1 class="j">${sapa}</h1><p class="s">${sub}</p></span>${lgb()}</div></div>`
+      : `<div class="hd"><span><h1 class="j">${sapa}</h1>${sub ? `<p class="s">${sub}</p>` : ''}</span><div class="kn">${lgb()}<img src="/kartu/img/tanda-tangan.webp" alt="Tanda tangan Dedy Dahlan" width="92" height="45"></div></div>`;
     const giliran = saya?.giliran ? `<a class="gt" ${luar(saya.giliran)}><span><b>${_('Giliran Anda')}</b><small>${_(saya.asal === 'perusahaan' ? 'Ceritakan kebutuhan Anda, sekitar 2 menit. Saya bantu carikan yang tepat.' : 'Lengkapi profil bisnis, sekitar 3 menit, supaya saya bisa mencarikan referral.')}</small></span>${ik('kan')}</a>` : '';
     return [j === 'bni' ? 'gm' : 'gc', `<div class="gul">${atas}<div class="pb"><div class="aks"><a ${luar(waLink())}><i>${ik('wa')}</i>WhatsApp</a><a href="/kartu/dedy-dahlan.vcf" download="Coach-Dedy-Dahlan.vcf"><i>${ik('kontak')}</i>${_('Simpan')}</a><button data-bagi><i>${ik('bagi')}</i>${_('Bagikan')}</button><button data-web aria-haspopup="dialog"><i>${ik('web')}</i>Website</button></div>
     ${K.length ? `<div class="gsr"><div class="krs" tabindex="0" role="group" aria-label="${_('Kartu link, geser ke samping')}">${K.map(poster).join('')}</div>${K.length > 1 ? `<button class="pnh" aria-label="${_('Kartu berikutnya')}">${ik('kan')}</button><div class="ttg" aria-hidden="true">${K.map((x, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}</div>` : ''}
-    ${giliran}<div class="sos"><a ${luar('https://www.linkedin.com/in/dedydahlan/')} aria-label="LinkedIn">${ik('li')}</a><a ${luar('https://www.instagram.com/dedydahlan/')} aria-label="Instagram">${ik('ig')}</a><a ${luar('https://www.youtube.com/dedydahlan')} aria-label="YouTube">${ik('yt')}</a></div><button class="ln" data-ulang>${_('Bukan Anda? Isi ulang')}</button></div></div>`];
+    ${giliran}<div class="sos"><a ${luar('https://www.linkedin.com/in/dedydahlan/')} aria-label="LinkedIn">${ik('li')}</a><a ${luar('https://www.instagram.com/dedydahlan/')} aria-label="Instagram">${ik('ig')}</a><a ${luar('https://www.youtube.com/dedydahlan')} aria-label="YouTube">${ik('yt')}</a></div><button class="ln" data-ulang>${_(nama ? 'Bukan Anda? Isi ulang' : 'Mari berkenalan')}</button></div></div>`];
   },
   biogains: () => {
     const g = D.bio.find((x) => x.k === bagian) ?? D.bio[0], n = D.bio.findIndex((x) => x.k === g.k), lanjut = D.bio[n + 1];
-    return ['ga', `<div class="kp"><a class="bk" href="${saya ? '#link' : '#isian'}" aria-label="${_('Kembali')}">${ik('kir')}</a><span class="bni">BNI</span><div><b>Dedy Dahlan</b><small>Bio GAINS</small></div>${lgb()}<a class="wab" ${luar(waLink())} aria-label="WhatsApp">${ik('wa')}</a></div>
+    return ['ga', `<div class="kp"><a class="bk" href="#link" aria-label="${_('Kembali')}">${ik('kir')}</a><span class="bni">BNI</span><div><b>Dedy Dahlan</b><small>Bio GAINS</small></div>${lgb()}<a class="wab" ${luar(waLink())} aria-label="WhatsApp">${ik('wa')}</a></div>
     <div class="gul" id="isi-bio"><div class="bnr"></div><div class="pb"><h1 class="j">${T(g.judul)}</h1>${g.k === 'rujuk' ? isiRujuk(g) : g.blok.map(blok).join('')}
-    ${lanjut ? `<button class="gt" data-bag="${lanjut.k}"><span><small>${_('Berikutnya:')}</small><b>${T(lanjut.judul)}</b></span>${ik('kan')}</button>` : ''}${saya ? '' : `<a class="cta" href="#isian">${_('Mari berkenalan')}</a>`}</div></div>
+    ${lanjut ? `<button class="gt" data-bag="${lanjut.k}"><span><small>${_('Berikutnya:')}</small><b>${T(lanjut.judul)}</b></span>${ik('kan')}</button>` : ''}</div></div>
     <nav class="tab" aria-label="Bio GAINS">${NAV.map(([k, l]) => `<button data-bag="${k}" class="${k === g.k ? 'on' : ''}" ${k === g.k ? 'aria-current="true"' : ''}>${ik(k)}${_(l)}</button>`).join('')}</nav>`];
   },
 };
@@ -113,7 +118,8 @@ let kini = '', sudahAyun = false;
 const akar = $('#akar');
 function pilihLayar() {
   const h = location.hash.slice(1);
-  if (h === 'biogains') return 'biogains';
+  // Tamu mengisi dulu (keputusan Coach, 22 Des 2026). Link langsung ke Biogains juga lewat isian.
+  if (h === 'biogains') return saya || pratinjau ? 'biogains' : 'isian';
   if (h === 'isian') return 'isian';
   return saya ? 'link' : 'cover';
 }

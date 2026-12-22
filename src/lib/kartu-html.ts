@@ -1,7 +1,7 @@
 import "server-only";
 import { bacaIsiKartu, chapterKartu } from "./kartu";
 
-const FONT = "https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300..600&family=Montserrat:wght@300..600&family=Plus+Jakarta+Sans:wght@300..600&display=swap";
+const FONT = "https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300..600&family=Bebas+Neue&family=Montserrat:wght@300..800&family=Plus+Jakarta+Sans:wght@300..600&display=swap";
 const KEPALA = { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "content-security-policy": "frame-ancestors 'self'", "x-robots-tag": "noindex" };
 
 export const balasHtml = (html: string) => new Response(html, { headers: KEPALA });

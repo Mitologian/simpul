@@ -11,7 +11,10 @@ export const PROFIL_HTML = `<!doctype html>
 <title>Coach Dedy Dahlan | I help people connect</title>
 <meta name="description" content="Coach Dedy Dahlan membantu Anda membangun hubungan yang diingat, disukai, dan dipercaya. Simpan kontak dan terhubung lewat WhatsApp.">
 <meta name="theme-color" content="#1a1410">
-<link rel="icon" href="/kartu/img/dd.png">
+<link rel="icon" href="/kartu/ikon/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/kartu/ikon/favicon-32.png">
+<link rel="apple-touch-icon" href="/kartu/ikon/apple-touch-icon.png">
+<link rel="manifest" href="/kartu/ikon/kartu.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Coach Dedy Dahlan | I help people connect">
 <meta property="og:description" content="Coach, penulis, dan pembicara. Simpan kontak dan terhubung lewat WhatsApp.">

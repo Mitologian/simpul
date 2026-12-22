@@ -17,7 +17,11 @@ export async function halamanKartu(asal: "bni" | "", langsung = false) {
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Coach Dedy Dahlan</title><meta name="description" content="I help people connect."><meta name="theme-color" content="#2b2e33">
 <meta property="og:title" content="Coach Dedy Dahlan"><meta property="og:description" content="I help people connect.">
-<link rel="icon" href="/kartu/img/dd.png"><link rel="preload" as="image" href="/kartu/img/cover.jpg">
+<link rel="icon" href="/kartu/ikon/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/kartu/ikon/favicon-32.png">
+<link rel="apple-touch-icon" href="/kartu/ikon/apple-touch-icon.png">
+<link rel="manifest" href="/kartu/ikon/kartu.webmanifest">
+<link rel="preload" as="image" href="/kartu/img/cover.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="${FONT}">
 <link rel="stylesheet" href="/kartu/gaya.css"></head>
 <body><main id="akar"></main><div id="kabar" role="status"></div><noscript>Halaman ini butuh JavaScript. WhatsApp: 0811 2060 043</noscript>

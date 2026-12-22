@@ -32,8 +32,8 @@ const EN = {
   'Belum tersimpan. Periksa koneksi, lalu coba lagi.': 'Not saved yet. Check your connection and try again.', 'Sedang ramai. Coba lagi beberapa menit lagi.': 'It is busy right now. Try again in a few minutes.',
   Simpan: 'Save', Bagikan: 'Share', 'Giliran Anda': 'Your turn', 'Lengkapi profil bisnis, sekitar 3 menit, supaya saya bisa mencarikan referral.': 'Complete your business profile, about 3 minutes, so I can find you referrals.', 'Ceritakan kebutuhan Anda, sekitar 2 menit. Saya bantu carikan yang tepat.': 'Tell me what you need, about 2 minutes. I will help you find the right fit.',
   'Mau ke website yang mana?': 'Which website?', Tutup: 'Close', Kembali: 'Back', 'Kartu berikutnya': 'Next card', 'Kembali ke kartu pertama': 'Back to first card', 'Kartu link, geser ke samping': 'Link cards, swipe sideways', 'Tautan disalin.': 'Link copied.', 'Pesan disalin.': 'Message copied.', 'Belum bisa menyalin di browser ini.': 'Copying is not supported in this browser.', 'Bukan Anda? Isi ulang': 'Not you? Start over',
-  'Bagian {n} dari 5': 'Part {n} of 5', 'Terakhir': 'Last one', 'Chapter, klasifikasi, dan peran saya di BNI': 'My chapter, classification, and roles in BNI', 'Sisi personal dan GAINS saya': 'My personal side and GAINS', 'Apa yang kami kerjakan dan bereskan': 'What we do and what we fix', 'Profesi yang pas untuk kolaborasi': 'Professions I work best with', 'Klien saya dan referral yang saya cari': 'My clients and the referrals I look for', 'Siapa yang cocok dan cara menyebut saya': 'Who fits and how to introduce me',
-  'Cara menyebut saya': 'How to introduce me', 'Mari 121': "Let's have a 1-to-1", 'Kita saling kenal bisnis masing-masing, lalu cari cara saling bantu.': 'We get to know each other\'s business, then find ways to help each other.', 'Ajak 121': 'Ask for a 1-to-1',
+  'Bagian {n} dari 5': 'Part {n} of 5', 'Terakhir': 'Last one', 'Chapter, klasifikasi, dan peran saya di BNI': 'My chapter, classification, and roles in BNI', 'Sisi personal dan GAINS saya': 'My personal side and GAINS', 'Apa yang kami kerjakan dan bereskan': 'What we do and what we fix', 'Profesi yang pas untuk kolaborasi': 'Professions I work best with', 'Klien saya dan referral yang saya cari': 'My clients and the referrals I look for', 'Siapa yang cocok dan cara memperkenalkan saya': 'Who fits and how to introduce me',
+  'Cara memperkenalkan saya': 'How to introduce me', 'Mari 121': "Let's have a 1-to-1", 'Kita saling kenal bisnis masing-masing, lalu cari cara saling bantu.': 'We get to know each other\'s business, then find ways to help each other.', 'Ajak 121': 'Ask for a 1-to-1',
   Klien: 'Clients', 'Bisnis saya': 'My business', 'Kenali saya': 'Get to know me', 'Makin kenal 👍': 'Getting to know me 👍', 'Cara merujuk saya': 'How to refer me', 'Tap di sini': 'Tap here', Salin: 'Copy', 'Tersalin': 'Copied',
   'Dengar kata kuncinya, pilih ukurannya, lalu sebut kalimatnya.': 'Hear the keyword, pick the size, then say the line.', 'Langkah terakhir: kenalkan kita': 'Last step: introduce us', 'Kenalkan, lalu sambungkan. Idealnya WhatsApp bertiga, meeting singkat, atau kasih nomor saya.': 'Introduce us, then connect. Ideally a WhatsApp trio, a short meeting, or share my number.', 'Hubungi saya': 'Contact me', 'Berikutnya:': 'Next:', 'Perbesar foto': 'Enlarge photo', Bahasa: 'Language',
 };
@@ -98,7 +98,7 @@ const LAYAR = {
     const maju = persen === 100 ? (g.k === 'rujuk' ? '' : `<div class="prg"><button class="rjk" data-bag="rujuk">${ik('rujuk')}<span><b>${_('Cara merujuk saya')}</b><small>${_('Tap di sini')}</small></span>${ik('panah')}</button></div>`)
       : `<div class="prg"><div class="kmj"><span>${_(persen < 40 ? 'Kenali saya' : 'Makin kenal 👍')}</span><b>${persen}%</b></div><div class="rel"><i style="width:${persen}%"></i></div></div>`;
     return ['bg', `<header class="kp"><div class="bni"><b>BNI<sup>®</sup></b><small>GROW</small></div><div class="nma"><b>Dedy Dahlan</b><small>BNI Grow · Bio GAINS</small></div>${lgb()}<a class="bul wab" ${luar(waLink())} aria-label="WhatsApp">${ik('wa')}</a><button class="bul" data-bagi aria-label="${_('Bagikan')}">${ik('naik')}</button></header>
-    <div class="gul" id="isi-bio"><div class="bnr" ${gb(FOTO_ATAS[g.k] ?? FOTO_ATAS.bni)}><a class="bk" href="#link" aria-label="${_('Kembali')}">${ik('kir')}</a></div>${maju}
+    <div class="gul" id="isi-bio"><div class="bnr" ${gb(g.atas || FOTO_ATAS)}><a class="bk" href="#link" aria-label="${_('Kembali')}">${ik('kir')}</a></div>${maju}
     <div class="jdl"><i>${ik(g.k)}</i><div><small>${n < 0 ? _('Terakhir') : _('Bagian {n} dari 5').replace('{n}', n + 1)}</small><h1>${T(g.judul)}</h1><p>${_(TENTANG[g.k] ?? '')}</p></div></div>
     <section class="inf"><div class="ibd">${g.k === 'rujuk' ? isiRujuk(g) : g.blok.map((b, i) => blok(b, i, g)).join('')}</div></section>
     ${g.k === 'klien' ? `<div class="sat"><div><b>${_('Mari 121')}</b><p>${_('Kita saling kenal bisnis masing-masing, lalu cari cara saling bantu.')}</p></div><a ${luar(waLink(true))}>${ik('wa')}${_('Ajak 121')}</a></div>` : ''}
@@ -113,8 +113,8 @@ const poster = (c) => `<a class="pos ${c.utuh ? 'utuh' : ''}" ${gb(c.f)} ${tuju(
 
 /* ---------- Biogains ---------- */
 let bagian = 'bni', ukuran = 'bread';
-const FOTO_ATAS = { bni: '/kartu/img/hero.jpg', gains: '/kartu/img/atas-gains.jpg', bisnis: '/kartu/img/atas-bisnis.jpg', sphere: '/kartu/img/atas-sphere.jpg', klien: '/kartu/img/atas-klien.jpg', rujuk: '/kartu/img/atas-rujuk.jpg' };
-const TENTANG = { bni: 'Chapter, klasifikasi, dan peran saya di BNI', gains: 'Sisi personal dan GAINS saya', bisnis: 'Apa yang kami kerjakan dan bereskan', sphere: 'Profesi yang pas untuk kolaborasi', klien: 'Klien saya dan referral yang saya cari', rujuk: 'Siapa yang cocok dan cara menyebut saya' };
+const FOTO_ATAS = '/kartu/img/hero.jpg';
+const TENTANG = { bni: 'Chapter, klasifikasi, dan peran saya di BNI', gains: 'Sisi personal dan GAINS saya', bisnis: 'Apa yang kami kerjakan dan bereskan', sphere: 'Profesi yang pas untuk kolaborasi', klien: 'Klien saya dan referral yang saya cari', rujuk: 'Siapa yang cocok dan cara memperkenalkan saya' };
 let dibaca = new Set();
 try { if (!pratinjau) dibaca = new Set(JSON.parse(localStorage.getItem(KUNCI + '-baca')) ?? []); } catch { /* mulai dari awal */ }
 const jd = (b) => (T(b.judul) ? `<h2 class="jd">${T(b.judul)}</h2>` : '');
@@ -144,7 +144,7 @@ const blok = (b, i, g) => {
 const UKURAN = [['bread', '🍞', 'Bread', 'Easy entry'], ['cheese', '🧀', 'Cheese', 'Tasty middle'], ['meat', '🥩', 'Meat', 'Main course']];
 const isiRujuk = (g) => {
   const [, , , ket] = UKURAN.find(([k]) => k === ukuran), isi = (u) => g.blok.map((b, i) => ((b.ukuran ?? '') === u ? blok(b, i, g) : '')).join('');
-  return `${isi('')}<h2 class="jd">${_('Cara menyebut saya')}</h2><p class="ptg">${_('Dengar kata kuncinya, pilih ukurannya, lalu sebut kalimatnya.')}</p>
+  return `${isi('')}<h2 class="jd">${_('Cara memperkenalkan saya')}</h2><p class="ptg">${_('Dengar kata kuncinya, pilih ukurannya, lalu sebut kalimatnya.')}</p>
     <div class="ukr" role="group">${UKURAN.map(([k, e, l]) => `<button data-ukuran="${k}" class="u-${k}" aria-pressed="${k === ukuran}">${e} ${l}</button>`).join('')}</div>
     <div class="tgk u-${ukuran}"><div class="tkp">${ket}</div><div class="tis">${isi(ukuran)}</div></div>
     <div class="ttp">${ik('rujuk')}<b>${_('Langkah terakhir: kenalkan kita')}</b><p>${_('Kenalkan, lalu sambungkan. Idealnya WhatsApp bertiga, meeting singkat, atau kasih nomor saya.')}</p><div class="tbl"><a ${luar(waLink(true))}>${ik('wa')}${_('Ajak 121')}</a><a ${luar(waLink())}>${_('Hubungi saya')}</a></div></div>`;

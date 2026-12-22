@@ -1,5 +1,5 @@
 /* Kartu nama digital. ga = cover, bg = Biogains, gb = isian, gm = setelah mengisi (BNI), gc = setelah mengisi (umum). */
-:root{color-scheme:light}
+:root{color-scheme:only light}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:#dfe1e4;font:400 14px/1.5 "Albert Sans",system-ui,sans-serif;-webkit-text-size-adjust:100%}

@@ -24,6 +24,7 @@ export const PROFIL_HTML = `<!doctype html>
 <style>
 /* Token dari dedydahlan.com (src/styles/global.css, palet P1 Terracotta) */
 :root{
+  color-scheme:only light;
   --dark:#1a1410; --dark-2:#251d16; --darker:#120d0a; --ivory:#f5ede0;
   --accent:#d97b4f; --accent-deep:#b25c37;
   --light:#f8f3ea; --light-2:#efe4d3; --card:#fffdf9; --ink:#241c16; --ink-soft:#75695b;

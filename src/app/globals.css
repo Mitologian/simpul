@@ -1,6 +1,6 @@
 /* Gaya diambil dari mockup v4 (gaya 121 Notebook). */
 /* Tema terang saja (pilihan C, Abu grafit). Tidak mengikuti mode gelap HP. */
-:root{color-scheme:light;
+:root{color-scheme:only light;
 --bg:#ffffff;--bg2:#eceef0;--ink:#1c1e21;--ink2:#4f555c;--abu:#8a9097;
 --line:#dfe2e5;--red:#c8102e;--red2:#fce8ea;--redt:#c8102e;
 --gold:#7d5c14;--gold2:#f3ead3;--green:#2f6b4f;--green2:#e2eee8;

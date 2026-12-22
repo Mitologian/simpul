@@ -40,6 +40,24 @@ export function isiKartu(sisi: Sisi, jalur: string, a: Orang, b: Orang): { kartu
   };
 }
 
+const GELAR = new Set(["pak", "bapak", "bu", "ibu", "mas", "mbak", "ko", "ci", "coach", "dr", "drs", "dra", "drg", "ir", "prof", "h", "hj"]);
+const huruf = (t: string) => t.normalize("NFD").replace(/[^A-Za-z0-9]/g, "").toLowerCase();
+
+/** Kata nama tanpa gelar dan keterangan dalam kurung: "Dr. Andi Gunawan" menjadi ["andi", "gunawan"]. */
+export function kataNama(nama: string): string[] {
+  const kata = nama.replace(/\(.*?\)/g, " ").replace(/,.*$/, "").split(/\s+/).map(huruf).filter(Boolean);
+  const inti = kata.filter((x, i) => !(GELAR.has(x) && i < kata.length - 1));
+  return inti.length ? inti : kata;
+}
+
+/** Bagian nama di link: nama depan, ditambah huruf pertama nama belakang kalau ada nama depan yang sama. */
+export function namaLink(nama: string, semuaNama: string[]): string {
+  const k = kataNama(nama);
+  if (!k.length) return "koneksi";
+  const kembar = semuaNama.filter((x) => kataNama(x)[0] === k[0]).length > 1;
+  return (k[0].slice(0, 20) + (kembar && k.length > 1 ? k[k.length - 1][0] : ""));
+}
+
 /** Pesan WhatsApp untuk beberapa kartu sekaligus. */
 export function drafKoneksi(nama: string, jumlah: number, url: string) {
   return `Halo ${nama}, saya menemukan ${jumlah > 1 ? `${jumlah} koneksi yang bisa cocok` : "satu koneksi yang bisa cocok"} untuk bisnis Anda. Lihat kartunya di sini, geser kanan kalau tertarik, geser kiri untuk melewati:\n${url}\n\nSalam, Dedy`;

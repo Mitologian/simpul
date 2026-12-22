@@ -32,7 +32,7 @@ export async function opsiTambahan(): Promise<Record<string, string[]>> {
 
 /** Status link publik. */
 export async function bacaLink(token: string, jenis: "isi" | "optin" | "koneksi") {
-  if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) return { status: "tidak_ada" as const };
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(token)) return { status: "tidak_ada" as const };
   const [l] = await db.select().from(s.links).where(eq(s.links.token, token));
   if (!l || l.jenis !== jenis) return { status: "tidak_ada" as const };
   // Link BNI dan halaman koneksi dibuka berkali-kali, jadi tidak pernah "sudah dipakai".

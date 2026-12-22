@@ -5,8 +5,8 @@ import { db, schema as s } from "@/db";
 export const HARI_BERLAKU = 7;
 
 /** Link tanpa login. Bawaan sekali pakai dan berlaku 7 hari; jenis "koneksi" tetap sampai diganti. */
-export async function buatLink(v: { jenis: "optin" | "isi" | "koneksi"; matchId?: string; sisi?: "a" | "b" | "bni" | "pembeli"; profileId?: string; kolom?: string[]; hari?: number }) {
-  const token = randomBytes(16).toString("base64url");
+export async function buatLink(v: { jenis: "optin" | "isi" | "koneksi"; matchId?: string; sisi?: "a" | "b" | "bni" | "pembeli"; profileId?: string; kolom?: string[]; hari?: number; token?: string }) {
+  const token = v.token ?? randomBytes(16).toString("base64url");
   await db.insert(s.links).values({
     token,
     jenis: v.jenis,

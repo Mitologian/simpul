@@ -1,17 +1,30 @@
 import "server-only";
+import { randomInt } from "node:crypto";
 import { and, desc, eq, gt, inArray, isNull } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { daftarSimpul } from "./data";
 import { jejakSimpul } from "./jejak";
-import { bisaJawab, isiKartu, sisiDi, statusKoneksi, type Sisi } from "./koneksi-dasar";
+import { bisaJawab, isiKartu, namaLink, sisiDi, statusKoneksi, type Sisi } from "./koneksi-dasar";
 import { buatLink } from "./link";
 
-/** Link halaman koneksi pribadi. Satu orang satu alamat tetap, sampai Coach menggantinya. */
+const ABJAD = "abcdefghjkmnpqrstuvwxyz23456789";
+const kodeAcak = (n: number) => Array.from({ length: n }, () => ABJAD[randomInt(ABJAD.length)]).join("");
+
+/**
+ * Link halaman koneksi pribadi, mis. /o/andi-k7m3xq. Satu orang satu alamat tetap, sampai Coach menggantinya.
+ * Kode acak wajib ada: tanpa login, nama saja bisa ditebak orang lain.
+ */
 export async function linkKoneksi(profileId: string) {
-  const [l] = await db.select({ token: s.links.token }).from(s.links)
+  const ada = await db.select({ token: s.links.token }).from(s.links)
     .where(and(eq(s.links.jenis, "koneksi"), eq(s.links.profileId, profileId), gt(s.links.kedaluwarsaAt, new Date())))
-    .orderBy(desc(s.links.createdAt)).limit(1);
-  const token = l?.token ?? (await buatLink({ jenis: "koneksi", profileId, hari: 3650 }));
+    .orderBy(desc(s.links.createdAt));
+  // Link acak yang terkirim sebelum ada nama tetap berlaku, tapi yang ditampilkan ke Coach versi bernama.
+  let token = ada.find((x) => /^[a-z0-9]+-[a-z0-9]{6}$/.test(x.token))?.token;
+  if (!token) {
+    const semua = await db.select({ id: s.profiles.id, nama: s.profiles.nama }).from(s.profiles).where(isNull(s.profiles.dihapusAt));
+    const nama = namaLink(semua.find((x) => x.id === profileId)?.nama ?? "", semua.map((x) => x.nama));
+    token = await buatLink({ jenis: "koneksi", profileId, hari: 3650, token: `${nama}-${kodeAcak(6)}` });
+  }
   return `${process.env.NEXT_PUBLIC_APP_URL ?? ""}/o/${token}`;
 }
 

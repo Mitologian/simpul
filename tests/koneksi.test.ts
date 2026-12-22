@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bisaJawab, drafKoneksi, isiKartu, sisiDi, statusKoneksi } from "@/lib/koneksi-dasar";
+import { bisaJawab, drafKoneksi, isiKartu, namaLink, sisiDi, statusKoneksi } from "@/lib/koneksi-dasar";
 
 const m = { aId: "A", bId: "B", jalur: "cocok_langsung", status: "japri", jawabA: "belum", jawabB: "belum" };
 const org = (nama: string, izin: string[] = []) => ({ nama, bisnis: `PT ${nama}`, industri: "F&B", subIndustri: null, produk: "Kopi", wilayah: "Bandung", izinBagikan: izin });
@@ -22,6 +22,12 @@ describe("halaman koneksi", () => {
     const tertutup = isiKartu("b", "cocok_langsung", org("Ani"), org("Budi"));
     expect(JSON.stringify(tertutup)).not.toMatch(/"Ani|Kopi|Bandung/);
     expect(isiKartu("b", "cocok_langsung", org("Ani", ["Nama dan WhatsApp", "Wilayah"]), org("Budi")).kartu.baris).toEqual([["Wilayah", "Bandung"]]);
+  });
+  it("nama di link: nama depan, huruf nama belakang hanya kalau kembar", () => {
+    const semua = ["Andi Gunawan", "Andi Wijaya", "Dr. Sari Kusuma, MM", "Rina", "Rina"];
+    expect(semua.map((x) => namaLink(x, semua))).toEqual(["andig", "andiw", "sari", "rina", "rina"]);
+    expect(namaLink("José (Kopi Senja)", [])).toBe("jose");
+    expect(namaLink("", [])).toBe("koneksi");
   });
   it("pesan menyebut jumlah kartu", () => {
     expect(drafKoneksi("Andi", 3, "https://x/o/t")).toContain("3 koneksi");

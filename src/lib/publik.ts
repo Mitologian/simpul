@@ -6,6 +6,7 @@
  * publik harus tetap menampilkan ucapan terima kasih setelah link terpakai.
  */
 import { and, eq, isNull } from "drizzle-orm";
+import { catatJejak, jejakSimpul } from "./jejak";
 import { db, schema as s } from "@/db";
 import { bacaLink, bankIsian } from "./bank";
 import { KOLOM_KONTAK, bankUntuk, jawabanKeProfil, type Jawaban } from "./form";
@@ -74,6 +75,7 @@ export async function simpanIsian(token: string, jawaban: Jawaban): Promise<Hasi
       ragu: prof.ragu.filter((k) => !(k in asal)),
       updatedAt: new Date(),
     }).where(eq(s.profiles.id, prof.id));
+    await catatJejak({ profileId: prof.id, jenis: "profil", judul: "Mengisi data lewat link", teks: `${jumlah} isian tersimpan` });
     await kabariCoach(`${prof.nama} mengisi profil lewat link: ${jumlah} isian tersimpan.`);
   } else if (lama) {
     // Dari kartu nama dengan nomor yang sudah tercatat: hanya isi bagian yang masih kosong.
@@ -83,6 +85,7 @@ export async function simpanIsian(token: string, jawaban: Jawaban): Promise<Hasi
       ...a.isi, data: { ...lama.data, ...b.isi }, asalKolom: { ...lama.asalKolom, ...Object.fromEntries(baru.map((k) => [k, "isi_sendiri"])) },
       izinBagikan: lama.izinBagikan.length ? lama.izinBagikan : h.izinBagikan ?? [], updatedAt: new Date(),
     }).where(eq(s.profiles.id, lama.id));
+    await catatJejak({ profileId: lama.id, jenis: "profil", judul: "Mengisi data dari kartu nama", teks: `${baru.length} isian baru` });
     await kabariCoach(`${lama.nama} mengisi profil dari kartu nama: ${baru.length} isian baru tersimpan.${catatanBeda([...a.beda, ...b.beda])}`);
   } else {
     const { nama, bisnis, ...lain } = h.profil;
@@ -129,6 +132,7 @@ export async function jawabOptin(token: string, jawab: "mau" | "tidak", alasan: 
     await db.update(s.matches).set({ jawabA: "tidak", alasanA: alasanBersih, status: "dilewati", alasanLewati: `Klien lewati: ${alasanBersih ?? "tanpa alasan"}`, updatedAt: kini }).where(eq(s.matches.id, m.id));
     await kabariCoach(`${a.nama} melewati perkenalan dengan ${b.nama}${alasanBersih ? ` (${alasanBersih})` : ""}.`);
   }
+  await jejakSimpul(m.id, (n, x) => (x === l.sisi ? (jawab === "mau" ? `Mau kenalan dengan ${n}` : `Belum mau kenalan dengan ${n}`) : jawab === "mau" ? `${n} mau kenalan dengannya` : `${n} belum mau kenalan`), alasanBersih);
   return { ok: true };
 }
 

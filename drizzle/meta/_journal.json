@@ -71,6 +71,13 @@
       "when": 1797908557343,
       "tag": "0009_kartu_nama",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797941511540,
+      "tag": "0010_jejak",
+      "breakpoints": true
     }
   ]
 }

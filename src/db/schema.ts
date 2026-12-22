@@ -242,6 +242,8 @@ export const peluang = pgTable("peluang", {
   status: text("status").default("baru").notNull(), // baru | dikejar | ditawarkan | berhasil | gagal | dilewati
   /** Alasan Coach saat melewati, dipakai AI untuk belajar. */
   catatan: text("catatan"),
+  /** Penjelasan bebas Coach saat Deal atau Loss. */
+  penjelasan: text("penjelasan"),
   createdAt: created(),
   updatedAt: updated(),
 }, (t) => [index("peluang_profile_idx").on(t.profileId), index("peluang_status_idx").on(t.status)]);
@@ -330,3 +332,19 @@ export const kartuFoto = pgTable("kartu_foto", {
   isi: text("isi").notNull(), // base64
   createdAt: created(),
 });
+
+/**
+ * Jejak aksi yang tidak punya tabel sendiri (status peluang, perkenalan, perubahan data).
+ * Pertemuan, jadwal, janji, dan referral dibaca langsung dari tabelnya supaya tidak tercatat dua kali.
+ */
+export const jejak = pgTable("jejak", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  profileId: uuid("profile_id").references(() => profiles.id),
+  pembeliId: uuid("pembeli_id").references(() => pembeli.id),
+  jenis: text("jenis").notNull(), // peluang | simpul | profil | langkah
+  judul: text("judul").notNull(),
+  teks: text("teks"),
+  /** id peluang, simpul, atau simpul pembeli asalnya. */
+  refId: uuid("ref_id"),
+  createdAt: created(),
+}, (t) => [index("jejak_profile_idx").on(t.profileId, t.createdAt), index("jejak_pembeli_idx").on(t.pembeliId), index("jejak_ref_idx").on(t.refId)]);

@@ -4,6 +4,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { wajibCoach } from "./auth";
 import { buatLink } from "./link";
+import { jejakSimpul } from "./jejak";
 import { sinkronJadwal } from "./gcal";
 
 const segarkan = () => {
@@ -15,6 +16,7 @@ export async function setujuiSimpul(id: string) {
   await wajibCoach();
   await db.update(s.matches).set({ status: "japri", disetujuiAt: new Date(), updatedAt: new Date() }).where(eq(s.matches.id, id));
   await buatLink({ jenis: "optin", matchId: id, sisi: "b" });
+  await jejakSimpul(id, (n) => `Mulai dikenalkan dengan ${n}`);
   segarkan();
 }
 
@@ -23,6 +25,7 @@ export async function lewatiSimpul(form: FormData) {
   const id = String(form.get("id"));
   const alasan = String(form.get("alasan") ?? "").slice(0, 300) || "Tanpa alasan";
   await db.update(s.matches).set({ status: "dilewati", alasanLewati: alasan, updatedAt: new Date() }).where(eq(s.matches.id, id));
+  await jejakSimpul(id, (n) => `Coach tidak jadi mengenalkan dengan ${n}`, alasan);
   segarkan();
 }
 
@@ -38,6 +41,7 @@ export async function bukaJapriPenjual(id: string) {
 export async function grupDibuat(id: string) {
   await wajibCoach();
   await db.update(s.matches).set({ status: "bertemu", grupAt: new Date(), tanyaHasilAt: new Date(Date.now() + 14 * 864e5), updatedAt: new Date() }).where(eq(s.matches.id, id));
+  await jejakSimpul(id, (n) => `Dikenalkan lewat grup dengan ${n}`);
   segarkan();
 }
 
@@ -51,6 +55,9 @@ export async function ubahHasil(form: FormData) {
   if (nilaiJt > 0) set.nilai = Math.round(nilaiJt * 1e6);
   if (status === "deal") set.feeStatus = "belum";
   await db.update(s.matches).set(set).where(eq(s.matches.id, id));
+  const penjelasan = String(form.get("penjelasan") ?? "").replace(/\r/g, "").trim().slice(0, 2000);
+  const judul = { bertemu: "Sudah bertemu dengan", proposal: "Proposal dikirim, dengan", deal: "Deal dengan", gagal: "Tidak jadi dengan" }[status];
+  await jejakSimpul(id, (n) => `${judul} ${n}`, [nilaiJt > 0 && ["proposal", "deal"].includes(status) ? `Nilai Rp ${nilaiJt.toLocaleString("id-ID")} juta` : "", penjelasan].filter(Boolean).join(". "));
   segarkan();
 }
 
@@ -104,6 +111,7 @@ export async function catatJawaban(id: string, sisi: "a" | "b", jawab: "mau" | "
   } else {
     await db.update(s.matches).set({ jawabA: "mau", status: "grup", updatedAt: kini }).where(eq(s.matches.id, id));
   }
+  await jejakSimpul(id, (n, x) => (x === sisi ? (jawab === "mau" ? `Mau kenalan dengan ${n}` : `Belum mau kenalan dengan ${n}`) : jawab === "mau" ? `${n} mau kenalan dengannya` : `${n} belum mau kenalan`), "Dijawab lewat WhatsApp");
   // Link yang belum dipakai ditutup supaya jawabannya tidak tertimpa.
   await db.update(s.links).set({ dipakaiAt: kini }).where(and(eq(s.links.matchId, id), eq(s.links.sisi, sisi), isNull(s.links.dipakaiAt)));
   segarkan();

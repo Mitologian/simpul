@@ -7,6 +7,7 @@ import { wajibCoach } from "./auth";
 import { labelChapter } from "./bni";
 import { hariIni } from "./format";
 import { geserHari } from "./rujukan";
+import { catatJejak } from "./jejak";
 import { bacaHasil } from "./tahap-peluang";
 import { ISIAN_SESI, SUMBER_UPDATE, pecahJanji } from "./sesi-dasar";
 
@@ -47,7 +48,10 @@ export async function simpanSesi(profileId: string, sesiId: string | null, form:
       if (janji.length) await tx.insert(s.janji).values(janji.map((teks) => ({ profileId, sesiId: baru.id, jenis: "janji", teks, batas })));
       const ref = (arah: "masuk" | "keluar") => tx.insert(s.referrals).values({ profileId, tanggal, arah, deskripsi: luar ? "Dicatat dari obrolan di luar 121" : "Dicatat saat 121" });
       // Hasil tawaran ditutup dari catatan yang sama, tidak perlu ditandai lagi di Simpul.
-      for (const h of hasil) await tx.update(s.peluang).set({ status: h.status, catatan: h.catatan, updatedAt: new Date() }).where(and(sql`${s.peluang.id}::text = ${h.id}`, eq(s.peluang.profileId, profileId)));
+      for (const h of hasil) {
+        const [x] = await tx.update(s.peluang).set({ status: h.status, catatan: h.catatan, penjelasan: isi.dibahas || null, updatedAt: new Date() }).where(and(sql`${s.peluang.id}::text = ${h.id}`, eq(s.peluang.profileId, profileId))).returning();
+        if (x) await catatJejak({ profileId, jenis: "peluang", judul: `${h.status === "berhasil" ? "Deal" : "Loss"}: ${x.produk}`, teks: h.catatan, refId: x.id }, tx);
+      }
       if (refMasuk) await ref("masuk");
       if (refKeluar) await ref("keluar");
     }
@@ -75,6 +79,7 @@ export async function selesaiLangkah(sesiId: string) {
   if (!x?.nextStep) return;
   const selesai = [x.catatan?.selesai, x.nextStep].filter(Boolean).join("; ");
   await db.update(s.sessions121).set({ nextStep: null, catatan: { ...x.catatan, selesai }, updatedAt: new Date() }).where(eq(s.sessions121.id, sesiId));
+  await catatJejak({ profileId: x.profileId, jenis: "langkah", judul: `Langkah selesai: ${x.nextStep}` });
   revalidatePath("/121");
   revalidatePath(`/network/${x.profileId}`);
 }

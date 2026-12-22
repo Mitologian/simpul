@@ -1,3 +1,4 @@
+import { FormHasil } from "@/components/form-hasil";
 import Link from "next/link";
 import { daftarSimpulPembeli } from "@/lib/simpul-pembeli";
 import { ubahStatusSimpulPembeli, cariSimpulPembeli } from "@/lib/aksi-pembeli";
@@ -44,9 +45,9 @@ export async function TabPembeli() {
         <div className="row" style={{ marginTop: 8, gap: 6 }}>
           {m.status === "antrean" && ke("dikejar", "Pembeli sudah saya hubungi", true)}
           {m.status === "dikejar" && ke("dikenalkan", "Dia mau, sudah saya kenalkan", true)}
-          {m.status === "dikenalkan" && ke("deal", "Jadi deal", true)}
+          {m.status === "dikenalkan" && <FormHasil id={`d-${m.id}`} label="Jadi deal" simpan="Simpan deal" garis contoh="Mis. kontrak 6 bulan mulai Februari" action={ubahStatusSimpulPembeli.bind(null, m.id, "deal")} />}
           {m.status === "antrean" && tutup("dilewati", "Tidak cocok", TIDAK_COCOK)}
-          {["dikejar", "dikenalkan"].includes(m.status) && tutup("gagal", "Tidak jadi", TIDAK_JADI)}
+          {["dikejar", "dikenalkan"].includes(m.status) && <FormHasil id={`g-${m.id}`} label="Tidak jadi" simpan="Simpan" alasan={TIDAK_JADI} contoh="Mis. sudah kontrak dengan vendor lain sampai Juni" action={ubahStatusSimpulPembeli.bind(null, m.id, "gagal")} />}
           {!aksi && ke("antrean", "Buka lagi")}
         </div>
         {m.alasanLewati && <p className="sub" style={{ marginTop: 6 }}>Alasan: {m.alasanLewati}</p>}

@@ -12,21 +12,25 @@ import { kabarPeluang } from "@/lib/peluang";
 import { tahapPeluang } from "@/lib/tahap-peluang";
 import { KartuPeluang } from "@/components/kartu-peluang";
 import { selesaiJanji } from "@/lib/aksi-janji";
-import { ISIAN_SESI, LABEL_SESI, judulSesi } from "@/lib/sesi-dasar";
+import { riwayatProfil } from "@/lib/jejak";
+import { KELOMPOK } from "@/lib/riwayat-dasar";
+import { Riwayat } from "@/components/riwayat";
+import { LABEL_STATUS } from "@/components/kartu";
 
-export default async function Profil({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ simpan?: string; diubah?: string; digabung?: string }> }) {
-  const { simpan, diubah, digabung } = await searchParams;
+export default async function Profil({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ simpan?: string; diubah?: string; digabung?: string; r?: string; semua?: string }> }) {
+  const { simpan, diubah, digabung, r, semua } = await searchParams;
   const { id } = await params;
   const [p] = await db.select().from(s.profiles).where(eq(s.profiles.id, id));
   if (!p) notFound();
-  const [sesi, simpul, janji, peluang] = await Promise.all([
-    db.select().from(s.sessions121).where(eq(s.sessions121.profileId, id)).orderBy(desc(s.sessions121.tanggal), desc(s.sessions121.createdAt)),
+  const [riwayat, simpul, janji, peluang] = await Promise.all([
+    riwayatProfil(p),
     daftarSimpul({ profileId: id }),
     janjiTerbuka(id),
     db.select().from(s.peluang).where(eq(s.peluang.profileId, id)).orderBy(desc(s.peluang.updatedAt)),
   ]);
   const terbuka = peluang.filter((x) => ["baru", "ditawarkan"].includes(tahapPeluang(x)));
   const kabar = await kabarPeluang(terbuka);
+  const pernah = riwayat.some((x) => x.sesi);
   const kosong = kolomKosong(p);
   const baris: [string, string | null][] = [
     ["Bisnis", p.bisnis], ["Industri", [p.industri, p.subIndustri].filter(Boolean).join(" · ") || null], ["Produk", p.produk],
@@ -43,12 +47,10 @@ export default async function Profil({ params, searchParams }: { params: Promise
     baris.push([LABEL[q.kunci] ?? q.teks, Array.isArray(v) ? v.join(", ") : String(v)]);
   }
   if (d.chapter) baris.push(["Chapter BNI", labelChapter(d.chapter, d.region)]);
-  const judul = judulSesi(sesi);
-  const urutIsi = ISIAN_SESI.map(([k]) => k as string);
   return (
     <div style={{ maxWidth: 760 }}>
       <Link href="/network" className="small">← Network</Link>
-      {simpan && <p className="hint" role="status" style={{ marginTop: 8 }}>Catatan tersimpan di riwayat pertemuan.</p>}
+      {simpan && <p className="hint" role="status" style={{ marginTop: 8 }}>Catatan tersimpan di riwayat.</p>}
       {diubah && <p className="hint" role="status" style={{ marginTop: 8 }}>Profil diperbarui.</p>}
       {digabung && <p className="hint" role="status" style={{ marginTop: 8 }}>Profil digabung. Semua data pindah ke sini.</p>}
       <h1 style={{ marginTop: 8 }}>{p.nama}</h1>
@@ -62,7 +64,7 @@ export default async function Profil({ params, searchParams }: { params: Promise
       <div className="row" style={{ marginTop: 16 }}>
         <Link className="btn sm" href={`/network/${p.id}/ubah`}>Ubah data</Link>
         {p.kenalCoach && <Link className="btn sm line" href={`/network/${p.id}/bekal`}>Bekal 121</Link>}
-        {p.kenalCoach && <Link className="btn sm line" href={sesi.length ? `/network/${p.id}/sesi` : `/catat?p=${p.id}`}>Catat pertemuan</Link>}
+        {p.kenalCoach && <Link className="btn sm line" href={pernah ? `/network/${p.id}/sesi` : `/catat?p=${p.id}`}>Catat pertemuan</Link>}
         {p.kenalCoach && <Link className="btn sm line" href={`/121?tab=jadwal&p=${p.id}`}>Jadwalkan</Link>}
         {p.wa && <a className="btn sm wa" target="_blank" rel="noopener" href={waUrl(p.wa, `Halo ${depan(p.nama)}, apa kabar bisnisnya?`)}>WhatsApp</a>}
       </div>
@@ -82,27 +84,10 @@ export default async function Profil({ params, searchParams }: { params: Promise
       <div className="lab" style={{ marginTop: 20 }}>Simpul dan intro <span className="c">{simpul.length}</span></div>
       {simpul.map(({ m, a, b }) => {
         const lain = m.aId === id ? b : a;
-        return <Link className="li" key={m.id} href={`/simpul/${m.id}`} style={{ textDecoration: "none", color: "inherit" }}><div className="av">{depan(lain.nama)[0]}</div><div className="sp"><b>{lain.bisnis}</b><span className="s">{m.status} · skor {m.skor}</span></div></Link>;
+        return <Link className="li" key={m.id} href={`/simpul/${m.id}`} style={{ textDecoration: "none", color: "inherit" }}><div className="av">{depan(lain.nama)[0]}</div><div className="sp"><b>{lain.bisnis}</b><span className="s">{LABEL_STATUS[m.status] ?? m.status} · skor {m.skor}</span></div></Link>;
       })}
       {simpul.length === 0 && <p className="sub">Belum ada.</p>}
-      <div className="lab" id="riwayat" style={{ marginTop: 20 }}>Riwayat pertemuan <span className="c">{sesi.length}</span></div>
-      {sesi.map((x, i) => {
-        const c = (x.catatan ?? {}) as Record<string, string>;
-        const isi: [string, string | null | undefined][] = [
-          ...Object.entries(c).sort(([a], [b]) => (urutIsi.indexOf(a) + 1 || 99) - (urutIsi.indexOf(b) + 1 || 99)).map(([k, v]) => [LABEL_SESI[k] ?? k, v] as [string, string]),
-          ["Langkah berikutnya", x.nextStep], ["Chapter", x.chapter], ["Klasifikasi", x.klasifikasi], ["Siapa dikenal", x.siapaDikenal], ["Cocok jadi klien", x.cocokJadiKlien],
-        ];
-        const ada = isi.filter(([, v]) => v);
-        const inti = c.dibahas || c.kabar || c.peluang || c.notes || c.masalah || (x.nextStep ? `Langkah berikutnya: ${x.nextStep}` : "Tidak ada catatan isi");
-        return (
-          <details className="li sesi" key={x.id} open={i === 0}>
-            <summary><b>{judul[i]} · {tgl(x.tanggal)}</b><span className="s potong">{inti}</span></summary>
-            {ada.length ? <dl className="kv" style={{ marginTop: 8 }}>{ada.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd style={{ whiteSpace: "pre-line" }}>{v}</dd></Fragment>)}</dl> : <p className="sub" style={{ marginTop: 8 }}>Tidak ada catatan.</p>}
-            <Link className="btn sm line" style={{ marginTop: 10 }} href={`/network/${p.id}/sesi?s=${x.id}`}>Ubah catatan</Link>
-          </details>
-        );
-      })}
-      {sesi.length === 0 && <p className="sub">Belum pernah.</p>}
+      <Riwayat isi={riwayat} pid={p.id} pilih={KELOMPOK.some(([k]) => k === r) ? r : ""} semua={semua === "1"} />
     </div>
   );
 }

@@ -162,7 +162,7 @@ export default async function Halaman121({ searchParams }: { searchParams: Promi
           ))}</div>
         </>}
         {janji.length > 0 && <>
-          <div className="sec">Janji Coach<span className="c">{janji.length}</span></div>
+          <div className="sec">Janji dan pengingat Coach<span className="c">{janji.length}</span></div>
           {janji.map(({ x, p }) => (
             <form key={x.id} action={selesaiJanji.bind(null, x.id)} className="li">
               <div className="sp"><b>{x.teks}</b><span className="s">{p.nama} · paling lambat {tgl(x.batas)}{x.batas < hariIni() ? " · lewat" : ""}</span></div>

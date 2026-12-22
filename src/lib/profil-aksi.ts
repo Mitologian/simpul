@@ -6,6 +6,7 @@ import { db, schema as s } from "@/db";
 import { wajibCoach } from "./auth";
 import { cariChapter, namaChapter } from "./bni";
 import { catatChapter, daftarBni } from "./bni-server";
+import { catatJejak } from "./jejak";
 import { buatLink } from "./link";
 
 const t = (f: FormData, k: string, maks = 400) => String(f.get(k) ?? "").replace(/\s+/g, " ").trim().slice(0, maks);
@@ -33,6 +34,8 @@ export async function tambahOrang(f: FormData) {
   redirect(`/network/${p.id}/ubah`);
 }
 
+const NAMA_KOLOM: Record<string, string> = { nama: "Nama", bisnis: "Bisnis", industri: "Industri", subIndustri: "Sub-bidang", produk: "Produk", pembeliIdeal: "Pembeli ideal", b2: "B2B atau B2C", wilayah: "Wilayah", nilaiTransaksi: "Nilai transaksi", sedangMencari: "Sedang mencari", urgensi: "Urgensi", mitraSearah: "Mitra Searah", kota: "Kota", wa: "WhatsApp", email: "Email" };
+
 /** Koreksi profil dari halaman detail. */
 export async function ubahProfil(f: FormData) {
   await wajibCoach();
@@ -47,6 +50,8 @@ export async function ubahProfil(f: FormData) {
     klien: f.get("klien") === "1", kenalCoach: f.get("kenal") === "1",
     data: await dataBni(f, (p.data ?? {}) as Record<string, unknown>), asalKolom: asal, ragu: [], updatedAt: new Date(),
   }).where(eq(s.profiles.id, id));
+  const berubah = [["nama", nama, p.nama], ["bisnis", t(f, "bisnis", 160) || p.bisnis, p.bisnis], ...Object.entries(kolom).map(([k, v]) => [k, v, (p as Record<string, unknown>)[k] ?? null])].filter(([, a, b]) => a !== b).map(([k]) => NAMA_KOLOM[String(k)] ?? String(k));
+  if (berubah.length) await catatJejak({ profileId: id, jenis: "profil", judul: "Data diubah Coach", teks: berubah.join(", ") });
   revalidatePath("/", "layout");
   redirect(`/network/${id}?diubah=1`);
 }
@@ -75,6 +80,10 @@ export async function gabungProfil(f: FormData) {
     await tx.update(s.researchJobs).set({ profileId: tujuan.id }).where(eq(s.researchJobs.profileId, asal));
     await tx.update(s.peluang).set({ profileId: tujuan.id }).where(eq(s.peluang.profileId, asal));
     await tx.update(s.janji).set({ profileId: tujuan.id }).where(eq(s.janji.profileId, asal));
+    await tx.update(s.jejak).set({ profileId: tujuan.id }).where(eq(s.jejak.profileId, asal));
+    await tx.update(s.kenalan).set({ profileId: tujuan.id }).where(eq(s.kenalan.profileId, asal));
+    await tx.update(s.simpulPembeli).set({ penyediaId: tujuan.id }).where(and(eq(s.simpulPembeli.penyediaId, asal), sql`not exists (select 1 from simpul_pembeli x where x.pembeli_id = ${s.simpulPembeli.pembeliId} and x.penyedia_id = ${tujuan.id})`));
+    await catatJejak({ profileId: tujuan.id, jenis: "profil", judul: `Digabung dengan data ${src.nama}, ${src.bisnis}` }, tx);
     await tx.delete(s.bekal).where(eq(s.bekal.profileId, asal));
     const [cl] = await tx.select().from(s.clients).where(eq(s.clients.profileId, tujuan.id));
     if (cl) await tx.delete(s.clients).where(eq(s.clients.profileId, asal)); else await tx.update(s.clients).set({ profileId: tujuan.id }).where(eq(s.clients.profileId, asal));

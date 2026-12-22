@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { bacaLink } from "@/lib/bank";
+import { alasanUntuk } from "@/lib/pesan-simpul";
 import { inisial } from "@/lib/format";
 import { Optin, type KartuOptin } from "@/components/optin";
 import { LinkTidakBerlaku, Publik } from "@/components/publik";
@@ -23,6 +24,7 @@ export default async function HalamanOptin({ params }: { params: Promise<{ token
     return <Publik dari={depan(saya.nama)}><div className="box" style={{ textAlign: "center" }}><h2>Perkenalan ini sudah ditutup</h2><p className="muted" style={{ marginTop: 6 }}>Terima kasih. Coach akan mengabari kalau ada perkenalan lain yang cocok.</p></div></Publik>;
   }
 
+  const [a, b] = l.sisi === "a" ? [saya, lain] : [lain, saya];
   // Hanya bagian yang diizinkan pemilik profil. Nomor WhatsApp tidak pernah ditampilkan.
   const izin = new Set(lain.izinBagikan);
   const bidang = [lain.subIndustri, lain.industri].filter(Boolean).join(" · ");
@@ -34,7 +36,7 @@ export default async function HalamanOptin({ params }: { params: Promise<{ token
     inisial: inisial(lain.bisnis),
     judul: lain.bisnis,
     subjudul: [tampilNama ? lain.nama : null, bidang || null].filter(Boolean).join(" · "),
-    alasan: m.alasan,
+    alasan: alasanUntuk(l.sisi === "a" ? "a" : "b", m.jalur, a, b),
     baris,
   };
 

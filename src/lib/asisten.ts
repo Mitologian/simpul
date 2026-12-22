@@ -150,16 +150,18 @@ export const ALAT_ASISTEN: Alat[] = [
       if (!kandidat.length) return { galat: "Tidak ditemukan" };
       if (kandidat.length > 1 && !i.id) return { pilihan: kandidat.map((p) => ({ id: p.id, nama: p.nama, bisnis: p.bisnis })) };
       const p = kandidat[0];
-      const [sesi, ref, simpul] = await Promise.all([
+      const [sesi, ref, simpul, jejak] = await Promise.all([
         db.select().from(s.sessions121).where(eq(s.sessions121.profileId, p.id)).orderBy(desc(s.sessions121.tanggal)).limit(5),
         db.select().from(s.referrals).where(eq(s.referrals.profileId, p.id)).orderBy(desc(s.referrals.tanggal)).limit(10),
         db.select().from(s.matches).where(or(eq(s.matches.aId, p.id), eq(s.matches.bId, p.id))).limit(10),
+        db.select().from(s.jejak).where(eq(s.jejak.profileId, p.id)).orderBy(desc(s.jejak.createdAt)).limit(15),
       ]);
       return {
         profil: ringkasProfil(p, sesi[0]?.tanggal),
         kolom_kosong: kolomKosong(p),
         data_tambahan: p.data,
         riwayat_pertemuan: sesi.map((x) => ({ tanggal: x.tanggal, jenis: x.sumber === "update" ? "obrolan di luar 121" : "121", catatan: x.catatan, siapa_dikenal: x.siapaDikenal, cocok_jadi_klien: x.cocokJadiKlien, next_step: x.nextStep })),
+        riwayat_aksi: jejak.map((x) => ({ tanggal: hariIni(x.createdAt), kejadian: x.judul, penjelasan: x.teks })),
         referral: ref.map((r) => ({ tanggal: r.tanggal, arah: r.arah, deskripsi: r.deskripsi, status: r.status, nilai: r.nilai })),
         simpul: simpul.map((m) => ({ id: m.id, status: m.status, peran: m.aId === p.id ? "penjual" : "pembeli", alasan: m.alasan })),
       };

@@ -1,20 +1,21 @@
 import Link from "next/link";
 import type { schema as s } from "@/db";
-import { ubahStatusPeluang } from "@/lib/aksi-peluang";
+import { simpanPenjelasan, ubahStatusPeluang } from "@/lib/aksi-peluang";
 import { tambahJadwal } from "@/lib/aksi";
 import { depan, hariIni, jadwal as fmtJadwal, tgl, waUrl } from "@/lib/format";
 import { JENIS_PELUANG, type JenisPeluang } from "@/lib/peluang-dasar";
 import { ALASAN_LEWATI, ALASAN_LOSS, LABEL_PELUANG, langkahPeluang, tahapPeluang, type Kabar } from "@/lib/tahap-peluang";
+import { FormHasil } from "./form-hasil";
 import { Tawarkan } from "./tawarkan";
 
 /** Alasan sebagai tombol: sekali tekan langsung tersimpan. */
-function Tutup({ id, status, label, tanya, alasan }: { id: string; status: "dilewati" | "gagal"; label: string; tanya: string; alasan: string[] }) {
+function Lewati({ id }: { id: string }) {
   return (
     <details className="lw">
-      <summary className="btn sm gray">{label}</summary>
-      <form action={ubahStatusPeluang.bind(null, id, status)} className="lwf">
-        <span className="sub" style={{ flexBasis: "100%" }}>{tanya} Pilih satu, kartu langsung masuk Arsip dan bisa dikembalikan.</span>
-        {alasan.map((a) => <button key={a} name="alasan" value={a}>{a}</button>)}
+      <summary className="btn sm gray">Lewati</summary>
+      <form action={ubahStatusPeluang.bind(null, id, "dilewati")} className="lwf">
+        <span className="sub" style={{ flexBasis: "100%" }}>Kenapa dilewati? Pilih satu, kartu langsung masuk Arsip dan bisa dikembalikan.</span>
+        {ALASAN_LEWATI.map((a) => <button key={a} name="alasan" value={a}>{a}</button>)}
         <button name="alasan" value="">Tanpa alasan</button>
       </form>
     </details>
@@ -37,7 +38,7 @@ export function KartuPeluang({ x, p, kabar = {}, tanpaNama }: { x: typeof s.pelu
         {t !== "baru" && t !== "ditawarkan" && <span className={`tag ${t === "berhasil" ? "g" : "y"}`}>{LABEL_PELUANG[t]}{x.catatan ? `: ${x.catatan}` : ""}</span>}
       </div>
 
-      {t === "baru" && <div className="row" style={{ marginTop: 12, gap: 6 }}><Tawarkan id={x.id} wa={wa} /><Tutup id={x.id} status="dilewati" label="Lewati" tanya="Kenapa dilewati?" alasan={ALASAN_LEWATI} /></div>}
+      {t === "baru" && <div className="row" style={{ marginTop: 12, gap: 6 }}><Tawarkan id={x.id} wa={wa} /><Lewati id={x.id} /></div>}
 
       {t === "ditawarkan" && <>
         <p className="langkah">
@@ -69,12 +70,13 @@ export function KartuPeluang({ x, p, kabar = {}, tanpaNama }: { x: typeof s.pelu
         </div>
         <div className="row hasil">
           <span className="sub">Hasilnya:</span>
-          <form action={ubahStatusPeluang.bind(null, x.id, "berhasil")}><button className="btn sm line">Deal</button></form>
-          <Tutup id={x.id} status="gagal" label="Loss" tanya="Kenapa loss?" alasan={ALASAN_LOSS} />
+          <FormHasil id={`d-${x.id}`} label="Deal" simpan="Simpan Deal" garis langkah={3} contoh="Mis. workshop 30 orang bulan Februari" action={ubahStatusPeluang.bind(null, x.id, "berhasil")} />
+          <FormHasil id={`g-${x.id}`} label="Loss" simpan="Simpan Loss" alasan={ALASAN_LOSS} langkah={30} contoh="Mis. anggaran sudah dipakai, minta dihubungi lagi Maret" action={ubahStatusPeluang.bind(null, x.id, "gagal")} />
         </div>
       </>}
 
-      {t !== "baru" && t !== "ditawarkan" && <div className="row" style={{ marginTop: 12 }}><form action={ubahStatusPeluang.bind(null, x.id, t === "dilewati" ? "baru" : "ditawarkan")}><button className="btn sm line">Kembalikan</button></form></div>}
+      {x.penjelasan && <p style={{ marginTop: 8, fontSize: 14, whiteSpace: "pre-line" }}>{x.penjelasan}</p>}
+      {t !== "baru" && t !== "ditawarkan" && <div className="row" style={{ marginTop: 12, gap: 6 }}><form action={ubahStatusPeluang.bind(null, x.id, t === "dilewati" ? "baru" : "ditawarkan")}><button className="btn sm line">Kembalikan</button></form>{t !== "dilewati" && <FormHasil id={`u-${x.id}`} label={x.penjelasan ? "Ubah penjelasan" : "Tambah penjelasan"} simpan="Simpan" isi={x.penjelasan} contoh="Ceritakan singkat bagaimana hasilnya" action={simpanPenjelasan.bind(null, x.id)} />}</div>}
     </div>
   );
 }

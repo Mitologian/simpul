@@ -3,19 +3,16 @@ import { FEE_AKTIF } from "@/lib/fitur";
 import { saranFee } from "@/lib/cocok";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { satuSimpul } from "@/lib/data";
 import { catatJawaban, perpanjangLink, setujuiSimpul, bukaJapriPenjual, grupDibuat, ubahHasil, feeMasuk } from "@/lib/aksi";
 import { TombolLewati, JALUR } from "@/components/kartu";
-import { depan, rp, waUrl } from "@/lib/format";
+import { alasanUntuk, drafKenalan } from "@/lib/pesan-simpul";
+import { depan, rp, tgl, waUrl } from "@/lib/format";
 
 const LANGKAH = ["Coach setuju", "Tanya keduanya", "Buat grup", "Hasil"];
 const langkahKe = (st: string) => (st === "antrean" ? 0 : st === "japri" ? 1 : st === "grup" ? 2 : 3);
-
-function draf(nama: string, lain: string, bisnisLain: string, alasan: string, url: string) {
-  return `Halo ${nama}, saya ingin mengenalkan Anda dengan ${lain} dari ${bisnisLain}. ${alasan}\n\nKalau berkenan, lihat profil singkatnya dan pilih mau kenalan atau tidak:\n${url}\n\nSalam, Dedy`;
-}
 
 export default async function DetailSimpul({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -23,6 +20,7 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
   if (!r) notFound();
   const { m, a, b, via } = r;
   const links = await db.select().from(s.links).where(and(eq(s.links.matchId, id), eq(s.links.jenis, "optin")));
+  const jejak = await db.select().from(s.jejak).where(and(eq(s.jejak.refId, id), eq(s.jejak.profileId, m.aId))).orderBy(asc(s.jejak.createdAt));
   const app = process.env.NEXT_PUBLIC_APP_URL ?? "";
   const url = (sisi: string) => { const l = links.find((x) => x.sisi === sisi); return l ? `${app}/o/${l.token}` : null; };
   const step = langkahKe(m.status);
@@ -78,8 +76,8 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
           <div className="lab">Pesan ke {depan(b.nama)}<span className="sp" />{jawab(m.jawabB)}</div>
           {url("b") ? (
             <>
-              <div className="wa">{draf(depan(b.nama), depan(a.nama), a.bisnis, m.alasan, url("b")!)}</div>
-              {b.wa ? <a className="btn wa sm" target="_blank" rel="noopener" href={waUrl(b.wa, draf(depan(b.nama), depan(a.nama), a.bisnis, m.alasan, url("b")!))}>Kirim dari WhatsApp</a>
+              <div className="wa">{drafKenalan("b", depan(b.nama), depan(a.nama), a.bisnis, alasanUntuk("b", m.jalur, a, b), url("b")!)}</div>
+              {b.wa ? <a className="btn wa sm" target="_blank" rel="noopener" href={waUrl(b.wa, drafKenalan("b", depan(b.nama), depan(a.nama), a.bisnis, alasanUntuk("b", m.jalur, a, b), url("b")!))}>Kirim dari WhatsApp</a>
                 : <p className="sub"><span className="tag y">Nomor belum ada</span> {via ? `Minta ${via.nama} mengenalkan dulu.` : "Lengkapi nomor di profil."}</p>}
             </>
           ) : <p className="sub">Link belum dibuat.</p>}
@@ -89,8 +87,8 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
             <p className="sub">Draf terbuka setelah {depan(b.nama)} menjawab mau.</p>
           ) : url("a") ? (
             <>
-              <div className="wa">{draf(depan(a.nama), depan(b.nama), b.bisnis, m.alasan, url("a")!)}</div>
-              {a.wa && <a className="btn wa sm" target="_blank" rel="noopener" href={waUrl(a.wa, draf(depan(a.nama), depan(b.nama), b.bisnis, m.alasan, url("a")!))}>Kirim dari WhatsApp</a>}
+              <div className="wa">{drafKenalan("a", depan(a.nama), depan(b.nama), b.bisnis, alasanUntuk("a", m.jalur, a, b), url("a")!)}</div>
+              {a.wa && <a className="btn wa sm" target="_blank" rel="noopener" href={waUrl(a.wa, drafKenalan("a", depan(a.nama), depan(b.nama), b.bisnis, alasanUntuk("a", m.jalur, a, b), url("a")!))}>Kirim dari WhatsApp</a>}
               {m.jawabA === "belum" && manual("a", depan(a.nama))}
             </>
           ) : (
@@ -118,11 +116,14 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
           <div className="lab">Bagaimana hasilnya?</div>
           <form action={ubahHasil} className="row">
             <input type="hidden" name="id" value={m.id} />
+            <label className="sub" htmlFor="nilai" style={{ flexBasis: "100%" }}>Nilai dalam Rp juta untuk proposal atau deal, boleh kosong</label>
+            <input id="nilai" name="nilai" type="text" inputMode="numeric" defaultValue={m.nilai ? m.nilai / 1e6 : ""} style={{ maxWidth: 180 }} />
+            <label className="sub" htmlFor="penjelasan" style={{ flexBasis: "100%" }}>Penjelasan (opsional)</label>
+            <textarea id="penjelasan" name="penjelasan" rows={3} maxLength={2000} placeholder="Bagaimana jadinya, atau kenapa tidak jadi" style={{ flexBasis: "100%" }} />
+            <span className="sub" style={{ flexBasis: "100%" }}>Lalu pilih hasilnya:</span>
             {["bertemu", "proposal", "deal", "gagal"].map((st) => (
               <button key={st} name="status" value={st} className={`btn sm ${m.status === st ? "" : st === "gagal" ? "gray" : "line"}`}>{({ bertemu: "Sudah dikenalkan", proposal: "Sudah kirim proposal", deal: "Jadi deal", gagal: "Tidak jadi" } as Record<string, string>)[st]}</button>
             ))}
-            <label className="sub" htmlFor="nilai" style={{ flexBasis: "100%" }}>Nilai (Rp juta), isi sebelum memilih proposal atau deal</label>
-            <input id="nilai" name="nilai" type="text" inputMode="numeric" defaultValue={m.nilai ? m.nilai / 1e6 : ""} style={{ maxWidth: 180 }} />
           </form>
           {FEE_AKTIF && m.status === "deal" && (
             <div className="row" style={{ marginTop: 12 }}>
@@ -132,6 +133,10 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
           )}
         </>
       )}
+      {jejak.length > 0 && <>
+        <div className="lab" style={{ marginTop: 20 }}>Riwayat perkenalan ini</div>
+        <ol className="jejak">{jejak.map((x) => <li key={x.id} className="simpul"><b>{x.judul}</b><span className="s">{tgl(x.createdAt)} · tercatat di profil {depan(a.nama)} dan {depan(b.nama)}</span>{x.teks && <p>{x.teks}</p>}</li>)}</ol>
+      </>}
     </div>
   );
 }

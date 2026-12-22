@@ -37,13 +37,13 @@ export function profilRingkas(p: { nama: string; bisnis: string; industri?: stri
   return r;
 }
 
-export type Keputusan = { status: string; catatan: string | null; produk: string; jenis: string; nama: string; bisnis: string; industri: string | null };
+export type Keputusan = { status: string; catatan: string | null; penjelasan?: string | null; produk: string; jenis: string; nama: string; bisnis: string; industri: string | null };
 
 /** Contoh keputusan Coach terbaru, supaya AI belajar seleranya. */
 export function teksKeputusan(k: Keputusan[]) {
   if (!k.length) return "";
   const label: Record<string, string> = { dikejar: "DITAWARKAN", ditawarkan: "DITAWARKAN", berhasil: "DEAL", gagal: "LOSS", dilewati: "DILEWATI" };
-  return k.map((x) => `- [${label[x.status] ?? x.status}${["dilewati", "gagal"].includes(x.status) && x.catatan ? `: ${x.catatan}` : ""}] ${x.produk} (${x.jenis}) untuk ${x.nama}, ${x.bisnis}${x.industri ? `, ${x.industri}` : ""}`).join("\n");
+  return k.map((x) => `- [${label[x.status] ?? x.status}${["dilewati", "gagal"].includes(x.status) && x.catatan ? `: ${x.catatan}` : ""}] ${x.produk} (${x.jenis}) untuk ${x.nama}, ${x.bisnis}${x.industri ? `, ${x.industri}` : ""}${x.penjelasan ? `. Kata Coach: ${x.penjelasan.replace(/\s+/g, " ").slice(0, 160)}` : ""}`).join("\n");
 }
 
 export function promptPeluang(brief: string, t: { panduan?: string; pengetahuan?: string; keputusan?: string } = {}) {

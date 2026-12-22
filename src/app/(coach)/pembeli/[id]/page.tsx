@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import { notFound } from "next/navigation";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { wajibCoach } from "@/lib/auth";
 import { FORM_PEMBELI, penyediaCocok } from "@/lib/pembeli-dasar";
 import { hapusPembeli, simpanCatatanPembeli } from "@/lib/aksi-pembeli";
-import { waUrl } from "@/lib/format";
+import { tgl, waUrl } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +19,7 @@ export default async function Pembeli({ params }: { params: Promise<{ id: string
   if (!b) notFound();
   const network = await db.select({ id: s.profiles.id, nama: s.profiles.nama, bisnis: s.profiles.bisnis, industri: s.profiles.industri, subIndustri: s.profiles.subIndustri })
     .from(s.profiles).where(isNull(s.profiles.dihapusAt));
+  const jejak = await db.select().from(s.jejak).where(eq(s.jejak.pembeliId, id)).orderBy(desc(s.jejak.createdAt));
   const cocok = penyediaCocok(b.data, network);
   const baris: [string, string | null][] = [
     ["Perusahaan", b.perusahaan],
@@ -45,6 +46,11 @@ export default async function Pembeli({ params }: { params: Promise<{ id: string
           <div className="s">{alasan}</div>
         </Link>
       ))}
+
+      {jejak.length > 0 && <>
+        <div className="sec">Riwayat<span className="c">{jejak.length}</span></div>
+        <ol className="jejak">{jejak.map((x) => <li key={x.id} className="simpul"><b>{x.judul}</b><span className="s">{tgl(x.createdAt)}</span>{x.teks && <p>{x.teks}</p>}</li>)}</ol>
+      </>}
 
       <div className="sec">Catatan Coach</div>
       <form action={simpanCatatanPembeli.bind(null, b.id)} className="card">

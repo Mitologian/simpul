@@ -100,6 +100,7 @@ type PropsIsian = {
 
 export function Isian(props: PropsIsian) {
   const { q, j, ubah } = props;
+  if (q.syarat.regionDulu) return <IsianChapter {...props} />;
   if (!bisaTambah(q)) return <IsianDasar {...props} />;
   const v = j[q.kunci];
   const daftar = Array.isArray(v) ? (v as string[]) : typeof v === "string" && v ? [v] : [];
@@ -124,6 +125,33 @@ function Lainnya({ onTambah }: { onTambah: (v: string) => void }) {
       <input type="text" value={t} onChange={(e) => setT(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); kirim(); } }}
         placeholder="Lainnya, ketik sendiri" aria-label="Jawaban lain" maxLength={80} />
       <button type="button" className="btn sm line" onClick={kirim} disabled={!t.trim()}>Tambah</button>
+    </div>
+  );
+}
+
+/** Chapter BNI: pilih region dulu (bawaan Jakarta Barat), pilihan chapter di region itu muncul di bawahnya. */
+function IsianChapter({ q, j, ubah }: PropsIsian) {
+  const peta = q.syarat.peta ?? {};
+  const regions = Object.keys(peta).sort();
+  const bawaan = regions.includes("Jakarta Barat") ? "Jakarta Barat" : regions[0] ?? "";
+  const region = typeof j.region === "string" && j.region ? j.region : bawaan;
+  const v = typeof j[q.kunci] === "string" ? (j[q.kunci] as string) : "";
+  const opsi = peta[region] ?? [];
+  const lain = v && !opsi.includes(v) ? [v] : [];
+  const pilih = (c: string) => { ubah("region", region); ubah(q.kunci, c); };
+  return (
+    <div>
+      <label className="l" htmlFor="f-region">Region</label>
+      <select id="f-region" value={region} onChange={(e) => { ubah("region", e.target.value); ubah(q.kunci, ""); }}>
+        {regions.map((r) => <option key={r} value={r}>{r}</option>)}
+      </select>
+      <label className="l" style={{ marginTop: 12 }}>Chapter</label>
+      <div className="opts" role="radiogroup" aria-label="Chapter">
+        {[...opsi, ...lain].map((o) => (
+          <button key={o} type="button" role="radio" aria-checked={v === o} className={`opt${v === o ? " on" : ""}`} onClick={() => pilih(o)}>{o}</button>
+        ))}
+      </div>
+      <div style={{ marginTop: 12 }}><Lainnya onTambah={pilih} /></div>
     </div>
   );
 }
@@ -213,7 +241,7 @@ function IsianDasar({ q, j, kontak, ubah, lanjut, pembeli }: PropsIsian) {
       return (
         <label style={{ display: "flex", gap: 12, alignItems: "flex-start", minHeight: 44 }}>
           <input type="checkbox" checked={Boolean(v)} onChange={(e) => ubah(q.kunci, e.target.checked)} style={{ marginTop: 3 }} />
-          <span>{pembeli ? "Saya setuju data ini dipakai untuk mencarikan penyedia yang cocok." : "Saya setuju data ini dipakai untuk mencarikan perkenalan bisnis yang cocok."}</span>
+          <span>Saya setuju informasi ini digunakan untuk proses pencarian referral bisnis yang cocok.</span>
         </label>
       );
   }

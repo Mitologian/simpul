@@ -56,8 +56,9 @@ export async function simpanIsian(token: string, jawaban: Jawaban): Promise<Hasi
     const ketik = namaChapter(String(h.data.chapter ?? ""));
     const kenal = ketik ? cariChapter(await daftarBni(), ketik) : null;
     const chapter = kenal?.[0] ?? ketik;
-    h.data = { ...h.data, bni: true, ...(chapter ? { chapter } : {}), ...(kenal?.[1] ? { region: kenal[1] } : {}) };
-    if (chapter) await catatChapter(chapter, kenal?.[1] ?? String(h.data.region ?? ""));
+    const regionPilih = typeof jawaban.region === "string" ? jawaban.region.replace(/\s+/g, " ").trim().slice(0, 60) : "";
+    h.data = { ...h.data, bni: true, ...(chapter ? { chapter } : {}), ...(kenal?.[1] ? { region: kenal[1] } : regionPilih ? { region: regionPilih } : {}) };
+    if (chapter) await catatChapter(chapter, kenal?.[1] ?? regionPilih);
   }
 
   const asal = Object.fromEntries([...Object.keys(h.profil), ...Object.keys(h.data)].map((k) => [k, "isi_sendiri"]));

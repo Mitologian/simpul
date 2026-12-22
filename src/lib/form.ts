@@ -20,6 +20,8 @@ export type Syarat = {
   /** Pilihan diambil dari peta sesuai jawaban kunci lain. Tanpa entri = pertanyaan dilewati. */
   opsiDari?: string;
   peta?: Record<string, string[]>;
+  /** Chapter BNI: dropdown region (bawaan Jakarta Barat), lalu pilihan chapter di region itu muncul di bawahnya. */
+  regionDulu?: boolean;
   /** Pertanyaan tetap tampil dengan pilihan kosong (hanya "Lainnya") kalau peta tidak punya entri. */
   tetapAda?: boolean;
   /** swipe: label kiri, kanan, dan tap. */
@@ -103,7 +105,7 @@ export const FORM_DASAR: Pertanyaan[] = [
   p(40, "produk", "teks", "Produk atau layanan utama", "produk", [], { petunjuk: "Satu kalimat saja" }),
   p(42, "contoh_klien", "teks", "Contoh klien Anda", null, [], { petunjuk: "1 sampai 3 nama, pisahkan dengan koma", cadangan: true }),
   p(50, "pembeli", "multi", "Pembeli ideal: industri mana?", "pembeliIdeal", INDUSTRI_PEMBELI),
-  p(51, "pemutus", "pilihan", "Siapa yang biasanya memutuskan membeli?", null, ["Pemilik", "Direktur", "HR", "Procurement", "Marketing"], { jawaban: { b2: ["B2B", "Keduanya"] } }),
+  p(51, "pemutus", "multi", "Siapa yang biasanya memutuskan membeli?", null, ["Pemilik", "Direktur", "HR", "Procurement", "Marketing", "Finance"], { jawaban: { b2: ["B2B", "Keduanya"] } }),
   p(52, "sinyal", "multi", "Tanda calon pembeli sedang butuh produk Anda?", null, ["Buka cabang", "Menang tender", "Rekrutmen besar", "Renovasi", "Ganti manajemen", "Dapat pendanaan", "Pindah kantor", "Ekspansi ke kota baru"]),
   p(60, "wilayah", "multi", "Wilayah layanan", "wilayah", ["Jabodetabek", "Jawa Barat", "Jawa Tengah & DIY", "Jawa Timur", "Bali", "Sumatra", "Kalimantan", "Sulawesi", "Nasional"]),
   p(70, "nilai", "pilihan", "Kisaran nilai satu transaksi", "nilaiTransaksi", ["Di bawah Rp 10 jt", "Rp 10 jt sampai 50 jt", "Rp 50 jt sampai 250 jt", "Rp 250 jt sampai 1 M", "Di atas Rp 1 M"], { tanpaLain: true }),

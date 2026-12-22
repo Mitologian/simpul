@@ -37,7 +37,7 @@ export const FORM_PEMBELI: Pertanyaan[] = [
   p(50, "akan", "multi", "Yang akan dicari 6 bulan ke depan?", null, OPSI_KEBUTUHAN),
   p(55, "urgensi", "pilihan", "Kapan dibutuhkan?", null, ["Sekarang", "Dalam 1 bulan", "1 sampai 3 bulan", "3 sampai 6 bulan", "Belum tahu"], { tanpaLain: true }),
   p(60, "anggaran", "pilihan", "Kisaran anggaran satu pembelian?", null, ["Di bawah Rp 10 jt", "Rp 10 jt sampai 50 jt", "Rp 50 jt sampai 250 jt", "Rp 250 jt sampai 1 M", "Di atas Rp 1 M"], { tanpaLain: true }),
-  p(70, "pemutus", "pilihan", "Siapa yang memutuskan pembelian?", null, ["Saya sendiri", "Atasan langsung", "Tim atau komite", "Direksi"], { tanpaLain: true }),
+  p(70, "pemutus", "multi", "Siapa yang memutuskan pembelian?", null, ["Saya sendiri", "Atasan langsung", "Tim atau komite", "Direksi"]),
   p(200, "izin", "izin", "Izin data", null, ["Kebutuhan saya boleh disampaikan ke penyedia yang cocok", "Nama dan WhatsApp saya boleh dihubungi penyedia"]),
 ];
 

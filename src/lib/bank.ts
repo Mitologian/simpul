@@ -50,7 +50,6 @@ export async function bankIsian(l: { sisi: string | null; kolom: string[] }, pro
   const peta: Record<string, string[]> = {};
   for (const [nama, region] of Object.entries(d.chapter)) if (region) (peta[region] ??= []).push(nama);
   for (const r of Object.keys(peta)) peta[r].sort();
-  const region: Pertanyaan = { kunci: "region", teks: "Region BNI Anda?", tipe: "pilihan", opsi: Object.keys(peta).sort(), syarat: {}, kolomProfil: null, urutan: 11 };
-  const chapter: Pertanyaan = { kunci: "chapter", teks: "Chapter BNI Anda?", tipe: "pilihan", opsi: [], syarat: { opsiDari: "region", peta, tetapAda: true }, kolomProfil: null, urutan: 11.5 };
-  return [...bank.filter((q) => q.kunci !== "chapter" && q.kunci !== "region"), region, chapter].sort((a, b) => a.urutan - b.urutan);
+  const chapter: Pertanyaan = { kunci: "chapter", teks: "Chapter BNI Anda?", tipe: "pilihan", opsi: [], syarat: { regionDulu: true, peta, tetapAda: true }, kolomProfil: null, urutan: 11 };
+  return [...bank.filter((q) => q.kunci !== "chapter" && q.kunci !== "region"), chapter].sort((a, b) => a.urutan - b.urutan);
 }

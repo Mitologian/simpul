@@ -31,12 +31,12 @@ export async function opsiTambahan(): Promise<Record<string, string[]>> {
 }
 
 /** Status link publik. */
-export async function bacaLink(token: string, jenis: "isi" | "optin") {
+export async function bacaLink(token: string, jenis: "isi" | "optin" | "koneksi") {
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) return { status: "tidak_ada" as const };
   const [l] = await db.select().from(s.links).where(eq(s.links.token, token));
   if (!l || l.jenis !== jenis) return { status: "tidak_ada" as const };
-  // Link BNI dipakai banyak orang, jadi tidak pernah "sudah dipakai".
-  if (l.dipakaiAt && l.sisi !== "bni") return { status: "dipakai" as const, link: l };
+  // Link BNI dan halaman koneksi dibuka berkali-kali, jadi tidak pernah "sudah dipakai".
+  if (l.dipakaiAt && l.sisi !== "bni" && l.jenis !== "koneksi") return { status: "dipakai" as const, link: l };
   if (l.kedaluwarsaAt.getTime() < Date.now()) return { status: "kedaluwarsa" as const, link: l };
   return { status: "ok" as const, link: l };
 }

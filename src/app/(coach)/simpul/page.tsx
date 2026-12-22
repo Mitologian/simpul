@@ -2,7 +2,8 @@ import Link from "next/link";
 import { daftarSimpul, JALAN } from "@/lib/data";
 import { setujuiSimpul } from "@/lib/aksi";
 import { Pasangan, TombolLewati, JALUR, LABEL_STATUS } from "@/components/kartu";
-import { rp } from "@/lib/format";
+import { inisial, rp } from "@/lib/format";
+import { bisaJawab } from "@/lib/koneksi-dasar";
 import { daftarPeluang, kabarPeluang, sisaBelumDinilai } from "@/lib/peluang";
 import { PELUANG_AKTIF, tahapPeluang } from "@/lib/tahap-peluang";
 import { KartuPeluang } from "@/components/kartu-peluang";
@@ -90,12 +91,28 @@ export default async function SimpulPage({ searchParams }: { searchParams: Promi
     daftarSimpul({ status: ["antrean"] }),
     daftarSimpul({ status: [...JALAN, "deal"] }),
   ]);
+  const peta = new Map<string, { p: { id: string; nama: string }; usul: number; siap: number }>();
+  const catat = (p: { id: string; nama: string }, k: "usul" | "siap") => { const x = peta.get(p.id) ?? { p, usul: 0, siap: 0 }; x[k]++; peta.set(p.id, x); };
+  for (const { b } of antrean) catat(b, "usul");
+  for (const { m, a, b } of berjalan) { if (bisaJawab(m, "b")) catat(b, "siap"); if (bisaJawab(m, "a")) catat(a, "siap"); }
+  const perOrang = [...peta.values()].sort((x, y) => y.usul + y.siap - (x.usul + x.siap));
   return (
     <>
       <h1>Simpul</h1>
       <Tab tab={tab} />
       <p className="hint" style={{ marginTop: 8, maxWidth: 720 }}>Dua orang di network yang bisa saling dikenalkan: satu butuh, satu punya. Coach yang memutuskan.</p>
       <p className="sub" style={{ marginTop: 6, maxWidth: 720 }}>Alurnya: Coach setuju → pesan berisi link kartu ke yang butuh dulu, dia geser kanan kalau mau atau kiri kalau tidak → kalau mau, link yang sama ke pihak satunya → dua-duanya mau, buat grup bertiga.</p>
+      {perOrang.length > 0 && <>
+        <div className="sec">Kirim per orang<span className="c">{perOrang.length}</span></div>
+        <p className="sub" style={{ marginBottom: 6 }}>Beberapa simpul untuk orang yang sama dikirim sebagai satu link kartu.</p>
+        {perOrang.slice(0, 12).map((x) => (
+          <Link className="li" key={x.p.id} href={`/network/${x.p.id}#koneksi`} style={{ textDecoration: "none", color: "inherit" }}>
+            <div className="av">{inisial(x.p.nama)}</div>
+            <div className="sp"><b>{x.p.nama}</b><span className="s">{[x.usul && `${x.usul} simpul cocok`, x.siap && `${x.siap} kartu menunggu jawabannya`].filter(Boolean).join(" · ")}</span></div>
+            <span className="btn sm line">Pilih</span>
+          </Link>
+        ))}
+      </>}
       <div className="sec">Usulan pasangan<span className="c">{antrean.length}</span></div>
       {antrean.length === 0 && <p className="empty-note">Belum ada pasangan baru. Pencocokan berjalan tiap malam.</p>}
       <div className="pgrid">

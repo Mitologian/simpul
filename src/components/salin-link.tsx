@@ -17,7 +17,7 @@ function IkonSalin({ ok }: { ok: boolean }) {
  * Pesan siap kirim. Ikon salin di pojok kotak pesan menyalin pesan lengkap beserta link.
  * Tombol utama: Salin link (link saja) dan Kirim lewat WhatsApp (dengan pesan).
  */
-export function SalinLink({ pesan, link }: { pesan: string; link: string }) {
+export function SalinLink({ pesan, link, wa }: { pesan: string; link: string; wa?: string }) {
   const [ok, setOk] = useState<"" | "pesan" | "link">("");
   const tandai = (k: "pesan" | "link") => { setOk(k); setTimeout(() => setOk(""), 2000); };
   return (
@@ -28,7 +28,7 @@ export function SalinLink({ pesan, link }: { pesan: string; link: string }) {
       </div>
       <div className="row" style={{ marginTop: 10 }}>
         <button type="button" className="btn sm" onClick={async () => { await salinKe(link); tandai("link"); }}>{ok === "link" ? "Link tersalin" : "Salin link"}</button>
-        <a className="btn sm wa" target="_blank" rel="noopener" href={`https://wa.me/?text=${encodeURIComponent(pesan)}`}>Kirim lewat WhatsApp</a>
+        <a className="btn sm wa" target="_blank" rel="noopener" href={wa ?? `https://wa.me/?text=${encodeURIComponent(pesan)}`}>Kirim lewat WhatsApp</a>
       </div>
       <span role="status" className="sub" style={{ display: "block", minHeight: 0 }}>{ok === "pesan" ? "Pesan dan link tersalin." : ""}</span>
     </>

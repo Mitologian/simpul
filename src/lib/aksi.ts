@@ -1,9 +1,10 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { wajibCoach } from "./auth";
 import { buatLink } from "./link";
+import { matikanLinkKoneksi, prosesJawab } from "./koneksi";
 import { jejakSimpul } from "./jejak";
 import { sinkronJadwal } from "./gcal";
 
@@ -14,8 +15,7 @@ const segarkan = () => {
 /** Coach menyetujui simpul. Japri ke pembeli (sisi b) dulu. */
 export async function setujuiSimpul(id: string) {
   await wajibCoach();
-  await db.update(s.matches).set({ status: "japri", disetujuiAt: new Date(), updatedAt: new Date() }).where(eq(s.matches.id, id));
-  await buatLink({ jenis: "optin", matchId: id, sisi: "b" });
+  await db.update(s.matches).set({ status: "japri", disetujuiAt: new Date(), updatedAt: new Date() }).where(and(eq(s.matches.id, id), eq(s.matches.status, "antrean")));
   await jejakSimpul(id, (n) => `Mulai dikenalkan dengan ${n}`);
   segarkan();
 }
@@ -29,12 +29,21 @@ export async function lewatiSimpul(form: FormData) {
   segarkan();
 }
 
-/** Setelah pembeli mau, buat link untuk penjual (klien Coach). */
-export async function bukaJapriPenjual(id: string) {
+/** Coach memilih beberapa simpul untuk satu orang: semuanya jadi kartu di halaman koneksinya. */
+export async function siapkanKartu(profileId: string, form: FormData) {
   await wajibCoach();
-  const [m] = await db.select().from(s.matches).where(eq(s.matches.id, id));
-  const sudah = (await db.select().from(s.links).where(eq(s.links.matchId, id))).some((l) => l.sisi === "a");
-  if (m?.jawabB === "mau" && !sudah) await buatLink({ jenis: "optin", matchId: id, sisi: "a" });
+  const ids = form.getAll("m").map(String).filter((x) => /^[0-9a-f-]{36}$/i.test(x)).slice(0, 50);
+  if (!ids.length) return;
+  const kini = new Date();
+  const jadi = await db.update(s.matches).set({ status: "japri", disetujuiAt: kini, updatedAt: kini })
+    .where(and(inArray(s.matches.id, ids), eq(s.matches.bId, profileId), eq(s.matches.status, "antrean"))).returning({ id: s.matches.id });
+  for (const m of jadi) await jejakSimpul(m.id, (n) => `Mulai dikenalkan dengan ${n}`);
+  segarkan();
+}
+
+export async function gantiLinkKoneksi(profileId: string) {
+  await wajibCoach();
+  await matikanLinkKoneksi(profileId);
   segarkan();
 }
 
@@ -100,26 +109,6 @@ export async function linkIsiSendiri(profileId: string, kolom: string[] = []) {
 /** Dia menjawab lewat WhatsApp, bukan lewat link: Coach yang mencatat jawabannya. */
 export async function catatJawaban(id: string, sisi: "a" | "b", jawab: "mau" | "tidak") {
   await wajibCoach();
-  const [m] = await db.select().from(s.matches).where(eq(s.matches.id, id));
-  if (!m || m.status !== "japri" || (sisi === "a" && m.jawabB !== "mau")) return;
-  const kini = new Date();
-  if (jawab === "tidak") {
-    await db.update(s.matches).set({ ...(sisi === "b" ? { jawabB: "tidak" as const } : { jawabA: "tidak" as const }), status: "dilewati", alasanLewati: `${sisi === "b" ? "Pembeli" : "Penjual"} belum mau, dijawab lewat WhatsApp`, updatedAt: kini }).where(eq(s.matches.id, id));
-  } else if (sisi === "b") {
-    await db.update(s.matches).set({ jawabB: "mau", updatedAt: kini }).where(eq(s.matches.id, id));
-    await bukaJapriPenjual(id);
-  } else {
-    await db.update(s.matches).set({ jawabA: "mau", status: "grup", updatedAt: kini }).where(eq(s.matches.id, id));
-  }
-  await jejakSimpul(id, (n, x) => (x === sisi ? (jawab === "mau" ? `Mau kenalan dengan ${n}` : `Belum mau kenalan dengan ${n}`) : jawab === "mau" ? `${n} mau kenalan dengannya` : `${n} belum mau kenalan`), "Dijawab lewat WhatsApp");
-  // Link yang belum dipakai ditutup supaya jawabannya tidak tertimpa.
-  await db.update(s.links).set({ dipakaiAt: kini }).where(and(eq(s.links.matchId, id), eq(s.links.sisi, sisi), isNull(s.links.dipakaiAt)));
-  segarkan();
-}
-
-/** Link perkenalan yang kedaluwarsa dan belum dijawab diperpanjang 7 hari, alamatnya tetap sama. */
-export async function perpanjangLink(token: string) {
-  await wajibCoach();
-  await db.update(s.links).set({ kedaluwarsaAt: new Date(Date.now() + 7 * 864e5) }).where(and(eq(s.links.token, token), isNull(s.links.dipakaiAt)));
+  await prosesJawab(id, sisi, jawab, { catatan: "Dijawab lewat WhatsApp" });
   segarkan();
 }

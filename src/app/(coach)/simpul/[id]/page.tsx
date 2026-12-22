@@ -6,7 +6,8 @@ import { notFound } from "next/navigation";
 import { and, asc, eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { satuSimpul } from "@/lib/data";
-import { catatJawaban, perpanjangLink, setujuiSimpul, bukaJapriPenjual, grupDibuat, ubahHasil, feeMasuk } from "@/lib/aksi";
+import { catatJawaban, setujuiSimpul, grupDibuat, ubahHasil, feeMasuk } from "@/lib/aksi";
+import { linkKoneksi } from "@/lib/koneksi";
 import { TombolLewati, JALUR } from "@/components/kartu";
 import { alasanUntuk, drafKenalan } from "@/lib/pesan-simpul";
 import { depan, rp, tgl, waUrl } from "@/lib/format";
@@ -19,25 +20,20 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
   const r = await satuSimpul(id);
   if (!r) notFound();
   const { m, a, b, via } = r;
-  const links = await db.select().from(s.links).where(and(eq(s.links.matchId, id), eq(s.links.jenis, "optin")));
   const jejak = await db.select().from(s.jejak).where(and(eq(s.jejak.refId, id), eq(s.jejak.profileId, m.aId))).orderBy(asc(s.jejak.createdAt));
-  const app = process.env.NEXT_PUBLIC_APP_URL ?? "";
-  const url = (sisi: string) => { const l = links.find((x) => x.sisi === sisi); return l ? `${app}/o/${l.token}` : null; };
+  // Semua kartu satu orang ada di satu halaman pribadi, alamatnya tetap.
+  const [urlA, urlB] = m.status === "japri" ? [m.jawabB === "mau" ? await linkKoneksi(a.id) : "", await linkKoneksi(b.id)] : ["", ""];
   const step = langkahKe(m.status);
   const jawab = (v: string) => (v === "mau" ? <span className="tag g">Mau kenalan</span> : v === "tidak" ? <span className="tag y">Belum mau</span> : <span className="tag n">Belum jawab</span>);
 
   // Banyak orang membalas di WhatsApp tanpa membuka link, jadi Coach bisa mencatat jawabannya.
   const manual = (sisi: "a" | "b", nama: string) => {
-    const l = links.find((x) => x.sisi === sisi);
     return (
-      <>
-        {l && !l.dipakaiAt && l.kedaluwarsaAt < new Date() && <form action={perpanjangLink.bind(null, l.token)} className="row" style={{ marginTop: 8 }}><span className="tag y">Link kedaluwarsa</span><button className="btn sm line">Aktifkan lagi 7 hari</button></form>}
         <div className="row" style={{ marginTop: 8, gap: 6 }}>
           <span className="sub" style={{ flexBasis: "100%" }}>{nama} menjawab langsung di WhatsApp? Catat di sini:</span>
           <form action={catatJawaban.bind(null, m.id, sisi, "mau")}><button className="btn sm line">{nama} mau</button></form>
           <form action={catatJawaban.bind(null, m.id, sisi, "tidak")}><button className="btn sm gray">{nama} belum mau</button></form>
         </div>
-      </>
     );
   };
 
@@ -74,27 +70,25 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
         <>
           <p className="hint" style={{ marginTop: 14 }}>Pembeli dulu: kirim ke {depan(b.nama)}. Setelah dia mau, baru kirim ke {depan(a.nama)}.</p>
           <div className="lab">Pesan ke {depan(b.nama)}<span className="sp" />{jawab(m.jawabB)}</div>
-          {url("b") ? (
+          {b && (
             <>
-              <div className="wa">{drafKenalan("b", depan(b.nama), depan(a.nama), a.bisnis, alasanUntuk("b", m.jalur, a, b), url("b")!)}</div>
-              {b.wa ? <a className="btn wa sm" target="_blank" rel="noopener" href={waUrl(b.wa, drafKenalan("b", depan(b.nama), depan(a.nama), a.bisnis, alasanUntuk("b", m.jalur, a, b), url("b")!))}>Kirim dari WhatsApp</a>
+              <div className="wa">{drafKenalan("b", depan(b.nama), depan(a.nama), a.bisnis, alasanUntuk("b", m.jalur, a, b), urlB)}</div>
+              {b.wa ? <a className="btn wa sm" target="_blank" rel="noopener" href={waUrl(b.wa, drafKenalan("b", depan(b.nama), depan(a.nama), a.bisnis, alasanUntuk("b", m.jalur, a, b), urlB))}>Kirim dari WhatsApp</a>
                 : <p className="sub"><span className="tag y">Nomor belum ada</span> {via ? `Minta ${via.nama} mengenalkan dulu.` : "Lengkapi nomor di profil."}</p>}
             </>
-          ) : <p className="sub">Link belum dibuat.</p>}
+          )}
           {m.jawabB === "belum" && manual("b", depan(b.nama))}
           <div className="lab" style={{ marginTop: 18 }}>Pesan ke {depan(a.nama)}<span className="sp" />{jawab(m.jawabA)}</div>
           {m.jawabB !== "mau" ? (
             <p className="sub">Draf terbuka setelah {depan(b.nama)} menjawab mau.</p>
-          ) : url("a") ? (
+          ) : (
             <>
-              <div className="wa">{drafKenalan("a", depan(a.nama), depan(b.nama), b.bisnis, alasanUntuk("a", m.jalur, a, b), url("a")!)}</div>
-              {a.wa && <a className="btn wa sm" target="_blank" rel="noopener" href={waUrl(a.wa, drafKenalan("a", depan(a.nama), depan(b.nama), b.bisnis, alasanUntuk("a", m.jalur, a, b), url("a")!))}>Kirim dari WhatsApp</a>}
+              <div className="wa">{drafKenalan("a", depan(a.nama), depan(b.nama), b.bisnis, alasanUntuk("a", m.jalur, a, b), urlA)}</div>
+              {a.wa && <a className="btn wa sm" target="_blank" rel="noopener" href={waUrl(a.wa, drafKenalan("a", depan(a.nama), depan(b.nama), b.bisnis, alasanUntuk("a", m.jalur, a, b), urlA))}>Kirim dari WhatsApp</a>}
               {m.jawabA === "belum" && manual("a", depan(a.nama))}
             </>
-          ) : (
-            <form action={bukaJapriPenjual.bind(null, m.id)}><button className="btn sm">Siapkan pesan ke {depan(a.nama)}</button></form>
           )}
-          <p className="sub" style={{ marginTop: 14 }}>Kalau dia menjawab lewat link, jawabannya masuk otomatis. Isi link: kartu profil singkat, geser kanan mau, geser kiri belum.</p>
+          <p className="sub" style={{ marginTop: 14 }}>Kalau dia menjawab lewat link, jawabannya masuk otomatis. Linknya halaman pribadi yang alamatnya tetap. Semua kartu untuk orang yang sama tampil di sana.</p>
         </>
       )}
 

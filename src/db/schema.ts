@@ -157,7 +157,7 @@ export const matches = pgTable("matches", {
 /** Link sekali pakai tanpa login: opt-in perkenalan atau isi profil sendiri. */
 export const links = pgTable("links", {
   token: text("token").primaryKey(),
-  jenis: text("jenis").notNull(), // optin | isi
+  jenis: text("jenis").notNull(), // optin | isi | koneksi (halaman pribadi, alamat tetap)
   matchId: uuid("match_id").references(() => matches.id),
   sisi: text("sisi"), // a | b (untuk optin)
   profileId: uuid("profile_id").references(() => profiles.id),

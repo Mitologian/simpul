@@ -14,6 +14,7 @@ import { KartuPeluang } from "@/components/kartu-peluang";
 import { selesaiJanji } from "@/lib/aksi-janji";
 import { riwayatProfil } from "@/lib/jejak";
 import { KELOMPOK } from "@/lib/riwayat-dasar";
+import { KirimKoneksi } from "@/components/kirim-koneksi";
 import { Riwayat } from "@/components/riwayat";
 import { LABEL_STATUS } from "@/components/kartu";
 
@@ -84,6 +85,7 @@ export default async function Profil({ params, searchParams }: { params: Promise
         ))}
       </>}
       <div className="lab" style={{ marginTop: 20 }}>Simpul dan intro <span className="c">{simpul.length}</span></div>
+      <KirimKoneksi p={p} simpul={simpul} />
       {simpul.map(({ m, a, b }) => {
         const lain = m.aId === id ? b : a;
         return <Link className="li" key={m.id} href={`/simpul/${m.id}`} style={{ textDecoration: "none", color: "inherit" }}><div className="av">{depan(lain.nama)[0]}</div><div className="sp"><b>{lain.bisnis}</b><span className="s">{LABEL_STATUS[m.status] ?? m.status} · skor {m.skor}</span></div></Link>;

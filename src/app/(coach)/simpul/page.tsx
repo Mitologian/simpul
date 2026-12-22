@@ -101,7 +101,7 @@ export default async function SimpulPage({ searchParams }: { searchParams: Promi
       <h1>Simpul</h1>
       <Tab tab={tab} />
       <p className="hint" style={{ marginTop: 8, maxWidth: 720 }}>Dua orang di network yang bisa saling dikenalkan: satu butuh, satu punya. Coach yang memutuskan.</p>
-      <p className="sub" style={{ marginTop: 6, maxWidth: 720 }}>Alurnya: Coach setuju → pesan berisi link kartu ke yang butuh dulu, dia geser kanan kalau mau atau kiri kalau tidak → kalau mau, link yang sama ke pihak satunya → dua-duanya mau, buat grup bertiga.</p>
+      <p className="sub" style={{ marginTop: 6, maxWidth: 720 }}>Alurnya: Coach setuju → pesan berisi link kartu ke yang butuh dulu, dia geser kanan kalau tertarik atau kiri untuk melewati → kalau tertarik, link ke pihak satunya → dua-duanya tertarik, buat grup bertiga.</p>
       {perOrang.length > 0 && <>
         <div className="sec">Kirim per orang<span className="c">{perOrang.length}</span></div>
         <p className="sub" style={{ marginBottom: 6 }}>Beberapa simpul untuk orang yang sama dikirim sebagai satu link kartu.</p>

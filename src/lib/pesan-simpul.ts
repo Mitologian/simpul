@@ -17,5 +17,5 @@ export function alasanUntuk(sisi: "a" | "b", jalur: string, a: Pihak, b: Pihak):
 }
 
 export function drafKenalan(sisi: "a" | "b", nama: string, lain: string, bisnisLain: string, alasan: string, url: string) {
-  return `Halo ${nama}, saya terpikir mengenalkan Anda dengan ${lain} dari ${bisnisLain}. ${alasan}\n\n${sisi === "a" ? `${lain} sudah bersedia. ` : ""}Kalau berkenan, lihat profil singkatnya lalu geser kanan kalau mau kenalan, geser kiri kalau belum:\n${url}\n\nSalam, Dedy`;
+  return `Halo ${nama}, saya terpikir mengenalkan Anda dengan ${lain} dari ${bisnisLain}. ${alasan}\n\n${sisi === "a" ? `${lain} sudah tertarik. ` : ""}Kalau berkenan, lihat profil singkatnya lalu geser kanan kalau tertarik, geser kiri untuk melewati:\n${url}\n\nSalam, Dedy`;
 }

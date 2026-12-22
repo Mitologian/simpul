@@ -37,20 +37,20 @@ export async function prosesJawab(id: string, sisi: Sisi, jawab: "mau" | "tidak"
   const siapa = sisi === "b" ? "Yang butuh" : "Penyedia";
   const ubah = await db.update(s.matches).set({
     ...(sisi === "b" ? { jawabB: jawab, alasanB: alasan } : { jawabA: jawab, alasanA: alasan }),
-    ...(jawab === "tidak" ? { status: "dilewati" as const, alasanLewati: `${siapa} belum mau: ${alasan ?? opsi.catatan ?? "tanpa alasan"}` } : sisi === "a" ? { status: "grup" as const } : {}),
+    ...(jawab === "tidak" ? { status: "dilewati" as const, alasanLewati: `${siapa} melewati: ${alasan ?? opsi.catatan ?? "tanpa alasan"}` } : sisi === "a" ? { status: "grup" as const } : {}),
     updatedAt: kini,
   }).where(and(eq(s.matches.id, id), eq(s.matches.status, "japri"), eq(sisi === "b" ? s.matches.jawabB : s.matches.jawabA, "belum"))).returning({ id: s.matches.id });
   if (!ubah.length) return false;
   // Link satu kartu versi lama ikut ditutup supaya tidak dijawab dua kali.
   await db.update(s.links).set({ dipakaiAt: kini }).where(and(eq(s.links.matchId, id), eq(s.links.sisi, sisi), isNull(s.links.dipakaiAt)));
-  await jejakSimpul(id, (n, x) => (x === sisi ? (jawab === "mau" ? `Mau kenalan dengan ${n}` : `Belum mau kenalan dengan ${n}`) : jawab === "mau" ? `${n} mau kenalan dengannya` : `${n} belum mau kenalan`), alasan ?? opsi.catatan);
+  await jejakSimpul(id, (n, x) => (x === sisi ? (jawab === "mau" ? `Tertarik kenalan dengan ${n}` : `Melewati perkenalan dengan ${n}`) : jawab === "mau" ? `${n} tertarik kenalan dengannya` : `${n} melewati perkenalan ini`), alasan ?? opsi.catatan);
   if (opsi.kabari) {
     const orang = await db.select({ id: s.profiles.id, nama: s.profiles.nama }).from(s.profiles).where(inArray(s.profiles.id, [m.aId, m.bId]));
     const nama = (pid: string) => orang.find((x) => x.id === pid)?.nama ?? "-";
     const [saya, lain] = sisi === "b" ? [nama(m.bId), nama(m.aId)] : [nama(m.aId), nama(m.bId)];
     const isi = jawab === "tidak" ? `${saya} melewati perkenalan dengan ${lain}${alasan ? ` (${alasan})` : ""}.`
-      : sisi === "b" ? `${saya} mau kenalan dengan ${lain}. Kartunya sudah masuk ke halaman ${lain}, tinggal dikabari dari halaman Simpul.`
-      : `${saya} dan ${lain} sama-sama mau kenalan. Saatnya buat grup WhatsApp bertiga.`;
+      : sisi === "b" ? `${saya} tertarik kenalan dengan ${lain}. Kartunya sudah masuk ke halaman ${lain}, tinggal dikabari dari halaman Simpul.`
+      : `${saya} dan ${lain} sama-sama tertarik. Saatnya buat grup WhatsApp bertiga.`;
     await db.insert(s.chatMessages).values({ peran: "asisten", isi, jenis: "pengingat" });
   }
   return true;

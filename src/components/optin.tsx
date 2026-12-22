@@ -6,7 +6,7 @@ import type { KartuOptin } from "@/lib/koneksi-dasar";
 
 type Jawab = (j: "mau" | "tidak", alasan: string[]) => Promise<{ ok: true } | { ok: false; galat: string[] }>;
 
-/** Satu kartu perkenalan: geser kanan mau, geser kiri lewati, atau pakai tombol. */
+/** Satu kartu perkenalan: geser kanan tertarik, geser kiri lewati, atau pakai tombol. */
 function KartuGeser({ kartu, jawab, selesai, lihat }: { kartu: KartuOptin; jawab: Jawab; selesai: (j: "mau" | "tidak") => void; lihat?: boolean }) {
   const [alasanBuka, setAlasanBuka] = useState(false);
   const [why, setWhy] = useState<string[]>([]);
@@ -62,9 +62,9 @@ function KartuGeser({ kartu, jawab, selesai, lihat }: { kartu: KartuOptin; jawab
       {galat && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600, marginTop: 10 }}>{galat}</p>}
       <div className="optb">
         <button type="button" className="btn gray" onClick={lewati} disabled={sibuk}>Lewati</button>
-        <button type="button" className="btn" onClick={mau} disabled={sibuk}>{sibuk ? "Mengirim…" : "Mau kenalan"}</button>
+        <button type="button" className="btn" onClick={mau} disabled={sibuk}>{sibuk ? "Mengirim…" : "Tertarik"}</button>
       </div>
-      <p className="sub" style={{ textAlign: "center", marginTop: 8 }}>Di HP bisa juga geser kartu: kanan mau, kiri lewati.</p>
+      <p className="sub" style={{ textAlign: "center", marginTop: 8 }}>Di HP bisa juga geser kartu: kanan tertarik, kiri lewati.</p>
     </>
   );
 }

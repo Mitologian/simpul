@@ -20,7 +20,7 @@ export function bisaJawab(m: Cocok, sisi: Sisi): boolean {
 export function statusKoneksi(m: Cocok, sisi: Sisi): string | null {
   if ((sisi === "a" ? m.jawabA : m.jawabB) !== "mau") return null;
   if (m.status === "japri") return "Menunggu jawaban";
-  if (m.status === "grup") return "Sama-sama mau. Coach segera membuat grup WhatsApp";
+  if (m.status === "grup") return "Sama-sama tertarik. Coach segera membuat grup WhatsApp";
   if (m.status === "dilewati") return "Belum berlanjut saat ini";
   return "Sudah dikenalkan";
 }
@@ -42,5 +42,5 @@ export function isiKartu(sisi: Sisi, jalur: string, a: Orang, b: Orang): { kartu
 
 /** Pesan WhatsApp untuk beberapa kartu sekaligus. */
 export function drafKoneksi(nama: string, jumlah: number, url: string) {
-  return `Halo ${nama}, saya menemukan ${jumlah > 1 ? `${jumlah} koneksi yang bisa cocok` : "satu koneksi yang bisa cocok"} untuk bisnis Anda. Lihat kartunya di sini, geser kanan kalau mau kenalan, geser kiri kalau belum:\n${url}\n\nSalam, Dedy`;
+  return `Halo ${nama}, saya menemukan ${jumlah > 1 ? `${jumlah} koneksi yang bisa cocok` : "satu koneksi yang bisa cocok"} untuk bisnis Anda. Lihat kartunya di sini, geser kanan kalau tertarik, geser kiri untuk melewati:\n${url}\n\nSalam, Dedy`;
 }

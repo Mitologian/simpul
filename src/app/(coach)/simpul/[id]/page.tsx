@@ -24,15 +24,15 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
   // Semua kartu satu orang ada di satu halaman pribadi, alamatnya tetap.
   const [urlA, urlB] = m.status === "japri" ? [m.jawabB === "mau" ? await linkKoneksi(a.id) : "", await linkKoneksi(b.id)] : ["", ""];
   const step = langkahKe(m.status);
-  const jawab = (v: string) => (v === "mau" ? <span className="tag g">Mau kenalan</span> : v === "tidak" ? <span className="tag y">Belum mau</span> : <span className="tag n">Belum jawab</span>);
+  const jawab = (v: string) => (v === "mau" ? <span className="tag g">Tertarik</span> : v === "tidak" ? <span className="tag y">Dilewati</span> : <span className="tag n">Belum jawab</span>);
 
   // Banyak orang membalas di WhatsApp tanpa membuka link, jadi Coach bisa mencatat jawabannya.
   const manual = (sisi: "a" | "b", nama: string) => {
     return (
         <div className="row" style={{ marginTop: 8, gap: 6 }}>
           <span className="sub" style={{ flexBasis: "100%" }}>{nama} menjawab langsung di WhatsApp? Catat di sini:</span>
-          <form action={catatJawaban.bind(null, m.id, sisi, "mau")}><button className="btn sm line">{nama} mau</button></form>
-          <form action={catatJawaban.bind(null, m.id, sisi, "tidak")}><button className="btn sm gray">{nama} belum mau</button></form>
+          <form action={catatJawaban.bind(null, m.id, sisi, "mau")}><button className="btn sm line">{nama} tertarik</button></form>
+          <form action={catatJawaban.bind(null, m.id, sisi, "tidak")}><button className="btn sm gray">{nama} melewati</button></form>
         </div>
     );
   };
@@ -68,7 +68,7 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
 
       {m.status === "japri" && (
         <>
-          <p className="hint" style={{ marginTop: 14 }}>Pembeli dulu: kirim ke {depan(b.nama)}. Setelah dia mau, baru kirim ke {depan(a.nama)}.</p>
+          <p className="hint" style={{ marginTop: 14 }}>Pembeli dulu: kirim ke {depan(b.nama)}. Setelah dia tertarik, baru kirim ke {depan(a.nama)}.</p>
           <div className="lab">Pesan ke {depan(b.nama)}<span className="sp" />{jawab(m.jawabB)}</div>
           {b && (
             <>
@@ -80,7 +80,7 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
           {m.jawabB === "belum" && manual("b", depan(b.nama))}
           <div className="lab" style={{ marginTop: 18 }}>Pesan ke {depan(a.nama)}<span className="sp" />{jawab(m.jawabA)}</div>
           {m.jawabB !== "mau" ? (
-            <p className="sub">Draf terbuka setelah {depan(b.nama)} menjawab mau.</p>
+            <p className="sub">Draf terbuka setelah {depan(b.nama)} menjawab tertarik.</p>
           ) : (
             <>
               <div className="wa">{drafKenalan("a", depan(a.nama), depan(b.nama), b.bisnis, alasanUntuk("a", m.jalur, a, b), urlA)}</div>
@@ -94,7 +94,7 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
 
       {m.status === "grup" && (
         <>
-          <div className="lab">Keduanya mau. Buat grup bertiga</div>
+          <div className="lab">Keduanya tertarik. Buat grup bertiga</div>
           <div className="wa">{`Halo ${depan(a.nama)} dan ${depan(b.nama)}, terima kasih sudah bersedia kenalan. ${depan(a.nama)} dari ${a.bisnis}, ${depan(b.nama)} dari ${b.bisnis}. Silakan lanjut di sini, saya bantu kalau perlu.`}</div>
           <form action={grupDibuat.bind(null, m.id)}><button className="btn sm">Grup sudah dibuat</button></form>
           <p className="sub" style={{ marginTop: 8 }}>Dua minggu kemudian asisten menanyakan hasilnya.</p>

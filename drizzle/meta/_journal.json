@@ -78,6 +78,13 @@
       "when": 1797941511540,
       "tag": "0010_jejak",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797944243554,
+      "tag": "0011_detail_ke_profil",
+      "breakpoints": true
     }
   ]
 }

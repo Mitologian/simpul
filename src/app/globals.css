@@ -369,4 +369,5 @@ a.btn.wa{white-space:normal;text-align:center}
 .jejak>li{position:relative;padding:0 0 16px;font-size:14px}
 .jejak>li::before{content:"";position:absolute;left:-24px;top:6px;width:10px;height:10px;border-radius:50%;background:#b9bdc3;box-shadow:0 0 0 3px var(--bg)}
 .jejak>li.temu::before{background:var(--red)}.jejak>li.peluang::before{background:#1f9d55}.jejak>li.simpul::before{background:#2b2e33}
+.jejak p.esai{font-size:14.5px;line-height:1.55;color:var(--ink);margin-top:8px}
 .jejak .s{display:block;font-size:12px;color:var(--ink2)}.jejak p,.jejak .potong{margin:3px 0 0;font-size:13px;color:var(--ink2);white-space:pre-line}

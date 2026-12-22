@@ -1,5 +1,6 @@
 import { FEE_AKTIF } from "./fitur";
 import type { Pertanyaan } from "./form";
+import { MAKS_ISI } from "./sesi-dasar";
 /**
  * Catat 121: kolom yang diisi dari rekaman, dan perapian hasil ekstraksi AI.
  * Fungsi murni, dipakai server (simpan) dan browser (form cek hasil).
@@ -29,8 +30,13 @@ export const KOLOM_SESI = [
   ["klien", "Contoh klien", "Klien yang pernah dilayani"],
   ["good", "Good referrals", "Referral yang dia cari"],
   ["bad", "Bad referrals", "Referral yang tidak dia mau"],
-  ["notes", "Catatan", "Hal lain yang penting"],
+  ["notes", "Catatan bisnis", "Hal lain tentang bisnisnya"],
 ] as const;
+
+/** Detail bisnis disimpan di profiles.data, kuncinya sama dengan hasil impor tracker lama. */
+export const KUNCI_DATA: Record<string, string> = {
+  bread: "bread", cheese: "cheese", meat: "meat", trigger: "triggerWords", klien: "contohKlien", good: "goodReferral", bad: "badReferral", notes: "catatanBisnis",
+};
 
 export const COCOK = ["ya", "mungkin", "tidak"] as const;
 
@@ -65,25 +71,21 @@ export const nilaiFee = (m: { nilai: number | null; feePersen: string | null; fe
 export const DALAM_OPSI = ["Kenal", "Paham bisnisnya", "Sudah saling referral"];
 /** Masalah atau rencana yang sering muncul di 121, bahan peluang Coach dan simpul berbasis gejala. */
 export const MASALAH_OPSI = ["Tim kurang kompak", "Banyak manajer baru", "Turnover tinggi", "Susah delegasi", "Ekspansi atau buka cabang", "Mau pakai AI", "Siapkan outing atau raker", "Susah cari karyawan", "Omzet stagnan", "Anak mau kuliah"];
-/** Janji Coach yang sering muncul. Jadi pengingat sampai ditandai selesai. */
-export const JANJI_OPSI = ["Kirim materi", "Kenalkan ke seseorang", "Kirim undangan acara", "Kirim penawaran", "Kabari jadwal"];
-export const NEXT_OPSI = ["Jadwalkan 121 lagi", "Kenalkan ke seseorang", "Follow up lewat WA", "Kirim link isi sendiri", "Tawarkan jadi klien", "Belum ada"];
 
-/** Pertanyaan khusus Coach saat Catat 121 versi pilihan. Muncul setelah pertanyaan profil yang masih kosong. */
+/** Penilaian Coach tentang orang ini. Bagian profil, cukup sekali isi. Isi pembicaraan ada di form pertemuan. */
 export const TANYA_121: Pertanyaan[] = [
   q121(300, "dalam", "pilihan", "Hubungan Coach dengan dia sekarang?", DALAM_OPSI, { tanpaLain: true }),
-  q121(320, "ref", "multi", "Referral antara Coach dan dia", ["Dia pernah kasih saya referral", "Saya pernah kasih dia referral"], { tanpaLain: true }),
   q121(330, "cocok", "swipe", "Cocok jadi klien Coach?", ["Tidak", "Ya", "Mungkin"], { kiri: "Tidak", kanan: "Ya", tengah: "Mungkin" }),
   q121(333, "layak", "swipe", "Berani merujuk klien terbaik Coach ke dia?", ["Tidak", "Ya", "Belum tahu"], { kiri: "Tidak", kanan: "Ya", tengah: "Belum tahu" }),
   ...(FEE_AKTIF ? [q121(335, "fee", "fee", "Fee")] : []),
-  q121(340, "next", "pilihan", "Next step", NEXT_OPSI),
   q121(310, "masalah", "multi", "Masalah atau rencana yang dia sebut?", MASALAH_OPSI),
-  q121(345, "janji", "multi", "Janji Coach ke dia?", JANJI_OPSI),
   q121(347, "minat", "teks", "Tujuan atau minat pribadinya (boleh kosong)", [], { petunjuk: "Mis. anak kuliah di luar negeri, hobi golf, mau buka cabang Bali" }),
-  q121(350, "catatan", "catatan", "Catatan tambahan (boleh kosong)", [], { petunjuk: "Produk dan harga (bread, cheese, meat), trigger words, contoh klien, siapa yang dia kenal. Catatan panjang dirapikan AI ke kolomnya." }),
+  q121(350, "catatan", "catatan", "Detail bisnis lain (boleh kosong)", [], { petunjuk: "Produk dan harga (bread, cheese, meat), trigger words, contoh klien, siapa yang dia kenal. Catatan panjang dirapikan AI ke kolomnya." }),
 ];
 
 export type HasilCatat = {
+  /** Isi pembicaraan, satu esai. */
+  dibahas: string;
   profil: Record<string, string>;
   sesi: Record<string, string>;
   siapaDikenal: string;
@@ -101,7 +103,7 @@ export type HasilCatat = {
   ragu: string[];
 };
 
-export const KOSONG: HasilCatat = { profil: {}, sesi: {}, siapaDikenal: "", cocokJadiKlien: "", nextStep: "", masalah: "", minat: "", janji: [], gantung: false, ragu: [] };
+export const KOSONG: HasilCatat = { dibahas: "", profil: {}, sesi: {}, siapaDikenal: "", cocokJadiKlien: "", nextStep: "", masalah: "", minat: "", janji: [], gantung: false, ragu: [] };
 
 const teks = (v: unknown, maks = 600) => (typeof v === "string" || typeof v === "number" ? String(v) : Array.isArray(v) ? v.join(", ") : "").replace(/\s+/g, " ").trim().slice(0, maks);
 const KUNCI_PROFIL: readonly string[] = KOLOM_PROFIL_CATAT.map(([k]) => k);
@@ -119,6 +121,7 @@ export function rapikanCatat(x: unknown): HasilCatat {
   const c = teks(o.cocok_jadi_klien ?? o.cocokJadiKlien).toLowerCase();
   const ragu = (Array.isArray(o.ragu) ? o.ragu : []).map(String).filter((k) => (k in profil) || (k in sesi));
   return {
+    dibahas: (typeof o.dibahas === "string" ? o.dibahas : "").replace(/\r/g, "").replace(/\s*\u2014\s*/g, ", ").trim().slice(0, MAKS_ISI),
     profil,
     sesi,
     siapaDikenal: teks(o.siapa_dikenal ?? o.siapaDikenal, 1000),
@@ -137,6 +140,7 @@ export function promptEkstrak(nama: string, bisnis: string) {
 Dari transkrip atau isi dokumen (catatan, profil, proposal, daftar kebutuhan), isi JSON berikut. Hanya isi yang benar-benar disebut. Kalau tidak disebut, kosongkan (string kosong). Jangan mengarang.
 Tulis singkat dalam Bahasa Indonesia, tanpa em dash. Jangan masukkan data sensitif (agama, kesehatan, omzet pribadi).
 {
+  "dibahas": "Rangkuman isi pembicaraan, 3 sampai 7 kalimat: topik, kabar baru, kesepakatan, angka dan nama penting",
   "profil": { ${KOLOM_PROFIL_CATAT.map(([k, l]) => `"${k}": "${l}"`).join(", ")} },
   "sesi": { ${KOLOM_SESI.map(([k, , d]) => `"${k}": "${d}"`).join(", ")} },
   "siapa_dikenal": "Orang atau perusahaan yang dia kenal dan relevan untuk perkenalan",

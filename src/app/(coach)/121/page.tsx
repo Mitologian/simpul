@@ -5,7 +5,7 @@ import { per121Mingguan, jadwalMendatang, referralList, catatanTerakhir, lamaTid
 import { janjiTerbuka } from "@/lib/bekal";
 import { selesaiJanji } from "@/lib/aksi-janji";
 import { selesaiLangkah } from "@/lib/aksi-sesi";
-import { SUMBER_UPDATE } from "@/lib/sesi-dasar";
+import { intiSesi, SUMBER_UPDATE } from "@/lib/sesi-dasar";
 import { tambahJadwal, batalkanJadwal } from "@/lib/aksi";
 import { ubahTingkat, sudahTerimaKasih } from "@/lib/aksi-rujukan";
 import { TINGKAT_RUJUKAN, champion, geserHari } from "@/lib/rujukan";
@@ -128,7 +128,7 @@ export default async function Halaman121({ searchParams }: { searchParams: Promi
         {c.map(({ c, p }) => (
           <Link className="li" key={c.id} href={`/network/${p.id}#riwayat`} style={{ textDecoration: "none", color: "inherit" }}>
             <div className="av">{inisial(p.nama)}</div>
-            <div className="sp"><b>{p.nama}</b><span className="s">{c.sumber === SUMBER_UPDATE ? "Di luar 121" : "121"} · {c.catatan?.dibahas || c.catatan?.kabar || c.catatan?.peluang || c.catatan?.notes || c.nextStep || p.bisnis}</span></div>
+            <div className="sp"><b>{p.nama}</b><span className="s">{c.sumber === SUMBER_UPDATE ? "Di luar 121" : "121"} · {intiSesi(c.catatan) || c.nextStep || p.bisnis}</span></div>
             <span className="s">{tgl(c.tanggal)}</span>
           </Link>
         ))}
@@ -155,7 +155,7 @@ export default async function Halaman121({ searchParams }: { searchParams: Promi
             <div className="card" key={j.id}>
               {kepala(p, `${p.bisnis} · dijadwalkan ${fmtJadwal(j.mulai)}`)}
               <div className="row" style={{ marginTop: 10, gap: 6 }}>
-                <Link className="btn sm" href={`/catat?p=${p.id}`}>Catat 121 ini</Link>
+                <Link className="btn sm" href={`/network/${p.id}/sesi`}>Catat 121 ini</Link>
                 <form action={batalkanJadwal.bind(null, j.id)}><button className="btn sm gray">Tidak jadi ketemu</button></form>
               </div>
             </div>

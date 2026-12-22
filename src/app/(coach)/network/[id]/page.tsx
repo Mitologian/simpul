@@ -30,7 +30,6 @@ export default async function Profil({ params, searchParams }: { params: Promise
   ]);
   const terbuka = peluang.filter((x) => ["baru", "ditawarkan"].includes(tahapPeluang(x)));
   const kabar = await kabarPeluang(terbuka);
-  const pernah = riwayat.some((x) => x.sesi);
   const kosong = kolomKosong(p);
   const baris: [string, string | null][] = [
     ["Bisnis", p.bisnis], ["Industri", [p.industri, p.subIndustri].filter(Boolean).join(" · ") || null], ["Produk", p.produk],
@@ -46,6 +45,9 @@ export default async function Profil({ params, searchParams }: { params: Promise
     if (q.kolomProfil || v === undefined || v === "" || (Array.isArray(v) && !v.length)) continue;
     baris.push([LABEL[q.kunci] ?? q.teks, Array.isArray(v) ? v.join(", ") : String(v)]);
   }
+  // Detail bisnis dari 121 dan impor tracker lama.
+  const DETAIL: [string, string, string?][] = [["bread", "Bread"], ["cheese", "Cheese"], ["meat", "Meat"], ["triggerWords", "Kata pemicu"], ["contohKlien", "Contoh klien", "contoh_klien"], ["goodReferral", "Referral bagus", "good"], ["badReferral", "Referral tidak cocok", "bad"], ["siapaDikenal", "Siapa yang dia kenal"], ["cocokKlien", "Cocok jadi klien"], ["catatanBisnis", "Catatan bisnis"]];
+  for (const [k, l, ganti] of DETAIL) if (d[k] && !(ganti && d[ganti])) baris.push([l, String(d[k])]);
   if (d.chapter) baris.push(["Chapter BNI", labelChapter(d.chapter, d.region)]);
   return (
     <div style={{ maxWidth: 760 }}>
@@ -60,11 +62,11 @@ export default async function Profil({ params, searchParams }: { params: Promise
         <span className="sub">sumber: {p.sumber}</span>
       </div>
       <dl className="kv">{baris.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v ?? <span className="sub">-</span>}</dd></Fragment>)}</dl>
-      {kosong.length > 0 && <div className="gapb"><b>Masih kosong:</b> {kosong.join(" · ")}</div>}
+      {kosong.length > 0 && <div className="gapb"><b>Masih kosong:</b> {kosong.join(" · ")}<div style={{ marginTop: 8 }}><Link className="btn sm line" href={`/catat?p=${p.id}&cara=saya`}>Lengkapi profil</Link></div></div>}
       <div className="row" style={{ marginTop: 16 }}>
         <Link className="btn sm" href={`/network/${p.id}/ubah`}>Ubah data</Link>
         {p.kenalCoach && <Link className="btn sm line" href={`/network/${p.id}/bekal`}>Bekal 121</Link>}
-        {p.kenalCoach && <Link className="btn sm line" href={pernah ? `/network/${p.id}/sesi` : `/catat?p=${p.id}`}>Catat pertemuan</Link>}
+        {p.kenalCoach && <Link className="btn sm line" href={`/network/${p.id}/sesi`}>Catat 121</Link>}
         {p.kenalCoach && <Link className="btn sm line" href={`/121?tab=jadwal&p=${p.id}`}>Jadwalkan</Link>}
         {p.wa && <a className="btn sm wa" target="_blank" rel="noopener" href={waUrl(p.wa, `Halo ${depan(p.nama)}, apa kabar bisnisnya?`)}>WhatsApp</a>}
       </div>

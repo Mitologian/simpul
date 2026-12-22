@@ -2,12 +2,12 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { daftarPertanyaan, indeksDari, type Jawaban, type Posisi, type Pertanyaan } from "@/lib/form";
-import { simpanOpsi121, tambahOpsi } from "@/lib/aksi-catat";
+import { simpanOpsiProfil, tambahOpsi } from "@/lib/aksi-catat";
 import { Isian, hapusTurunan } from "./form-isi";
 import { PilihFile } from "./pilih-file";
 
-/** Catat 121 dengan pilihan: satu pertanyaan per layar, sama seperti form isi sendiri. */
-export function CatatOpsi({ profileId, nama, bank, aiAktif }: { profileId: string; nama: string; bank: Pertanyaan[]; aiAktif: boolean }) {
+/** Lengkapi profil dengan pilihan: satu pertanyaan per layar, sama seperti form isi sendiri. */
+export function CatatOpsi({ profileId, nama, bank, aiAktif, balik }: { profileId: string; nama: string; bank: Pertanyaan[]; aiAktif: boolean; balik: boolean }) {
   const router = useRouter();
   const [j, setJ] = useState<Jawaban>({});
   const [pos, setPos] = useState<Posisi>({ kunci: null, geser: 0 });
@@ -29,7 +29,7 @@ export function CatatOpsi({ profileId, nama, bank, aiAktif }: { profileId: strin
   const lanjut = () => setPos({ kunci: q.kunci, geser: 1 });
   const kirim = () =>
     mulai(async () => {
-      const r = await simpanOpsi121(profileId, j);
+      const r = await simpanOpsiProfil(profileId, j, balik);
       if (r.ok) router.push(r.ke);
       else setGalat(r.galat);
     });

@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { judulSesi, pecahJanji } from "@/lib/sesi-dasar";
+import { esaiSesi, intiSesi, judulSesi, pecahJanji } from "@/lib/sesi-dasar";
 import { bacaHasil, langkahPeluang, tahapPeluang } from "@/lib/tahap-peluang";
 
 describe("riwayat pertemuan", () => {
+  it("catatan lama yang terpisah kolom melebur jadi satu esai", () => {
+    expect(esaiSesi({ dibahas: "Bahas cabang", kabar: "Rekrut 12 orang", peluang: "Team synergy", bread: "Rp 2 jt" })).toBe("Bahas cabang\nKabar baru: Rekrut 12 orang\nPeluang: Team synergy");
+    expect(esaiSesi(null)).toBe("");
+    expect(intiSesi({ masalah: "Turnover tinggi" })).toBe("Turnover tinggi");
+  });
   it("nomor 121 tidak menghitung obrolan di luar 121, terbaru dulu", () => {
     expect(judulSesi([{ sumber: "update" }, { sumber: "manual" }, { sumber: "update" }, { sumber: "impor" }]))
       .toEqual(["Obrolan di luar 121", "121 ke-2", "Obrolan di luar 121", "121 ke-1"]);

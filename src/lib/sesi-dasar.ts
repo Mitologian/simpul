@@ -1,16 +1,24 @@
 /** Catatan per pertemuan: 121 lanjutan dan obrolan di luar 121. Fungsi murni. */
 
-/** Isian tiap pertemuan. Disimpan di sessions_121.catatan, tampil berurutan di riwayat. */
-export const ISIAN_SESI = [
-  ["dibahas", "Apa yang dibahas kali ini?", "Mis. rencana buka cabang, tim sales baru, masalah turnover"],
-  ["kabar", "Ada kabar atau kebutuhan baru di bisnisnya?", "Mis. baru dapat klien besar, sedang cari vendor kemasan"],
-  ["peluang", "Peluang apa yang muncul?", "Untuk Coach, untuk dia, atau orang yang bisa dikenalkan"],
-] as const;
+/** Isi pertemuan paling panjang, dalam huruf. */
+export const MAKS_ISI = 8000;
+
+/** Kolom yang melebur jadi satu esai "dibahas". kabar, peluang, dan notes berasal dari catatan versi lama. */
+export const KUNCI_ESAI = ["dibahas", "kabar", "peluang", "notes"] as const;
+
+/** Isi pembicaraan sebagai satu teks. Catatan versi lama yang terpisah kolom digabung supaya tidak ada yang hilang. */
+export function esaiSesi(c: Record<string, string> | null | undefined): string {
+  const awalan = { dibahas: "", kabar: "Kabar baru: ", peluang: "Peluang: ", notes: "" };
+  return KUNCI_ESAI.filter((k) => c?.[k]?.trim()).map((k) => awalan[k] + c![k].trim()).join("\n");
+}
+
+/** Ringkas untuk daftar: esai, atau masalah yang disebut kalau catatan lama tidak punya esai. */
+export const intiSesi = (c: Record<string, string> | null | undefined) => esaiSesi(c) || c?.masalah?.trim() || "";
 
 export const LABEL_SESI: Record<string, string> = {
-  dibahas: "Yang dibahas", kabar: "Kabar atau kebutuhan baru", peluang: "Peluang yang muncul", selesai: "Langkah yang sudah selesai",
+  selesai: "Langkah yang sudah selesai",
   masalah: "Masalah yang disebut", minat: "Tujuan atau minat", layak: "Layak dirujuk", bread: "Bread", cheese: "Cheese", meat: "Meat", trigger: "Kata pemicu",
-  sphere: "Mitra searah", klien: "Contoh klien", good: "Referral bagus", bad: "Referral tidak cocok", notes: "Catatan",
+  sphere: "Mitra searah", klien: "Contoh klien", good: "Referral bagus", bad: "Referral tidak cocok",
 };
 
 /** sumber "update" = obrolan di luar 121 resmi. Tidak dihitung ke target 4 per minggu. */

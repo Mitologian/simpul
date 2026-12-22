@@ -48,7 +48,7 @@ export function KartuPeluang({ x, p, kabar = {}, tanpaNama }: { x: typeof s.pelu
           {l === "jadwalkan" && <>Ditawarkan {tgl(x.updatedAt)}. Belum ada jadwal 121.</>}
         </p>
         <div className="row" style={{ marginTop: 10, gap: 6 }}>
-          {l === "catat" && <Link className="btn sm" prefetch={false} href={`/catat?p=${p.id}`}>Catat 121</Link>}
+          {l === "catat" && <Link className="btn sm" prefetch={false} href={`/network/${p.id}/sesi`}>Catat 121</Link>}
           {(l === "jadwalkan" || l === "putuskan") && (
             <details className="lw">
               <summary className={`btn sm${l === "putuskan" ? " line" : ""}`}>{l === "putuskan" ? "Jadwalkan 121 lagi" : "Jadwalkan 121"}</summary>

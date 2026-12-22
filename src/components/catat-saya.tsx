@@ -2,18 +2,26 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { COCOK, KOLOM_PROFIL_CATAT, KOLOM_SESI, KOSONG, type HasilCatat } from "@/lib/catat";
+import { hariIni } from "@/lib/format";
+import { MAKS_ISI } from "@/lib/sesi-dasar";
 import { PilihFile } from "./pilih-file";
 import { CatatOpsi } from "./catat-opsi";
 import type { Pertanyaan } from "@/lib/form";
 import { ekstrakCatatan, simpanCatatan, type SimpanCatat } from "@/lib/aksi-catat";
 
 type Sumber = SimpanCatat["sumber"] | "opsi";
-const SUMBER: [Sumber, string][] = [["opsi", "Pilih opsi"], ["zoom", "Tempel / upload file"], ["brief", "Brief suara"], ["rekam", "Rekam obrolan"], ["manual", "Ketik semua kolom"]];
+const SUMBER: Record<Props["mode"], [Sumber, string][]> = {
+  profil: [["opsi", "Pilih opsi"], ["manual", "Ketik semua kolom"]],
+  file: [["zoom", "Tempel / upload file"], ["brief", "Brief suara"], ["rekam", "Rekam obrolan"]],
+};
 const POTONG_MS = 10 * 60 * 1000; // rekaman dipotong per 10 menit supaya tiap file kecil
 
 type Props = {
   p: { id: string; nama: string; bisnis: string };
-  dua: boolean;
+  /** "profil": hanya melengkapi profil. "file": pertemuan baru dari file atau rekaman, profil ikut terisi. */
+  mode: "profil" | "file";
+  /** Setelah profil tersimpan, lanjut ke isi pertemuan. */
+  balik: boolean;
   aiAktif: boolean;
   transkripAktif: boolean;
   /** Isi profil saat ini, sebagai petunjuk di form cek. */
@@ -25,10 +33,10 @@ type Props = {
 const depan = (n: string) => n.trim().split(/\s+/)[0];
 const menit = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
 
-export function CatatSaya({ p, dua, aiAktif, transkripAktif, sudah, bank }: Props) {
+export function CatatSaya({ p, mode, balik, aiAktif, transkripAktif, sudah, bank }: Props) {
   const router = useRouter();
   const [tahap, setTahap] = useState<"awal" | "rekam" | "proses" | "cek">("awal");
-  const [sumber, setSumber] = useState<Sumber>("opsi");
+  const [sumber, setSumber] = useState<Sumber>(mode === "file" ? "zoom" : "opsi");
   const [izin, setIzin] = useState(false);
   const [tempel, setTempel] = useState("");
   const [namaFile, setNamaFile] = useState("");
@@ -37,6 +45,7 @@ export function CatatSaya({ p, dua, aiAktif, transkripAktif, sudah, bank }: Prop
   const [lama, setLama] = useState(0);
   const [transkrip, setTranskrip] = useState("");
   const [h, setH] = useState<HasilCatat>(KOSONG);
+  const [tanggal, setTanggal] = useState(hariIni);
   const [ref, setRef] = useState({ masuk: false, keluar: false });
   const [sibuk, mulai] = useTransition();
 
@@ -138,7 +147,7 @@ export function CatatSaya({ p, dua, aiAktif, transkripAktif, sudah, bank }: Prop
 
   const simpan = (lanjut: SimpanCatat["lanjut"]) =>
     mulai(async () => {
-      const r = await simpanCatatan({ ...h, profileId: p.id, sumber: sumber === "opsi" ? "manual" : sumber, transkrip, refMasuk: ref.masuk, refKeluar: ref.keluar, lanjut });
+      const r = await simpanCatatan({ ...h, profileId: p.id, sumber: sumber === "opsi" ? "manual" : sumber, transkrip, refMasuk: ref.masuk, refKeluar: ref.keluar, lanjut, tanggal, hanyaProfil: mode === "profil" });
       if (r.ok) router.push(r.ke);
       else setGalat(r.galat);
     });
@@ -177,12 +186,25 @@ export function CatatSaya({ p, dua, aiAktif, transkripAktif, sudah, bank }: Prop
     return (
       <div style={{ marginTop: 16 }}>
         <h2>Cek hasil · {depan(p.nama)}</h2>
-        <p className="hint" style={{ marginTop: 6 }}>Kuning artinya AI ragu. Kolom kosong boleh dibiarkan, nanti ditanyakan lewat link.</p>
+        <p className="hint" style={{ marginTop: 6 }}>Kuning artinya AI ragu. Kolom kosong boleh dibiarkan.</p>
         {galat && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600, marginTop: 8 }}>{galat}</p>}
+        {mode === "file" && (
+          <div className="card" style={{ marginTop: 12 }}>
+            <label className="l" htmlFor="c-tgl" style={{ marginTop: 0 }}>Tanggal 121</label>
+            <input id="c-tgl" type="date" value={tanggal} max={hariIni()} onChange={(e) => setTanggal(e.target.value)} />
+            <label className="l" htmlFor="c-dibahas">Apa yang dibahas?</label>
+            <textarea id="c-dibahas" rows={9} maxLength={MAKS_ISI} value={h.dibahas} onChange={(e) => setH({ ...h, dibahas: e.target.value })} />
+            <label className="l" htmlFor="c-next">What&apos;s next? Langkah berikutnya</label>
+            <input id="c-next" type="text" value={h.nextStep} onChange={(e) => setH({ ...h, nextStep: e.target.value })} />
+          </div>
+        )}
+        <details open={mode === "profil"} style={{ marginTop: 14 }}>
+        <summary className="small">{mode === "file" ? `Data profil yang ikut terisi (${Object.values({ ...h.profil, ...h.sesi }).filter(Boolean).length})` : "Semua kolom profil"}</summary>
         <div className="sec">Profil bisnis</div>
         <div className="card">{KOLOM_PROFIL_CATAT.map(([k, l]) => baris("profil", k, l))}</div>
-        <div className="sec">Catatan 121</div>
+        <div className="sec">Detail bisnis</div>
         <div className="card">{KOLOM_SESI.map(([k, l, d]) => baris("sesi", k, l, d))}</div>
+        </details>
         {transkrip && <details style={{ marginTop: 10 }}><summary className="small">Lihat transkrip</summary><p className="sub" style={{ marginTop: 6, whiteSpace: "pre-line" }}>{transkrip}</p></details>}
         <div className="sec">Bagian Coach</div>
         <div className="card">
@@ -192,16 +214,14 @@ export function CatatSaya({ p, dua, aiAktif, transkripAktif, sudah, bank }: Prop
           <div className="opts" role="radiogroup" aria-labelledby="c-cocok">
             {COCOK.map((x) => <button key={x} type="button" role="radio" aria-checked={h.cocokJadiKlien === x} className={`opt${h.cocokJadiKlien === x ? " on" : ""}`} onClick={() => setH({ ...h, cocokJadiKlien: h.cocokJadiKlien === x ? "" : x })}>{x[0].toUpperCase() + x.slice(1)}</button>)}
           </div>
-          <label className="l" htmlFor="c-next">Next step</label>
-          <input id="c-next" type="text" value={h.nextStep} onChange={(e) => setH({ ...h, nextStep: e.target.value })} />
-          <div className="row" style={{ marginTop: 10, gap: 14 }}>
+          {mode === "file" && <div className="row" style={{ marginTop: 10, gap: 14 }}>
             <label className="row small"><input type="checkbox" checked={ref.masuk} onChange={(e) => setRef({ ...ref, masuk: e.target.checked })} /> Dia pernah kasih saya referral</label>
             <label className="row small"><input type="checkbox" checked={ref.keluar} onChange={(e) => setRef({ ...ref, keluar: e.target.checked })} /> Saya pernah kasih dia referral</label>
-          </div>
+          </div>}
         </div>
         <div className="row" style={{ marginTop: 16, flexWrap: "nowrap" }}>
-          <button type="button" className="btn gray sp" disabled={sibuk} onClick={() => simpan("jadwal")}>Simpan & jadwalkan</button>
-          <button type="button" className="btn sp" disabled={sibuk} onClick={() => simpan(dua ? "dua" : "")}>{sibuk ? "Menyimpan…" : dua ? "Simpan & buat link" : "Simpan"}</button>
+          {mode === "file" && <button type="button" className="btn gray sp" disabled={sibuk} onClick={() => simpan("jadwal")}>Simpan & jadwalkan</button>}
+          <button type="button" className="btn sp" disabled={sibuk} onClick={() => simpan(balik && mode === "profil" ? "sesi" : "")}>{sibuk ? "Menyimpan…" : "Simpan"}</button>
         </div>
       </div>
     );
@@ -211,7 +231,7 @@ export function CatatSaya({ p, dua, aiAktif, transkripAktif, sudah, bank }: Prop
     <>
       <label className="l" id="c-sumber">Sumber</label>
       <div className="chips" role="radiogroup" aria-labelledby="c-sumber">
-        {SUMBER.map(([k, t]) => {
+        {SUMBER[mode].map(([k, t]) => {
           const mati = (k === "brief" || k === "rekam") && !transkripAktif;
           return <button key={k} type="button" role="radio" aria-checked={sumber === k} className={sumber === k ? "on" : ""} disabled={mati} onClick={() => setSumber(k)}>{t}</button>;
         })}
@@ -228,7 +248,7 @@ export function CatatSaya({ p, dua, aiAktif, transkripAktif, sudah, bank }: Prop
         </>
       )}
       {!aiAktif && sumber !== "manual" && <p className="sub" style={{ marginTop: 6 }}>Asisten AI belum aktif, jadi kolom diisi manual setelah transkrip jadi.</p>}
-      {sumber === "opsi" && <CatatOpsi profileId={p.id} nama={depan(p.nama)} bank={bank} aiAktif={aiAktif} />}
+      {sumber === "opsi" && <CatatOpsi profileId={p.id} nama={depan(p.nama)} bank={bank} aiAktif={aiAktif} balik={balik} />}
       {sumber === "manual" && <p className="sub" style={{ marginTop: 10 }}>Semua kolom diketik satu per satu, seperti tracker lama.</p>}
       {galat && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600, marginTop: 10 }}>{galat}</p>}
       {sumber !== "opsi" && <button type="button" className="btn full" style={{ marginTop: 20, minHeight: 56, fontSize: 16 }} onClick={mulaiTombol} disabled={sumber === "zoom" && !tempel.trim()}>

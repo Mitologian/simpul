@@ -22,7 +22,7 @@ describe("peluang", () => {
   it("ikut tahap hubungan dan catatan 121 terakhir", () => {
     const r = profilRingkas({ nama: "Ani", bisnis: "Distributor", kedalaman: 2, data: {} }, { tanggal: "2026-12-01", catatan: { notes: "Baru buka 3 cabang, susah dapat kepala cabang", bad: "" }, nextStep: "Ngobrol lagi Januari", cocokJadiKlien: "ya" });
     expect(r.hubungan).toBe("sudah 121, paham bisnisnya");
-    expect(r.catatan_121_terakhir).toBe("2026-12-01. notes: Baru buka 3 cabang, susah dapat kepala cabang; cocok jadi klien: ya; next step: Ngobrol lagi Januari");
+    expect(r.catatan_121_terakhir).toBe("2026-12-01. next step: Ngobrol lagi Januari; notes: Baru buka 3 cabang, susah dapat kepala cabang; cocok jadi klien: ya");
   });
   it("pengetahuan bawaan memuat 8 buku dan muat batas", async () => {
     const { PENGETAHUAN_BAWAAN } = await import("../src/lib/pengetahuan-dasar");

@@ -1,7 +1,7 @@
 import "server-only";
 import { PELUANG_AKTIF, type Kabar } from "./tahap-peluang";
 import { hariIni } from "./format";
-import { SUMBER_UPDATE } from "./sesi-dasar";
+import { intiSesi, SUMBER_UPDATE } from "./sesi-dasar";
 import { and, asc, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { bacaJSON, tanya } from "./ai";
@@ -118,7 +118,7 @@ export async function kabarPeluang(xs: (typeof s.peluang.$inferSelect)[]) {
     hasil.set(x.id, {
       jadwal: j.find((r) => r.mulai >= kini)?.mulai,
       terlewat: lewat && !dicatat ? lewat.mulai : undefined,
-      sesi: akhir ? { tanggal: akhir.tanggal, inti: (k.dibahas || k.kabar || k.peluang || k.notes || "").slice(0, 140) } : undefined,
+      sesi: akhir ? { tanggal: akhir.tanggal, inti: intiSesi(k).slice(0, 140) } : undefined,
     });
   }
   return hasil;

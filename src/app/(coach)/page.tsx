@@ -51,7 +51,7 @@ export default async function Asisten() {
                 <div className="row">
                   {berikut.p.wa && <a className="btn sm wa" target="_blank" rel="noopener" href={waUrl(berikut.p.wa, `Halo ${depan(berikut.p.nama)}, mengingatkan 121 kita ${fmtJadwal(berikut.j.mulai)}${berikut.j.tempat ? " di " + berikut.j.tempat : ""}. Sampai ketemu!`)}>Kirim pengingat</a>}
                   <Link className="btn sm line" href={`/catat?p=${berikut.p.id}&cara=dia`}>Kirim link isi sendiri</Link>
-                  <Link className="btn sm gray" href={`/catat?p=${berikut.p.id}`}>Catat 121</Link>
+                  <Link className="btn sm gray" href={`/network/${berikut.p.id}/sesi`}>Catat 121</Link>
                 </div>
               </div>
             </>

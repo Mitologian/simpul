@@ -16,7 +16,8 @@ export function sesiRingkas(x: Sesi121Ringkas) {
   const bagian = Object.entries(c).filter(([, v]) => typeof v === "string" && v.trim()).map(([k, v]) => `${k}: ${v}`);
   if (x.siapaDikenal) bagian.push(`kenal: ${x.siapaDikenal}`);
   if (x.cocokJadiKlien) bagian.push(`cocok jadi klien: ${x.cocokJadiKlien}`);
-  if (x.nextStep) bagian.push(`next step: ${x.nextStep}`);
+  // Di depan supaya tidak ikut terpotong kalau isi pembicaraannya panjang.
+  if (x.nextStep) bagian.unshift(`next step: ${x.nextStep}`);
   return bagian.length ? `${x.tanggal}. ${bagian.join("; ")}` : "";
 }
 
@@ -27,12 +28,12 @@ export function profilRingkas(p: { nama: string; bisnis: string; industri?: stri
   const o: Record<string, string> = {
     nama: p.nama, bisnis: p.bisnis, industri: [p.industri, p.subIndustri].filter(Boolean).join(" / "), produk: p.produk ?? "",
     pembeli: p.pembeliIdeal ?? "", mencari: p.sedangMencari ?? "", kota: p.kota ?? "", jabatan: ambil("jabatan"), tim: ambil("tim"),
-    butuh: ambil("butuh"), dicari: ambil("dicari"), market_baru: ambil("market_baru"), punya_akses: ambil("kenal"), referral_bagus: ambil("goodReferral") || ambil("good"),
+    butuh: ambil("butuh"), dicari: ambil("dicari"), market_baru: ambil("market_baru"), punya_akses: [ambil("kenal"), ambil("siapaDikenal")].filter(Boolean).join(", "), masalah: ambil("masalah"), tanda_butuh: ambil("triggerWords"), referral_bagus: ambil("goodReferral") || ambil("good"),
     chapter: ambil("chapter") ? `BNI ${ambil("chapter").replace(/^BNI\s+/i, "")}` : "", status: p.klien ? "sudah klien Coach" : "",
     hubungan: p.kedalaman == null ? "" : (HUBUNGAN[p.kedalaman] ?? ""),
   };
   const r: Record<string, string> = Object.fromEntries(Object.entries(o).map(([k, v]) => [k, teks(v, 300)]).filter(([, v]) => v));
-  const c = sesi ? teks(sesiRingkas(sesi), 700) : "";
+  const c = sesi ? teks(sesiRingkas(sesi), 1000) : "";
   if (c) r.catatan_121_terakhir = c;
   return r;
 }

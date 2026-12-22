@@ -6,6 +6,7 @@ describe("catat 121", () => {
     const h = rapikanCatat({
       profil: { produk: "  Lampu   dekoratif ", pembeliIdeal: ["Kafe", "Hotel"], email: "x@y.z", wilayah: "" },
       sesi: { bread: "Konsultasi Rp 2 jt", bocor: "abaikan" },
+      dibahas: "Bahas cabang.\nSepakat ketemu lagi. ",
       siapa_dikenal: "Mas Arif, Kopi Senja",
       cocok_jadi_klien: "Mungkin",
       next_step: "Kenalkan ke Lumina",
@@ -13,6 +14,7 @@ describe("catat 121", () => {
     });
     expect(h.profil).toEqual({ produk: "Lampu dekoratif", pembeliIdeal: "Kafe, Hotel" });
     expect(h.sesi).toEqual({ bread: "Konsultasi Rp 2 jt" });
+    expect(h.dibahas).toBe("Bahas cabang.\nSepakat ketemu lagi.");
     expect(h.cocokJadiKlien).toBe("mungkin");
     expect(h.ragu).toEqual(["pembeliIdeal"]);
     expect(h.siapaDikenal).toBe("Mas Arif, Kopi Senja");

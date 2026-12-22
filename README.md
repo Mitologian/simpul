@@ -38,6 +38,12 @@ Cloudflare Workers Builds terhubung ke repo ini dan deploy otomatis setiap push 
 
 Uji di runtime Workers secara lokal: isi `.dev.vars`, lalu `npm run preview`.
 
+## Kartu nama digital
+
+- `/hi` pintu untuk semua tamu, `/hi/biogains` pilihan BNI sudah terisi, `/hi/profil` profil lengkap tanpa form. Tampilannya HTML dan skrip biasa di `public/kartu/`, terpisah dari gaya app.
+- Isi diubah Coach di Profil saya (settings `kartu`, bawaan di `src/lib/kartu-awal.ts`). Foto unggahan ada di tabel `kartu_foto`.
+- Isian tamu dicatat di tabel `kenalan`, lalu masuk ke Network, pool pembeli, atau menunggu dipilah. Nomor yang sudah tercatat tidak pernah ditampilkan atau ditimpa lewat halaman publik.
+
 ## Database produksi
 
 Workflow GitHub `Database` menjalankan migrasi dan bank pertanyaan setiap ada perubahan di `drizzle/`, atau manual dari tab Actions. Butuh secret repo `DATABASE_URL` (Supabase, Session pooler). Pilihan `impor-121` mengimpor 121 Notebook (secret `IMPOR_URL`, `IMPOR_TOKEN`).

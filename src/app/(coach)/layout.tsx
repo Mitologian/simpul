@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { wajibCoach } from "@/lib/auth";
 import { jumlahAntrean } from "@/lib/data";
+import { Ikon } from "@/components/ikon";
 import { Tabs, BottomNav } from "@/components/nav";
 
 export default async function CoachLayout({ children }: { children: React.ReactNode }) {
@@ -21,7 +22,10 @@ export default async function CoachLayout({ children }: { children: React.ReactN
               {/* eslint-disable-next-line @next/next/no-img-element -- foto kecil statis, tanpa optimasi gambar di Workers */}
               <img src="/ikon/coach.jpg" alt="" width={38} height={38} /></summary>
             <div className="dd">
-              <Link href="/pengaturan">Pengaturan<small>Riset harian, pertanyaan form</small></Link>
+              <a href="/hi" target="_blank" rel="noopener"><Ikon n="kartu" /><span>Buka kartu nama<small>Tampilan yang dilihat tamu</small></span></a>
+              <Link href="/profil-saya"><Ikon n="profil" /><span>Profil saya<small>Ubah isi dan salin link</small></span></Link>
+              <Link href="/profil-saya/kenalan"><Ikon n="kenalan" /><span>Kenalan baru<small>Orang yang mengisi kartu nama</small></span></Link>
+              <Link href="/pengaturan"><Ikon n="atur" /><span>Pengaturan<small>Riset harian, pertanyaan form</small></span></Link>
             </div>
           </details>
         </div>

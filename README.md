@@ -36,6 +36,11 @@ Cloudflare Workers Builds terhubung ke repo ini dan deploy otomatis setiap push 
 - Bisa mulai di Workers Free (bundle sekitar 1,8 MB gzip, batas 3 MB). Batas CPU gratis 10 ms per request; kalau sering muncul galat 1102 atau kerja malam terhenti, pindah ke Workers Paid dan pasang `limits.cpu_ms` di `wrangler.jsonc`.
 - `src/middleware.ts` sengaja tidak diganti ke `proxy.ts`: adapter baru resmi mendukung middleware edge.
 
+## Koneksi Claude
+
+`/api/mcp` membuat Claude bisa membaca, menambah, dan melengkapi profil Network serta mencatat 121 (tanpa hapus). Coach menambahkannya sebagai custom connector di Claude lalu memberi izin di `/sambung`; izin diputuskan di Pengaturan.
+Izin memakai OAuth dengan PKCE dan hanya menerima alamat balik `claude.ai`. Kode dan token disimpan sebagai hash di tabel `koneksi_claude`. Kolom yang boleh diisi ada di `src/lib/mcp-dasar.ts`.
+
 Uji di runtime Workers secara lokal: isi `.dev.vars`, lalu `npm run preview`.
 
 ## Kartu nama digital

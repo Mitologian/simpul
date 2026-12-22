@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { COOKIE_LANJUT } from "@/lib/lanjut";
 
 /**
  * Pemeriksaan awal: perbarui sesi Supabase dan arahkan ke /login bila belum masuk.
@@ -25,11 +26,17 @@ export async function middleware(req: NextRequest) {
     },
   });
   const { data } = await sb.auth.getUser();
-  if (!data.user) return NextResponse.redirect(new URL("/login", req.url));
+  if (!data.user) {
+    const masuk = NextResponse.redirect(new URL("/login", req.url));
+    // Menyambungkan Claude: setelah login kembali ke halaman izin, bukan ke beranda.
+    const { pathname, search } = req.nextUrl;
+    if (pathname === "/sambung" && search) masuk.cookies.set(COOKIE_LANJUT, pathname + search, { httpOnly: true, secure: true, sameSite: "lax", maxAge: 60 * 30, path: "/" });
+    return masuk;
+  }
   return res;
 }
 
 export const config = {
   // Halaman publik untuk user (isi sendiri, opt-in, kartu nama), login, dan berkas statis tidak diperiksa.
-  matcher: ["/((?!login|auth|i/|o/|api/publik|api/cron|_next|vendor|ikon|favicon|icon|manifest|hi$|hi/|kartu/).*)"],
+  matcher: ["/((?!login|auth|i/|o/|api/publik|api/cron|api/mcp$|api/sambung/|\\.well-known/|_next|vendor|ikon|favicon|icon|manifest|hi$|hi/|kartu/).*)"],
 };

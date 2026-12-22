@@ -15,6 +15,8 @@ import { daftarBni, rapikanDataImpor, simpanDaftarBni } from "@/lib/bni-server";
 import { MAKS_PENGETAHUAN, bacaBrief, bacaPanduan, bacaPengetahuan } from "@/lib/peluang";
 import { HARI, bacaHariBNI, buatBahanBNI } from "@/lib/bni-mingguan";
 import { ambilTrackerLama, imporKeDb } from "@/lib/impor-jalan";
+import { headers } from "next/headers";
+import { alamatMcp, asalApp, daftarSambungan, putuskanSemua } from "@/lib/sambungan";
 import { bacaHasilTes, bacaKonfigGcal, tesGcal } from "@/lib/gcal";
 
 async function simpan(form: FormData) {
@@ -120,10 +122,17 @@ async function riset() {
   redirect(`/pengaturan?riset=${r.jalan}`);
 }
 
+async function putuskanClaude() {
+  "use server";
+  await wajibCoach();
+  await putuskanSemua();
+  redirect("/pengaturan?claude=putus");
+}
+
 const LABEL_FAKTOR: Record<string, string> = { kecocokan: "Kecocokan", urgensi: "Urgensi", jalur_kenal: "Kuatnya jalur kenal", wilayah: "Wilayah", riwayat: "Hasil intro sebelumnya" };
 const Status = ({ ok, ya, tidak }: { ok: boolean; ya: string; tidak: string }) => <p className="small"><span className={`tag ${ok ? "g" : "y"}`}>{ok ? "Aktif" : "Belum"}</span> {ok ? ya : tidak}</p>;
 
-export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ cocok?: string; riset?: string; bni?: string; minggu?: string; gcal?: string; impor?: string; rapi?: string; brief?: string; panduan?: string; ilmu?: string }> }) {
+export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ cocok?: string; riset?: string; bni?: string; minggu?: string; gcal?: string; impor?: string; rapi?: string; brief?: string; panduan?: string; ilmu?: string; claude?: string }> }) {
   const sp = await searchParams;
   const [[r], log, bobot, kuota, jobs] = await Promise.all([
     db.select().from(s.settings).where(eq(s.settings.kunci, "riset_per_hari")),
@@ -137,6 +146,8 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
   const [brief, panduan, ilmu, hariBNI] = await Promise.all([bacaBrief(), bacaPanduan(), bacaPengetahuan(), bacaHariBNI()]);
   const tesGk = gk ? await bacaHasilTes() : null;
   const ai = penyedia();
+  const [sambungan, asal] = [await daftarSambungan(), asalApp(await headers())];
+  const dipakai = sambungan.map((x) => x.dipakaiAt).filter((x) => x !== null).sort((a, b) => b.getTime() - a.getTime())[0];
   return (
     <div style={{ maxWidth: 640 }}>
       <h1>Pengaturan</h1>
@@ -180,6 +191,23 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
         {tesGk?.ok && <p className="hint" role="status" style={{ marginTop: 8 }}><b>Tersambung</b> ke kalender {tesGk.kalender ? `"${tesGk.kalender}"` : "Google"}. Jadwal baru otomatis masuk ke Calendar.</p>}
         {tesGk && !tesGk.ok && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600, marginTop: 8 }}>Belum tersambung. {tesGk.alasan}</p>}
 
+      </form>
+
+      <form action={putuskanClaude} className="card" style={{ marginTop: 12 }}>
+        <b>Claude</b>
+        <p className="sub" style={{ marginTop: 4 }}>Input profil Network dan catatan 121 dari obrolan Claude. Claude bisa membaca dan menambah, serta mengubah profil, tapi tidak bisa menghapus.</p>
+        {sp.claude === "putus" && <p className="hint" role="status" style={{ marginTop: 8 }}>Koneksi Claude diputuskan.</p>}
+        {sambungan.length > 0 ? (
+          <>
+            <p className="hint" style={{ marginTop: 8 }}><b>Tersambung.</b> {dipakai ? `Terakhir dipakai ${tgl(dipakai)}.` : "Belum pernah dipakai."}</p>
+            <button className="btn sm line" style={{ marginTop: 12 }}>Putuskan</button>
+          </>
+        ) : (
+          <>
+            <label className="l" htmlFor="claude-url">Di Claude: Customize, Connectors, Add custom connector, lalu tempel alamat ini</label>
+            <input id="claude-url" type="text" readOnly value={alamatMcp(asal)} />
+          </>
+        )}
       </form>
 
       <form action={imporLama} className="card" style={{ marginTop: 12 }}>

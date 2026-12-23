@@ -17,6 +17,8 @@ export function Umpan() {
   const [pindah, setPindah] = useState("");
   const alamat = `${usePathname()}?${useSearchParams()}`;
   const alamatKini = useRef(alamat);
+  // Sudah sampai: jangan muncul lagi kalau Coach kembali ke alamat semula.
+  if (pindah !== "" && pindah !== alamat) setPindah("");
 
   useEffect(() => { alamatKini.current = alamat; }, [alamat]);
 

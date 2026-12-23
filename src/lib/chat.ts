@@ -1,12 +1,14 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { desc, inArray } from "drizzle-orm";
+import { redirect } from "next/navigation";
+import { and, desc, gt, inArray } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { wajibCoach } from "./auth";
 import { jawabAsisten, jawabTanpaAI } from "./asisten";
 import { MAKS_HURUF } from "./baca-file";
 import { sql } from "drizzle-orm";
 import { bacaJSON, tanya } from "./ai";
+import { chatMulai } from "./data";
 import { ekstrakCatatan, simpanCatatan } from "./aksi-catat";
 import { cariChapter, namaChapter } from "./bni";
 import { catatChapter, daftarBni } from "./bni-server";
@@ -34,8 +36,10 @@ export async function kirimPesan(form: FormData) {
     revalidatePath("/");
     return;
   }
+  // "Chat baru" juga memulai ingatan baru, supaya jawaban tidak terbawa topik lama dan hemat token.
+  const mulai = new Date((await chatMulai()) ?? 0);
   const riwayat = (
-    await db.select().from(s.chatMessages).where(inArray(s.chatMessages.jenis, ["chat", "laporan_pagi"])).orderBy(desc(s.chatMessages.createdAt)).limit(10)
+    await db.select().from(s.chatMessages).where(and(inArray(s.chatMessages.jenis, ["chat", "laporan_pagi"]), gt(s.chatMessages.createdAt, mulai))).orderBy(desc(s.chatMessages.createdAt)).limit(10)
   ).reverse();
   // Riwayat harus dimulai dari pesan Coach.
   while (riwayat.length && riwayat[0].peran !== "coach") riwayat.shift();
@@ -45,6 +49,15 @@ export async function kirimPesan(form: FormData) {
     "Asisten AI aktif setelah kunci DeepSeek dipasang di pengaturan Cloudflare.";
   await db.insert(s.chatMessages).values({ peran: "asisten", isi: jawab });
   revalidatePath("/");
+}
+
+/** Kosongkan layar chat. Pesan lama tetap tersimpan dan bisa dibuka lagi. */
+export async function chatBaru() {
+  await wajibCoach();
+  const nilai = new Date().toISOString();
+  await db.insert(s.settings).values({ kunci: "chat_mulai", nilai }).onConflictDoUpdate({ target: s.settings.kunci, set: { nilai, updatedAt: new Date() } });
+  revalidatePath("/");
+  redirect("/?tab=chat");
 }
 
 const rapi = (v: unknown, maks = 160) => (typeof v === "string" ? v : "").replace(/\s+/g, " ").trim().slice(0, maks);

@@ -74,7 +74,7 @@ export function TombolBicara() {
     try {
       await kirimPesan(f);
       setTeks(""); setFile(null); setBuka(false);
-      router.push("/");
+      router.push("/?tab=chat");
       router.refresh();
     } catch { setGalat("Gagal mengirim. Coba lagi."); }
     finally { setKirim(false); }

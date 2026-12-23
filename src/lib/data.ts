@@ -1,9 +1,10 @@
 import "server-only";
-import { and, asc, desc, eq, gte, inArray, isNull, lt, ne, sql, ilike, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, ne, sql, ilike, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema as s } from "@/db";
+import { MAKS_CHAT, batasChat, potongChat } from "./chat-dasar";
 import { AWAL_DISARING } from "./tinjau-dasar";
-import { seninIni } from "./format";
+import { hariIni, seninIni } from "./format";
 import { SUMBER_UPDATE } from "./sesi-dasar";
 
 const A = alias(s.profiles, "a");
@@ -194,9 +195,33 @@ export async function jumlahProfil() {
   return r?.n ?? 0;
 }
 
-export async function chatTerakhir(limit = 40) {
-  const rows = await db.select().from(s.chatMessages).orderBy(desc(s.chatMessages.createdAt)).limit(limit);
-  return rows.reverse();
+/** Kapan Coach terakhir menekan "Chat baru". */
+export async function chatMulai(): Promise<string | null> {
+  const [r] = await db.select().from(s.settings).where(eq(s.settings.kunci, "chat_mulai"));
+  return typeof r?.nilai === "string" ? r.nilai : null;
+}
+
+/** Percakapan Coach dengan asisten. `lama` = berapa pesan lama yang ikut dibuka. */
+export async function chatTampil(lama: number) {
+  const [mulai, baris] = await Promise.all([
+    chatMulai(),
+    db.select().from(s.chatMessages).where(eq(s.chatMessages.jenis, "chat")).orderBy(desc(s.chatMessages.createdAt)).limit(MAKS_CHAT + lama + 1),
+  ]);
+  return potongChat(baris, batasChat(mulai, new Date()), lama);
+}
+
+/** Kabar untuk Ringkasan: laporan pagi hari ini, bahan BNI minggu ini, dan pemberitahuan 7 hari terakhir. */
+export async function kabarTerbaru() {
+  const sejak = new Date(Date.now() - 7 * 864e5);
+  const rows = await db.select().from(s.chatMessages)
+    .where(and(inArray(s.chatMessages.jenis, ["laporan_pagi", "bni_mingguan", "pengingat"]), gt(s.chatMessages.createdAt, sejak)))
+    .orderBy(desc(s.chatMessages.createdAt)).limit(60);
+  const pagi = rows.find((x) => x.jenis === "laporan_pagi");
+  return {
+    pagi: pagi && hariIni(pagi.createdAt) === hariIni() ? pagi : null,
+    bni: rows.find((x) => x.jenis === "bni_mingguan") ?? null,
+    kabar: rows.filter((x) => x.jenis === "pengingat").slice(0, 3),
+  };
 }
 
 export async function referralList() {

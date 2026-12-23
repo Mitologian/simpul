@@ -1,3 +1,4 @@
+import { ringkasCocok } from "./rincian-cocok";
 import { LABEL_PELUANG, tahapPeluang } from "./tahap-peluang";
 import "server-only";
 import { FEE_AKTIF } from "./fitur";
@@ -47,7 +48,7 @@ const simpulRingkas = (r: Awaited<ReturnType<typeof daftarSimpul>>[number]) => (
   status: r.m.status,
   skor: r.m.skor,
   jalur: r.m.jalur,
-  alasan: r.m.alasan,
+  alasan: ringkasCocok(r.m, r.a, r.b),
   jawab_pembeli: r.m.jawabB,
   jawab_penjual: r.m.jawabA,
   nilai: r.m.nilai,

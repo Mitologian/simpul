@@ -2,6 +2,9 @@ import { nilaiFee } from "@/lib/catat";
 import { FEE_AKTIF } from "@/lib/fitur";
 import { saranFee } from "@/lib/cocok";
 import Link from "next/link";
+import { KenapaCocok, RincianSkor } from "@/components/rincian-cocok";
+import { ringkasCocok } from "@/lib/rincian-cocok";
+import { bacaBobot } from "@/lib/pencocokan";
 import { notFound } from "next/navigation";
 import { and, asc, eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
@@ -20,6 +23,7 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
   const r = await satuSimpul(id);
   if (!r) notFound();
   const { m, a, b, via } = r;
+  const bobot = await bacaBobot();
   const jejak = await db.select().from(s.jejak).where(and(eq(s.jejak.refId, id), eq(s.jejak.profileId, m.aId))).orderBy(asc(s.jejak.createdAt));
   // Semua kartu satu orang ada di satu halaman pribadi, alamatnya tetap.
   const [urlA, urlB] = m.status === "japri" ? [m.jawabB === "mau" ? await linkKoneksi(a.id) : "", await linkKoneksi(b.id)] : ["", ""];
@@ -39,7 +43,7 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
 
   return (
     <div style={{ maxWidth: 760 }}>
-      <Link href="/simpul" className="small">← Simpul</Link>
+      <Link href="/simpul?tab=network" className="small">← Simpul</Link>
       <h1 style={{ marginTop: 8 }}>{a.bisnis} × {b.bisnis}</h1>
       <div className="steps" style={{ marginTop: 14 }}>
         {LANGKAH.map((l, i) => <span key={l} className={i < step ? "d" : i === step ? "n" : ""}>{i + 1}. {l}</span>)}
@@ -48,21 +52,18 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
         <span className="tag">skor {m.skor}</span><span className="tag n">{JALUR[m.jalur] ?? m.jalur}</span>
         {a.klien && <span className="tag g">klien: {a.bisnis}</span>}
       </div>
-      <p>{m.alasan}</p>
+      <p>{ringkasCocok(m, a, b)}</p>
       {m.peluang && <p className="sub" style={{ marginTop: 6 }}>Peluang: {m.peluang}</p>}
       {FEE_AKTIF && a.klien && ["antrean", "deal"].includes(m.status) && <p className="sub" style={{ marginTop: 6 }}>Fee: {saranFee(m)}</p>}
 
       {m.status === "antrean" && (
         <>
-          <dl className="kv" style={{ marginTop: 14 }}>
-            <dt>{depan(a.nama)}</dt><dd>{a.produk ?? "-"}</dd>
-            <dt>{depan(b.nama)}</dt><dd>{b.produk ?? "-"}</dd>
-            {via && <><dt>Jalur hangat</dt><dd>Lewat {via.nama}</dd></>}
-          </dl>
+          <KenapaCocok r={r} />
           <div className="row" style={{ marginTop: 18 }}>
             <form action={setujuiSimpul.bind(null, m.id)}><button className="btn">Setuju, siapkan pesan</button></form>
             <TombolLewati id={m.id} />
           </div>
+          <RincianSkor r={r} bobot={bobot} />
         </>
       )}
 
@@ -126,6 +127,13 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
             </div>
           )}
         </>
+      )}
+      {m.status !== "antrean" && (
+        <details style={{ marginTop: 20 }}>
+          <summary className="btn sm line" style={{ display: "inline-flex" }}>Kenapa mereka cocok, skor {m.skor}</summary>
+          <KenapaCocok r={r} />
+          <RincianSkor r={r} bobot={bobot} />
+        </details>
       )}
       {jejak.length > 0 && <>
         <div className="lab" style={{ marginTop: 20 }}>Riwayat perkenalan ini</div>

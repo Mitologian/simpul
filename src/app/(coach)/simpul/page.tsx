@@ -12,6 +12,7 @@ import { aiAktif } from "@/lib/ai";
 import { isNull } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { susunPowerTeam } from "@/lib/power-team";
+import { ringkasCocok } from "@/lib/rincian-cocok";
 import { TabPembeli } from "./tab-pembeli";
 import { TandaiDilihat } from "@/components/tandai-dilihat";
 import { bacaDilihat, jumlahBaru } from "@/lib/dilihat";
@@ -129,22 +130,22 @@ export default async function SimpulPage({ searchParams }: { searchParams: Promi
       <div className="pgrid">
         {antrean.map(({ m, a, b, via }) => (
           <div className="card" key={m.id}>
-            <div className="row" style={{ flexWrap: "nowrap", alignItems: "flex-start" }}>
+            <Link className="kepala-kartu" href={`/simpul/${m.id}`} prefetch={false}>
               <Pasangan a={a.nama} b={b.nama} />
               <div className="sp">
                 <b style={{ fontSize: 15 }}>{a.bisnis} × {b.bisnis}</b>
-                <p className="sub" style={{ marginTop: 3 }}>{m.alasan}</p>
+                <p className="sub" style={{ marginTop: 3 }}>{ringkasCocok(m, a, b)}</p>
                 <div className="row" style={{ marginTop: 7, gap: 5 }}>
                   {m.createdAt > sejak && <span className="tag baru">Baru</span>}<span className="tag">skor {m.skor}</span><span className="tag n">{JALUR[m.jalur] ?? m.jalur}</span>
                   {!b.kenalCoach && <span className="tag y">hasil riset</span>}
                   {via && <span className="tag n">lewat {via.nama}</span>}
                 </div>
               </div>
-            </div>
+            </Link>
             <div className="row" style={{ marginTop: 12 }}>
               <form action={setujuiSimpul.bind(null, m.id)}><button className="btn sm">Setuju, siapkan pesan</button></form>
               <TombolLewati id={m.id} />
-              <Link className="btn sm line" href={`/simpul/${m.id}`}>Detail</Link>
+              <Link className="btn sm line" href={`/simpul/${m.id}`}>Kenapa cocok?</Link>
             </div>
           </div>
         ))}

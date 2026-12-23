@@ -81,10 +81,10 @@ export function kata(s: string | null | undefined): Set<string> {
       .filter((w) => w.length > 2 && !STOP.has(w)),
   );
 }
-const irisan = (a: Set<string>, b: Set<string>) => [...a].filter((x) => b.has(x));
-const daftar = (s: string | null) => (s ?? "").split(/,|>/).map((x) => x.trim()).filter(Boolean);
+export const irisan = (a: Set<string>, b: Set<string>) => [...a].filter((x) => b.has(x));
+export const daftar = (s: string | null) => (s ?? "").split(/,|>/).map((x) => x.trim()).filter(Boolean);
 
-const teksData = (v: unknown) => (Array.isArray(v) ? v.map(String).join(" ") : typeof v === "string" ? v : "");
+export const teksData = (v: unknown) => (Array.isArray(v) ? v.map(String).join(" ") : typeof v === "string" ? v : "");
 
 /** Seberapa jauh B termasuk pembeli ideal A (0..1). */
 export function nilaiKecocokan(a: ProfilCocok, b: ProfilCocok) {

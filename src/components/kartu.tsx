@@ -2,6 +2,7 @@ import Link from "next/link";
 import { nilaiFee } from "@/lib/catat";
 import { setujuiSimpul, lewatiSimpul, feeMasuk } from "@/lib/aksi";
 import { inisial, depan, rp, waUrl } from "@/lib/format";
+import { ringkasCocok } from "@/lib/rincian-cocok";
 import type { Simpul } from "@/lib/data";
 
 export const JALUR: Record<string, string> = {
@@ -39,13 +40,13 @@ export function KartuSimpulBaru({ r }: { r: Simpul }) {
         <div className="sp">
           <div className="ty2">Simpul baru · skor {m.skor} · {JALUR[m.jalur] ?? m.jalur}</div>
           <b>{a.bisnis} × {b.bisnis}</b>
-          <p className="sub" style={{ marginTop: 2 }}>{m.alasan}{via ? ` Lewat ${depan(via.nama)}.` : ""}</p>
+          <p className="sub" style={{ marginTop: 2 }}>{ringkasCocok(m, a, b)}{via ? ` Lewat ${depan(via.nama)}.` : ""}</p>
         </div>
       </div>
       <div className="row" style={{ marginTop: 10 }}>
         <form action={setujuiSimpul.bind(null, m.id)}><button className="btn sm">{via ? `Setuju, minta ${depan(via.nama)}` : "Setuju, siapkan pesan"}</button></form>
         <TombolLewati id={m.id} />
-        <Link className="btn sm line" href={`/simpul/${m.id}`}>Detail</Link>
+        <Link className="btn sm line" href={`/simpul/${m.id}`}>Kenapa cocok?</Link>
       </div>
     </div>
   );

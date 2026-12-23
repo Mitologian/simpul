@@ -28,7 +28,7 @@ const PESAN_LINK = {
   kedaluwarsa: "Link ini sudah kedaluwarsa. Minta link baru ke Coach.",
 } as const;
 
-const MAKS_BNI_10_MENIT = 80;
+const MAKS_BNI_10_MENIT = 400;
 
 const depan = (n: string) => n.trim().split(/\s+/)[0];
 

@@ -50,7 +50,9 @@ export function FormIsi({ token, bank, kontak, awal = {}, mode }: Props) {
   const kirim = () => {
     if (!j.izin || (Array.isArray(j.izin) && !j.izin.length)) { setGalat(["Centang dulu untuk menyimpan"]); return; }
     mulai(async () => {
-      const r = mode === "pembeli-coach" ? await simpanPembeliCoach(j) : mode === "pembeli" ? await simpanIsianPembeli(token, j) : await simpanIsian(token, j);
+      // Sinyal putus: jawaban tetap di layar, tinggal tekan Simpan lagi.
+      const r = await (mode === "pembeli-coach" ? simpanPembeliCoach(j) : mode === "pembeli" ? simpanIsianPembeli(token, j) : simpanIsian(token, j))
+        .catch(() => ({ ok: false as const, galat: ["Belum tersimpan, koneksinya terputus. Jawaban Anda masih ada, tekan Simpan sekali lagi."] }));
       if (r.ok) setSelesai(true);
       else setGalat(r.galat);
     });

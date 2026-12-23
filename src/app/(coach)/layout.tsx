@@ -2,19 +2,19 @@
 export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { wajibCoach } from "@/lib/auth";
-import { jumlahAntrean } from "@/lib/data";
+import { jumlahBaru } from "@/lib/dilihat";
 import { Ikon } from "@/components/ikon";
 import { Tabs, BottomNav } from "@/components/nav";
 
 export default async function CoachLayout({ children }: { children: React.ReactNode }) {
   await wajibCoach();
-  const antrean = await jumlahAntrean();
+  const baru = await jumlahBaru();
   return (
     <>
       <header className="top">
         <div className="tr">
           <Link className="logo" href="/"><i>●●</i>Simpul</Link>
-          <Tabs antrean={antrean} />
+          <Tabs baru={baru} />
           <span className="sp" />
           <Link className="btn sm desk" href="/catat" style={{ minHeight: 40 }}>● Catat 121</Link>
           <details className="menu">
@@ -31,7 +31,7 @@ export default async function CoachLayout({ children }: { children: React.ReactN
         </div>
       </header>
       <main>{children}</main>
-      <BottomNav antrean={antrean} />
+      <BottomNav baru={baru} />
     </>
   );
 }

@@ -13,14 +13,18 @@ import { isNull } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { susunPowerTeam } from "@/lib/power-team";
 import { TabPembeli } from "./tab-pembeli";
+import { TandaiDilihat } from "@/components/tandai-dilihat";
+import { bacaDilihat, jumlahBaru } from "@/lib/dilihat";
+import { batasLabel, type JumlahBaru } from "@/lib/dilihat-dasar";
 
 const TAHAP = ["japri", "grup", "bertemu", "proposal", "deal"];
 
-async function UntukCoach({ cari }: { cari?: string }) {
+async function UntukCoach({ cari, sejak }: { cari?: string; sejak: Date }) {
   const [semua, sisa] = await Promise.all([daftarPeluang([...PELUANG_AKTIF, "berhasil", "gagal", "dilewati"], 500), sisaBelumDinilai()]);
   const [baru, dinilai, galat] = (cari ?? "").split(":");
   const di = (...t: string[]) => semua.filter((d) => t.includes(tahapPeluang(d.x)));
-  const jalan = di("ditawarkan"), usulan = di("baru");
+  const jalan = di("ditawarkan"), usulan = di("baru").sort((a, b) => +(b.x.createdAt > sejak) - +(a.x.createdAt > sejak));
+  const nBaru = usulan.filter((d) => d.x.createdAt > sejak).length;
   const arsip = di("berhasil", "gagal", "dilewati").sort((a, b) => b.x.updatedAt.getTime() - a.x.updatedAt.getTime());
   const kabar = await kabarPeluang(jalan.map((d) => d.x));
   const n = (t: string) => arsip.filter((d) => tahapPeluang(d.x) === t).length;
@@ -36,9 +40,9 @@ async function UntukCoach({ cari }: { cari?: string }) {
         <div className="sec">Sedang ditawarkan<span className="c">{jalan.length}</span></div>
         <div className="pgrid">{jalan.map((d) => <KartuPeluang key={d.x.id} {...d} kabar={kabar.get(d.x.id)} />)}</div>
       </>}
-      <div className="sec">Usulan baru<span className="c">{usulan.length}</span></div>
+      <div className="sec">Usulan<span className="c">{usulan.length}</span>{nBaru > 0 && <span className="tag baru">{nBaru} baru</span>}</div>
       {usulan.length === 0 && <p className="empty-note">Belum ada. Tekan Cari peluang sekarang, atau tunggu kerja malam.</p>}
-      <div className="pgrid">{usulan.map((d) => <KartuPeluang key={d.x.id} {...d} />)}</div>
+      <div className="pgrid">{usulan.map((d) => <KartuPeluang key={d.x.id} {...d} baru={d.x.createdAt > sejak} />)}</div>
       {arsip.length > 0 && (
         <details style={{ marginTop: 20 }}>
           <summary className="btn sm line" style={{ display: "inline-flex" }}>Arsip: {n("berhasil")} deal, {n("gagal")} loss, {n("dilewati")} dilewati</summary>
@@ -70,13 +74,15 @@ async function PowerTeam() {
   );
 }
 
-function Tab({ tab }: { tab: string }) {
+function Tab({ tab, baru }: { tab: string; baru: JumlahBaru }) {
+  // Tab yang sedang dibuka tidak perlu angka: kartunya sendiri berlabel Baru.
+  const angka = (t: keyof JumlahBaru) => tab !== t && baru[t] > 0 && <em aria-label={`${baru[t]} baru`}>{baru[t]}</em>;
   return (
     <div className="seg2" role="tablist">
-      <Link href="/simpul" scroll={false} className={tab === "coach" ? "on" : ""} role="tab" aria-selected={tab === "coach"}>Untuk Coach</Link>
-      <Link href="/simpul?tab=network" scroll={false} className={tab === "network" ? "on" : ""} role="tab" aria-selected={tab === "network"}>Antar network</Link>
+      <Link href="/simpul" scroll={false} className={tab === "coach" ? "on" : ""} role="tab" aria-selected={tab === "coach"}>Untuk Coach{angka("coach")}</Link>
+      <Link href="/simpul?tab=network" scroll={false} className={tab === "network" ? "on" : ""} role="tab" aria-selected={tab === "network"}>Antar network{angka("network")}</Link>
       <Link href="/simpul?tab=tim" scroll={false} className={tab === "tim" ? "on" : ""} role="tab" aria-selected={tab === "tim"}>Tim</Link>
-      <Link href="/simpul?tab=pembeli" scroll={false} className={tab === "pembeli" ? "on" : ""} role="tab" aria-selected={tab === "pembeli"}>Pembeli</Link>
+      <Link href="/simpul?tab=pembeli" scroll={false} className={tab === "pembeli" ? "on" : ""} role="tab" aria-selected={tab === "pembeli"}>Pembeli{angka("pembeli")}</Link>
     </div>
   );
 }
@@ -84,13 +90,19 @@ function Tab({ tab }: { tab: string }) {
 export default async function SimpulPage({ searchParams }: { searchParams: Promise<{ tab?: string; cari?: string }> }) {
   const sp = await searchParams;
   const tab = sp.tab === "network" || sp.tab === "tim" || sp.tab === "pembeli" ? sp.tab : "coach";
-  if (tab === "coach") return <><h1>Simpul</h1><Tab tab={tab} /><UntukCoach cari={sp.cari} /></>;
-  if (tab === "pembeli") return <><h1>Simpul</h1><Tab tab={tab} /><TabPembeli /></>;
-  if (tab === "tim") return <><h1>Simpul</h1><Tab tab={tab} /><PowerTeam /></>;
+  const kini = new Date();
+  const [dilihat, baru] = await Promise.all([bacaDilihat(), jumlahBaru()]);
+  const sejak = batasLabel(dilihat, tab === "tim" ? "coach" : tab, kini);
+  const kepala = <><h1>Simpul</h1><Tab tab={tab} baru={baru} />{tab !== "tim" && <TandaiDilihat tab={tab} pada={kini.toISOString()} />}</>;
+  if (tab === "coach") return <>{kepala}<UntukCoach cari={sp.cari} sejak={sejak} /></>;
+  if (tab === "pembeli") return <>{kepala}<TabPembeli sejak={sejak} /></>;
+  if (tab === "tim") return <>{kepala}<PowerTeam /></>;
   const [antrean, berjalan] = await Promise.all([
     daftarSimpul({ status: ["antrean"] }),
     daftarSimpul({ status: [...JALAN, "deal"] }),
   ]);
+  antrean.sort((x, y) => +(y.m.createdAt > sejak) - +(x.m.createdAt > sejak));
+  const nBaru = antrean.filter((x) => x.m.createdAt > sejak).length;
   const peta = new Map<string, { p: { id: string; nama: string }; usul: number; siap: number }>();
   const catat = (p: { id: string; nama: string }, k: "usul" | "siap") => { const x = peta.get(p.id) ?? { p, usul: 0, siap: 0 }; x[k]++; peta.set(p.id, x); };
   for (const { b } of antrean) catat(b, "usul");
@@ -98,8 +110,7 @@ export default async function SimpulPage({ searchParams }: { searchParams: Promi
   const perOrang = [...peta.values()].sort((x, y) => y.usul + y.siap - (x.usul + x.siap));
   return (
     <>
-      <h1>Simpul</h1>
-      <Tab tab={tab} />
+      {kepala}
       <p className="hint" style={{ marginTop: 8, maxWidth: 720 }}>Dua orang di network yang bisa saling dikenalkan: satu butuh, satu punya. Coach yang memutuskan.</p>
       <p className="sub" style={{ marginTop: 6, maxWidth: 720 }}>Alurnya: Coach setuju → pesan berisi link kartu ke yang butuh dulu, dia geser kanan kalau tertarik atau kiri untuk melewati → kalau tertarik, link ke pihak satunya → dua-duanya tertarik, buat grup bertiga.</p>
       {perOrang.length > 0 && <>
@@ -113,7 +124,7 @@ export default async function SimpulPage({ searchParams }: { searchParams: Promi
           </Link>
         ))}
       </>}
-      <div className="sec">Usulan pasangan<span className="c">{antrean.length}</span></div>
+      <div className="sec">Usulan pasangan<span className="c">{antrean.length}</span>{nBaru > 0 && <span className="tag baru">{nBaru} baru</span>}</div>
       {antrean.length === 0 && <p className="empty-note">Belum ada pasangan baru. Pencocokan berjalan tiap malam.</p>}
       <div className="pgrid">
         {antrean.map(({ m, a, b, via }) => (
@@ -124,7 +135,7 @@ export default async function SimpulPage({ searchParams }: { searchParams: Promi
                 <b style={{ fontSize: 15 }}>{a.bisnis} × {b.bisnis}</b>
                 <p className="sub" style={{ marginTop: 3 }}>{m.alasan}</p>
                 <div className="row" style={{ marginTop: 7, gap: 5 }}>
-                  <span className="tag">skor {m.skor}</span><span className="tag n">{JALUR[m.jalur] ?? m.jalur}</span>
+                  {m.createdAt > sejak && <span className="tag baru">Baru</span>}<span className="tag">skor {m.skor}</span><span className="tag n">{JALUR[m.jalur] ?? m.jalur}</span>
                   {!b.kenalCoach && <span className="tag y">hasil riset</span>}
                   {via && <span className="tag n">lewat {via.nama}</span>}
                 </div>

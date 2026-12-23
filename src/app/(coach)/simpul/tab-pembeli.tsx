@@ -5,16 +5,18 @@ import { ubahStatusSimpulPembeli, cariSimpulPembeli } from "@/lib/aksi-pembeli";
 import { pesanKenalkan } from "@/lib/pembeli-dasar";
 import { waUrl } from "@/lib/format";
 
-const LABEL: Record<string, string> = { antrean: "Usulan baru", dikejar: "Menunggu jawaban pembeli", dikenalkan: "Sudah dikenalkan", deal: "Jadi deal", gagal: "Tidak jadi", dilewati: "Tidak cocok" };
+const LABEL: Record<string, string> = { antrean: "Usulan", dikejar: "Menunggu jawaban pembeli", dikenalkan: "Sudah dikenalkan", deal: "Jadi deal", gagal: "Tidak jadi", dilewati: "Tidak cocok" };
 const TIDAK_COCOK = ["Kebutuhan tidak pas", "Penyedia belum teruji", "Sudah punya penyedia", "Data salah"];
 const TIDAK_JADI = ["Pembeli belum mau", "Harga atau anggaran", "Pilih yang lain", "Tidak ada kabar"];
 
-export async function TabPembeli() {
+export async function TabPembeli({ sejak }: { sejak: Date }) {
   const [antrean, jalan, selesai] = await Promise.all([
     daftarSimpulPembeli(["antrean"]),
     daftarSimpulPembeli(["dikejar", "dikenalkan"]),
     daftarSimpulPembeli(["deal", "gagal", "dilewati"]),
   ]);
+  antrean.sort((x, y) => +(y.m.createdAt > sejak) - +(x.m.createdAt > sejak));
+  const nBaru = antrean.filter((x) => x.m.createdAt > sejak).length;
   const kartu = (x: Awaited<ReturnType<typeof daftarSimpulPembeli>>[number], aksi: boolean) => {
     const { m, pembeli: b, penyedia: p } = x;
     const pesan = pesanKenalkan(b, p, m.kebutuhan);
@@ -33,6 +35,7 @@ export async function TabPembeli() {
         <b style={{ fontSize: 15 }}>{b.perusahaan} × {p.bisnis}</b>
         <p className="sub" style={{ marginTop: 3 }}>{m.alasan}</p>
         <div className="row" style={{ marginTop: 7, gap: 5 }}>
+          {m.status === "antrean" && m.createdAt > sejak && <span className="tag baru">Baru</span>}
           <span className="tag">{b.nama}</span>
           <span className="tag n">{p.nama}</span>
           <span className="tag n">{LABEL[m.status]}</span>
@@ -57,9 +60,9 @@ export async function TabPembeli() {
   return (
     <>
       <p className="hint" style={{ marginTop: 8, maxWidth: 720 }}>Pembeli dari pool dipasangkan ke penyedia di Network sesuai kebutuhannya. Hubungi pembeli dulu, kenalkan ke penyedia setelah dia mau.</p>
-      <p className="sub" style={{ marginTop: 6 }}>Alurnya: Usulan baru → Menunggu jawaban pembeli → Sudah dikenalkan → Jadi deal atau Tidak jadi.</p>
+      <p className="sub" style={{ marginTop: 6 }}>Alurnya: Usulan → Menunggu jawaban pembeli → Sudah dikenalkan → Jadi deal atau Tidak jadi.</p>
       <form action={cariSimpulPembeli} style={{ marginTop: 8 }}><button className="btn sm line">Cari usulan baru</button></form>
-      <div className="sec">Usulan baru<span className="c">{antrean.length}</span></div>
+      <div className="sec">Usulan<span className="c">{antrean.length}</span>{nBaru > 0 && <span className="tag baru">{nBaru} baru</span>}</div>
       {antrean.length === 0 && <p className="empty-note">Belum ada usulan. Tambah pembeli di <Link href="/pembeli">Pool pembeli</Link> atau tekan Cari usulan baru.</p>}
       <div className="pgrid">{antrean.map((x) => kartu(x, true))}</div>
       {jalan.length > 0 && <><div className="sec">Berjalan<span className="c">{jalan.length}</span></div><div className="pgrid">{jalan.map((x) => kartu(x, true))}</div></>}

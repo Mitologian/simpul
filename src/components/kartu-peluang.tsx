@@ -22,7 +22,7 @@ function Lewati({ id }: { id: string }) {
   );
 }
 
-export function KartuPeluang({ x, p, kabar = {}, tanpaNama }: { x: typeof s.peluang.$inferSelect; p: typeof s.profiles.$inferSelect; kabar?: Kabar; tanpaNama?: boolean }) {
+export function KartuPeluang({ x, p, kabar = {}, tanpaNama, baru }: { x: typeof s.peluang.$inferSelect; p: typeof s.profiles.$inferSelect; kabar?: Kabar; tanpaNama?: boolean; baru?: boolean }) {
   const t = tahapPeluang(x);
   const l = langkahPeluang(kabar);
   const wa = p.wa ? waUrl(p.wa, `Halo ${depan(p.nama)}, apa kabar? Saya ingin ajak ngobrol 121, sekitar 30 menit. Minggu ini atau minggu depan, kapan waktu yang pas?`) : null;
@@ -34,7 +34,7 @@ export function KartuPeluang({ x, p, kabar = {}, tanpaNama }: { x: typeof s.pelu
       <p className="sub" style={{ marginTop: 3 }}>{x.alasan}</p>
       {x.langkah && t === "baru" && <p style={{ marginTop: 6, fontSize: 14 }}>Saran langkah: {x.langkah}</p>}
       <div className="row" style={{ marginTop: 7, gap: 5 }}>
-        <span className="tag">skor {x.skor}</span><span className="tag n">{JENIS_PELUANG[x.jenis as JenisPeluang] ?? x.jenis}</span>
+        {baru && <span className="tag baru">Baru</span>}<span className="tag">skor {x.skor}</span><span className="tag n">{JENIS_PELUANG[x.jenis as JenisPeluang] ?? x.jenis}</span>
         {t !== "baru" && t !== "ditawarkan" && <span className={`tag ${t === "berhasil" ? "g" : "y"}`}>{LABEL_PELUANG[t]}{x.catatan ? `: ${x.catatan}` : ""}</span>}
       </div>
 

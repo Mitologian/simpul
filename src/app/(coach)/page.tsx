@@ -61,7 +61,7 @@ export default async function Asisten() {
         </div>
 
         <form action={kirimPesan} className="qchips">
-          {TANYA.map((q) => <button key={q} name="isi" value={q}>{q}</button>)}
+          {TANYA.map((q) => <button key={q} data-kabar="" name="isi" value={q}>{q}</button>)}
         </form>
         <FormTanya />
       </div>

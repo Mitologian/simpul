@@ -221,12 +221,29 @@ input[type=range]{width:100%;accent-color:var(--red)}
 .choice label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
 .choice input{margin-top:3px}
 .rec{background:var(--red);color:#fff;font-size:11.5px;padding:1px 8px;border-radius:999px;font-weight:700}
-.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%) translateY(200px);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:14px;font-weight:700;transition:transform .25s;z-index:90;max-width:90vw;font-size:14px}
-.toast.on{transform:translateX(-50%) translateY(0)}
+/* Tanda tombol: ditekan, diproses, selesai (components/umpan.tsx) */
+button,a.btn,.bn a,.tabs a,.ib,summary{transition:transform .12s,filter .12s;touch-action:manipulation}
+button[data-tekan],a.btn[data-tekan],.bn a[data-tekan],.tabs a[data-tekan],.ib[data-tekan]{transform:scale(.94);filter:brightness(.84)}
+a[data-tekan],summary[data-tekan]{filter:brightness(.84);opacity:.72}
+.btn[data-tekan]{box-shadow:0 0 0 5px rgba(200,16,46,.16);opacity:1}
+[data-sibuk]{cursor:progress}
+[data-sibuk]::before,.umpan .proses i{content:"";display:inline-block;width:14px;height:14px;flex:none;border-radius:50%;border:2.3px solid currentColor;border-right-color:transparent;animation:putar .7s linear infinite}
+[data-sibuk]:not(.btn)::before{margin-right:7px;vertical-align:-2px}
+@keyframes putar{to{transform:rotate(1turn)}}
+.umpan{position:fixed;z-index:90;left:16px;right:16px;bottom:calc(104px + env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none}
+.umpan span{display:flex;align-items:center;gap:9px;max-width:440px;padding:12px 18px 12px 13px;border-radius:14px;font-weight:700;font-size:14.5px;color:#fff;box-shadow:0 12px 28px -10px rgba(0,0,0,.4);animation:naik .22s ease-out}
+.umpan .ok{background:var(--green)}.umpan .gagal{background:var(--red)}
+.umpan .proses{background:var(--bg);color:var(--ink);border:1px solid var(--line)}.umpan .proses i{color:var(--red)}
+.umpan .ok i,.umpan .gagal i{width:21px;height:21px;flex:none;border-radius:50%;background:#fff;color:var(--green);display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:800}
+.umpan .gagal i{color:var(--red)}
+@keyframes naik{from{transform:translateY(24px);opacity:0}}
+@media (min-width:901px){.umpan{bottom:32px}}
+.garis-pindah{position:fixed;z-index:95;top:0;left:0;height:4px;width:92%;background:var(--red);box-shadow:0 0 0 1px rgba(255,255,255,.7);animation:garis 6s cubic-bezier(.05,.7,.2,1)}
+@keyframes garis{from{width:0}}
 dialog{border:0;border-radius:22px;padding:20px;max-width:min(520px,92vw);background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 .hide{display:none!important}
-@media (prefers-reduced-motion:reduce){.wv i,.fchips span{animation:none}.fc,.sw,.prog i,.drawer,.pcard,.toast{transition:none}}
+@media (prefers-reduced-motion:reduce){.wv i,.fchips span{animation:none}.fc,.sw,.prog i,.drawer,.pcard,button,a.btn,.bn a,.tabs a{transition:none}.umpan span,.garis-pindah{animation:none}[data-sibuk]::before,.umpan .proses i{animation-duration:2.5s}}
 .aw{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;align-items:start}
 .amain{max-width:780px;min-width:0}
 .aside{flex-direction:column;gap:12px;position:sticky;top:84px}

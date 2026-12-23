@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<title>Simpul</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#c8102e">
+<link rel="manifest" href="/manifest.webmanifest">
+<!-- Pintu masuk app yang terpasang di HP. Halaman statis ini langsung tampil, jadi app tidak pernah diam di logo
+     walaupun server lambat, dan Coach melihat sebabnya kalau gagal tersambung. -->
+<style>
+:root{color-scheme:only light}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center;background:#fff;color:#1c1e21;font:16px/1.5 system-ui,sans-serif}
+img{width:88px;height:88px;border-radius:22px}
+p{margin:0;max-width:32ch}
+button{font:inherit;font-weight:700;color:#fff;background:#c8102e;border:0;border-radius:14px;min-height:48px;padding:0 24px}
+small{color:#4f555c}
+[hidden]{display:none}
+</style></head><body>
+<img src="/ikon/icon-192.png" alt="Simpul" width="88" height="88">
+<p id="teks" role="status">Membuka Simpul…</p>
+<button id="lagi" type="button" hidden>Coba lagi</button>
+<small id="info" hidden></small>
+<script>
+{
+  const el = (i) => document.getElementById(i), BATAS = 12000;
+  const gagal = (teks, info) => { el("teks").textContent = teks; el("info").textContent = info; el("lagi").hidden = el("info").hidden = false; };
+  const buka = async () => {
+    el("lagi").hidden = el("info").hidden = true;
+    el("teks").textContent = "Membuka Simpul…";
+    if (!navigator.onLine) return gagal("HP sedang tidak tersambung ke internet.", "Kode: luring");
+    const mulai = Date.now(), lama = () => Math.round((Date.now() - mulai) / 1000) + " detik";
+    try {
+      // Pastikan server menjawab dulu, baru pindah. /login ringan dan tidak butuh sesi.
+      const r = await fetch("/login", { cache: "no-store", signal: AbortSignal.timeout(BATAS) });
+      if (!r.ok) return gagal("Server Simpul sedang bermasalah.", "Kode: " + r.status + ", " + lama());
+    } catch (e) {
+      return gagal("Belum bisa tersambung ke Simpul.", "Kode: " + e.name + ", " + lama());
+    }
+    location.replace("/");
+    setTimeout(() => { stop(); gagal("Halaman utama terlalu lama dibuka.", "Kode: utama, " + lama()); }, BATAS * 2);
+  };
+  el("lagi").onclick = buka;
+  buka();
+}
+</script></body></html>

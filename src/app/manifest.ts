@@ -6,7 +6,9 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Simpul",
     short_name: "Simpul",
     description: "Business matching Coach Dedy Dahlan",
-    start_url: "/",
+    // /buka = public/buka.html, disajikan langsung oleh Cloudflare. id tetap "/" supaya app yang sudah terpasang dikenali sebagai app yang sama.
+    id: "/",
+    start_url: "/buka",
     scope: "/",
     display: "standalone",
     background_color: "#ffffff",

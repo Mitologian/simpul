@@ -31,5 +31,5 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   // Halaman publik untuk user (isi sendiri, opt-in, kartu nama), login, dan berkas statis tidak diperiksa.
-  matcher: ["/((?!login|auth|i/|o/|api/publik|api/cron|_next|vendor|ikon|favicon|icon|manifest|hi$|hi/|kartu/).*)"],
+  matcher: ["/((?!login|auth|i/|o/|api/publik|api/cron|_next|vendor|ikon|favicon|icon|manifest|hi$|hi/|kartu/|buka).*)"],
 };

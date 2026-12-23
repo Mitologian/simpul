@@ -3,13 +3,12 @@ import { FEE_AKTIF } from "@/lib/fitur";
 import { saranFee } from "@/lib/cocok";
 import Link from "next/link";
 import { KenapaCocok, RincianSkor } from "@/components/rincian-cocok";
-import { ringkasCocok } from "@/lib/rincian-cocok";
 import { bacaBobot } from "@/lib/pencocokan";
 import { notFound } from "next/navigation";
 import { and, asc, eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { satuSimpul } from "@/lib/data";
-import { catatJawaban, setujuiSimpul, grupDibuat, ubahHasil, feeMasuk } from "@/lib/aksi";
+import { munculkanLagi, catatJawaban, setujuiSimpul, grupDibuat, ubahHasil, feeMasuk } from "@/lib/aksi";
 import { linkKoneksi } from "@/lib/koneksi";
 import { TombolLewati, JALUR } from "@/components/kartu";
 import { alasanUntuk, drafKenalan } from "@/lib/pesan-simpul";
@@ -52,8 +51,8 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
         <span className="tag">skor {m.skor}</span><span className="tag n">{JALUR[m.jalur] ?? m.jalur}</span>
         {a.klien && <span className="tag g">klien: {a.bisnis}</span>}
       </div>
-      <p>{ringkasCocok(m, a, b)}</p>
-      {m.peluang && <p className="sub" style={{ marginTop: 6 }}>Peluang: {m.peluang}</p>}
+      <p>{m.alasan}</p>
+      {m.peluang && <p className="sub" style={{ marginTop: 6 }}>{m.faktor.tinjau ? "Penilaian AI" : "Catatan"}: {m.peluang}</p>}
       {FEE_AKTIF && a.klien && ["antrean", "deal"].includes(m.status) && <p className="sub" style={{ marginTop: 6 }}>Fee: {saranFee(m)}</p>}
 
       {m.status === "antrean" && (
@@ -103,7 +102,10 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
       )}
 
       {m.status === "dilewati" && (
-        <p className="hint" style={{ marginTop: 14 }}>Ditutup. {m.alasanLewati}</p>
+        <>
+          <p className="hint" style={{ marginTop: 14 }}>Ditutup. {m.alasanLewati}</p>
+          {!m.disetujuiAt && <form action={munculkanLagi.bind(null, m.id)} style={{ marginTop: 8 }}><button className="btn sm line">Tetap usulkan</button></form>}
+        </>
       )}
 
       {["bertemu", "proposal", "deal"].includes(m.status) && (
@@ -130,7 +132,7 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
       )}
       {m.status !== "antrean" && (
         <details style={{ marginTop: 20 }}>
-          <summary className="btn sm line" style={{ display: "inline-flex" }}>Kenapa mereka cocok, skor {m.skor}</summary>
+          <summary className="btn sm line" style={{ display: "inline-flex" }}>Detail kecocokan, skor {m.skor}</summary>
           <KenapaCocok r={r} />
           <RincianSkor r={r} bobot={bobot} />
         </details>

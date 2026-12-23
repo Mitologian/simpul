@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOBOT_DASAR, cariKandidat, nilaiPasangan, pelajariBobot, type Konteks, type ProfilCocok } from "@/lib/cocok";
+import { BOBOT_DASAR, cariBukti, cariKandidat, nilaiPasangan, pelajariBobot, type Konteks, type ProfilCocok } from "@/lib/cocok";
 
 const P = (o: Partial<ProfilCocok> & { id: string }): ProfilCocok => ({
   nama: o.id, bisnis: o.id, industri: null, subIndustri: null, produk: null, pembeliIdeal: null, wilayah: null, nilaiTransaksi: null,
@@ -23,12 +23,12 @@ describe("pencocokan", () => {
     expect(k!.alasan).toContain("Sari");
   });
 
-  it("cocok langsung, lalu jalur hangat kalau ada kenalan", () => {
-    expect(nilaiPasangan(lampu, kafe, semua, ctx())?.jalur).toBe("cocok_langsung");
+  it("cocok dengan target saja tidak cukup, kecuali ada yang bisa mengenalkan", () => {
+    expect(nilaiPasangan(lampu, kafe, semua, ctx())).toBeNull();
     const hangat = nilaiPasangan(lampu, kafe, semua, ctx({ kenalan: new Map([["kafe", "interior"]]) }));
     expect(hangat?.jalur).toBe("jalur_hangat");
     expect(hangat?.viaId).toBe("interior");
-    expect(hangat!.skor).toBeGreaterThan(nilaiPasangan(lampu, kafe, semua, ctx())!.skor);
+    expect(hangat?.peluang).toContain("Perlu digali");
   });
 
   it("pesaing, daftar jangan, dan pasangan lama tidak diusulkan", () => {
@@ -53,22 +53,23 @@ describe("pencocokan", () => {
     const k = nilaiPasangan(a, b, semua, ctx());
     expect(k?.jalur).toBe("sinyal_beli");
     expect(k?.alasan).not.toContain("Bekasi");
-    expect(k?.peluang).toContain("Mau buka cabang di Bekasi");
+    expect(k?.peluang).toContain("Perlu digali");
+    expect(cariBukti(a, b)[0].isi).toContain("Mau buka cabang di Bekasi");
     const a2 = { ...hr, klien: true, data: { trigger: "karyawan sering keluar, susah cari kepala toko" } };
     const b2 = { ...kafe, data: { masalah: "Kepala toko sering keluar" } };
     expect(nilaiPasangan(a2, b2, semua, ctx())?.jalur).toBe("sinyal_beli");
   });
 
   it("saringan: yang tidak layak dirujuk tidak diusulkan", () => {
-    expect(nilaiPasangan({ ...lampu, data: { layak: "Tidak" } }, kafe, semua, ctx())).toBeNull();
-    const ya = nilaiPasangan({ ...lampu, data: { layak: "Ya" } }, kafe, semua, ctx())!;
-    expect(ya.skor).toBeGreaterThan(nilaiPasangan(lampu, kafe, semua, ctx())!.skor);
+    const b = { ...kafe, data: { butuh: ["Furnitur & interior"] } }, mebel = { ...lampu, subIndustri: "Furnitur", produk: "Kursi dan meja" };
+    expect(nilaiPasangan({ ...mebel, data: { layak: "Tidak" } }, b, semua, ctx())).toBeNull();
+    const ya = nilaiPasangan({ ...mebel, data: { layak: "Ya" } }, b, semua, ctx())!;
+    expect(ya.skor).toBeGreaterThan(nilaiPasangan(mebel, b, semua, ctx())!.skor);
   });
 
-  it("cariKandidat: klien didahulukan, bukan klien hanya Mitra Searah, tanpa duplikat", () => {
+  it("cariKandidat: tanpa duplikat dan dibatasi per orang", () => {
     const hasil = cariKandidat([lampu, interior, kafe, pesaing, hr], ctx());
     expect(hasil.length).toBeGreaterThan(0);
-    for (const x of hasil) if (x.aId !== "lampu") expect(x.jalur).toBe("mitra_searah");
     const kunci = hasil.map((x) => [x.aId, x.bId].sort().join("|"));
     expect(new Set(kunci).size).toBe(kunci.length);
   });
@@ -84,5 +85,49 @@ describe("pencocokan", () => {
     expect(r.berubah).toBe(true);
     expect(r.bobot.jalur_kenal).toBeGreaterThan(BOBOT_DASAR.jalur_kenal);
     expect(Object.values(r.bobot).reduce((s, x) => s + x, 0)).toBeCloseTo(1, 2);
+  });
+});
+
+describe("bukti bisnis, bukan kata yang sama", () => {
+  const o = (id: string, x: Partial<ProfilCocok>) => P({ id, wilayah: "Jabodetabek", ...x });
+  const nilai = (a: ProfilCocok, b: ProfilCocok) => nilaiPasangan(a, b, new Map(), ctx());
+
+  it("kata umum yang sama tidak menghasilkan simpul", () => {
+    const a = o("Ani", { subIndustri: "Asuransi", produk: "Asuransi jiwa untuk perusahaan dan keluarga", pembeliIdeal: "Pemilik perusahaan", mitraSearah: "Semua orang yang punya klien perusahaan" });
+    const b = o("Budi", { subIndustri: "Percetakan", produk: "Cetak brosur untuk perusahaan", pembeliIdeal: "Perusahaan besar, pemilik usaha", mitraSearah: "Perusahaan apa saja" });
+    expect(nilai(a, b)).toBeNull();
+    expect(nilai(b, a)).toBeNull();
+  });
+  it("target sama tapi bidangnya tidak berhubungan ditolak", () => {
+    expect(nilai(o("Lina", { subIndustri: "Pencahayaan", pembeliIdeal: "Hotel" }), o("Rudi", { subIndustri: "Rekrutmen", pembeliIdeal: "Hotel" }))).toBeNull();
+  });
+  it("mitra searah: pembeli sama dan bidang saling melengkapi", () => {
+    const r = nilai(o("Eko", { subIndustri: "Event organizer", pembeliIdeal: "Hotel, Korporat jasa" }), o("Vina", { subIndustri: "Travel", produk: "Travel dan tour", pembeliIdeal: "Korporat jasa" }));
+    expect(r?.jalur).toBe("mitra_searah");
+    expect(r?.alasan).toContain("acara perusahaan");
+  });
+  it("kebutuhan yang diucapkan paling kuat, juga untuk yang bukan klien Coach", () => {
+    const a = o("Kiki", { subIndustri: "Kemasan", produk: "Box custom" });
+    const cari = nilai(a, o("Tono", { subIndustri: "Kafe", sedangMencari: "Supplier", urgensi: "Sekarang", data: { dicari: "distributor kemasan" } }))!;
+    const rutin = nilai(a, o("Tini", { subIndustri: "Kafe", data: { butuh: ["Kemasan"] } }))!;
+    expect(cari.jalur).toBe("kebutuhan");
+    expect(rutin.jalur).toBe("kebutuhan");
+    expect(cari.skor).toBeGreaterThan(rutin.skor);
+  });
+  it("mencari klien bukan berarti membutuhkan jasanya", () => {
+    expect(nilai(o("Kon", { subIndustri: "Kontraktor" }), o("Sup", { subIndustri: "IT support", sedangMencari: "Klien", data: { dicari: "kontraktor besar" } }))).toBeNull();
+  });
+  it("pembuka pintu dibaca juga dari nama kolom data impor", () => {
+    const r = nilai(o("Gita", { subIndustri: "Furnitur", data: { goodReferral: "pemilik hotel di Bali" } }), o("Hari", { subIndustri: "Notaris", data: { siapaDikenal: "beberapa pemilik hotel" } }));
+    expect(r?.jalur).toBe("pembuka_pintu");
+  });
+  it("pembeli di dalam kalimat produk tidak dianggap barang yang dijual", () => {
+    const a = o("Lampu", { subIndustri: null, produk: "Lampu untuk hotel dan kontraktor", bisnis: "Terang" });
+    expect(nilai(a, o("Dev", { subIndustri: "Sekolah", data: { butuh: ["Kontraktor & renovasi"] } }))).toBeNull();
+  });
+  it("referral yang tidak cocok menurut penyedia dihormati", () => {
+    const b = o("Mikro", { subIndustri: "Kafe", data: { butuh: ["Kemasan"], tim: "1 sampai 5" } });
+    expect(nilai(o("Kiki", { subIndustri: "Kemasan" }), b)).not.toBeNull();
+    expect(nilai(o("Kiki", { subIndustri: "Kemasan", data: { bad: ["Usaha mikro"] } }), b)).toBeNull();
   });
 });

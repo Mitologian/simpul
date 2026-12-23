@@ -130,7 +130,7 @@ export const matches = pgTable("matches", {
   aId: uuid("a_id").notNull().references(() => profiles.id),
   bId: uuid("b_id").notNull().references(() => profiles.id),
   viaId: uuid("via_id").references(() => profiles.id),
-  jalur: text("jalur").notNull(), // cocok_langsung | sinyal_beli | mitra_searah | influencer | jalur_hangat
+  jalur: text("jalur").notNull(), // kebutuhan | sinyal_beli | pembuka_pintu | influencer | mitra_searah | cocok_langsung | jalur_hangat
   skor: smallint("skor").notNull(),
   faktor: jsonb("faktor").$type<Record<string, number>>().default({}).notNull(),
   alasan: text("alasan").notNull(),

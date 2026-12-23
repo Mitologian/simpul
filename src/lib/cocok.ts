@@ -1,9 +1,15 @@
+import { LAYANAN, PEREKOMENDASI, SITUASI_BERSAMA, layananDari, namaLayanan, namaSegmen, segmenDari, tanpaPembeli } from "./konsep-bisnis";
+
 /**
  * Mesin pencocokan Simpul. Fungsi murni supaya bisa diuji.
  *
- * Lima jalur (Konsep v2 bagian 7): cocok langsung, sinyal beli, Mitra Searah,
- * influencer, jalur hangat. Skor = rata-rata berbobot dari faktor 0..1.
- * Bobot awal = aturan dasar; bergeser setelah data deal cukup (pelajariBobot).
+ * Aturan (23 Des 2026, dari 8 buku sales Coach): simpul hanya ada kalau ada BUKTI bisnis, bukan kata yang sama.
+ * - Kebutuhan yang diucapkan paling kuat (SPIN). Industri yang cocok saja belum berarti butuh.
+ * - Masalah atau perubahan besar = kebutuhan tersirat, ditandai perlu digali (SPIN, Gap Selling).
+ * - Pembuka pintu: satu pihak punya akses ke orang yang ingin ditemui pihak lain (Networking Like a Pro).
+ * - Mitra searah: pembeli yang sama DAN bidang yang saling melengkapi (Referral Engine).
+ * - Yang tidak layak dirujuk, pesaing, dan yang disebut "tidak cocok" tidak diusulkan.
+ * Skor = rata-rata berbobot dari faktor 0..1. Kedekatan dengan Coach menambah skor, tidak pernah menggantikan bukti.
  */
 
 export type ProfilCocok = {
@@ -25,11 +31,11 @@ export type ProfilCocok = {
   data: Record<string, unknown>;
 };
 
-export type Jalur = "cocok_langsung" | "sinyal_beli" | "mitra_searah" | "influencer" | "jalur_hangat";
+export type Jalur = "kebutuhan" | "sinyal_beli" | "pembuka_pintu" | "influencer" | "mitra_searah" | "cocok_langsung" | "jalur_hangat";
 export const FAKTOR = ["kecocokan", "urgensi", "jalur_kenal", "wilayah", "riwayat"] as const;
 export type Faktor = (typeof FAKTOR)[number];
 export type Bobot = Record<Faktor, number>;
-export const BOBOT_DASAR: Bobot = { kecocokan: 0.4, urgensi: 0.15, jalur_kenal: 0.25, wilayah: 0.1, riwayat: 0.1 };
+export const BOBOT_DASAR: Bobot = { kecocokan: 0.5, urgensi: 0.15, jalur_kenal: 0.15, wilayah: 0.1, riwayat: 0.1 };
 
 export type Kandidat = {
   aId: string;
@@ -42,19 +48,6 @@ export type Kandidat = {
   peluang: string;
 };
 
-/** Pemberi rekomendasi bagi pembeli sebuah sub-bidang (jalur influencer). */
-export const INFLUENCER: Record<string, string[]> = {
-  Pencahayaan: ["Desain interior", "Arsitek", "Kontraktor"],
-  Furnitur: ["Desain interior", "Arsitek", "Kontraktor"],
-  "Supplier bahan": ["Katering", "Restoran", "Kafe"],
-  "Peralatan dapur": ["Kontraktor", "Desain interior"],
-  "Software HR": ["Konsultan SDM", "Training", "Rekrutmen"],
-  Asuransi: ["Akuntan", "Konsultan SDM"],
-  Kemasan: ["Agensi digital", "Desain grafis"],
-  Katering: ["Event organizer"],
-  Percetakan: ["Event organizer", "Agensi digital", "Desain grafis"],
-};
-
 /** Masalah atau rencana dari catatan 121 menjadi sinyal beli yang sama dengan isian "tanda calon pembeli butuh". */
 const GEJALA: [RegExp, string[]][] = [
   [/cabang|gerai baru|outlet baru/i, ["Buka cabang"]],
@@ -63,7 +56,7 @@ const GEJALA: [RegExp, string[]][] = [
   [/manajer baru|ganti manajemen|ganti generasi|penerus|direksi baru/i, ["Ganti manajemen"]],
   [/renovasi|bangun kantor|fit.?out/i, ["Renovasi"]],
   [/pindah kantor|kantor baru/i, ["Pindah kantor"]],
-  [/pendanaan|investor|funding/i, ["Dapat pendanaan"]],
+  [/dapat (pendanaan|investor)|pendanaan baru|funding/i, ["Dapat pendanaan"]],
   [/tender|proyek besar|kontrak baru/i, ["Menang tender"]],
 ];
 
@@ -82,42 +75,149 @@ export function kata(s: string | null | undefined): Set<string> {
   );
 }
 export const irisan = (a: Set<string>, b: Set<string>) => [...a].filter((x) => b.has(x));
-export const daftar = (s: string | null) => (s ?? "").split(/,|>/).map((x) => x.trim()).filter(Boolean);
+const daftar = (s: string | null) => (s ?? "").split(/,|>/).map((x) => x.trim()).filter(Boolean);
 
-export const teksData = (v: unknown) => (Array.isArray(v) ? v.map(String).join(" ") : typeof v === "string" ? v : "");
+/** Kata yang terlalu umum untuk jadi bukti. */
+const UMUM = new Set("perusahaan orang pemilik owner klien customer pelanggan pembeli besar kecil menengah semua umum lokal nasional indonesia jakarta baru industri pribadi keluarga skala sudah belum butuh ingin punya mau bisa para kebutuhan lain lainnya member bni sering susah sulit cari kurang banyak tidak ada lagi sedang masih karena kalau kami saya mereka tim kerja produk layanan".split(" "));
 
-/** Seberapa jauh B termasuk pembeli ideal A (0..1). */
-export function nilaiKecocokan(a: ProfilCocok, b: ProfilCocok) {
-  // Market baru yang mau A buka ikut dihitung sebagai target.
-  const target = kata(`${a.pembeliIdeal ?? ""} ${teksData(a.data.market_baru)}`);
-  const diriB = kata([b.industri, b.subIndustri, b.bisnis, b.produk].join(" "));
-  const kena = irisan(target, diriB).length;
-  let n = target.size ? Math.min(1, kena / Math.min(2, target.size)) : 0;
-  // B sedang mencari sesuatu yang A tawarkan
-  const cari = kata(b.sedangMencari);
-  if (cari.has("supplier") && a.produk) n = Math.min(1, n + 0.2);
-  const tawaranA = kata([a.industri, a.subIndustri, a.produk].join(" "));
-  if (irisan(cari, tawaranA).length) n = Math.min(1, n + 0.3);
-  // B rutin butuh supplier atau jasa yang A jual
-  if (irisan(kata(teksData(b.data.butuh)), tawaranA).length) n = Math.min(1, n + 0.5);
-  // B persis mencari yang A tawarkan
-  if (irisan(kata(teksData(b.data.dicari)), tawaranA).length) n = Math.min(1, n + 0.3);
-  // A menyebut orang seperti B sebagai referral yang bagus
-  if (irisan(kata(teksData(a.data.good)), kata([b.industri, b.subIndustri, b.bisnis].join(" "))).length) n = Math.min(1, n + 0.2);
-  return n;
+/** Gabungan beberapa isian. Data impor 121 memakai nama kolom lama, jadi keduanya dibaca. */
+const isian = (p: Pick<ProfilCocok, "data">, ...k: string[]) => k.map((x) => { const v = (p.data as Record<string, unknown> | null)?.[x]; return Array.isArray(v) ? v.map(String).join(", ") : typeof v === "string" ? v : ""; }).filter(Boolean).join(", ");
+const kutip = (t: string, n = 90) => { const x = t.replace(/\s+/g, " ").trim(); return x.length > n ? x.slice(0, n - 1).trimEnd() + "…" : x; };
+const sama = (a: Set<string>, b: Set<string>) => new Set([...a].filter((x) => b.has(x)));
+const ada = (x: Set<string>) => x.size > 0;
+const depan = (n: string) => n.trim().split(/\s+/)[0];
+
+/** Bidang utama seseorang: dari klasifikasinya, atau dari produk kalau klasifikasinya tidak dikenali. */
+export function layananUtama(p: ProfilCocok) {
+  const utama = layananDari(p.subIndustri ?? "");
+  return ada(utama) ? utama : layananDari(tanpaPembeli(p.produk ?? "") + " " + p.bisnis);
+}
+export const layananDijual = (p: ProfilCocok) => new Set([...layananUtama(p), ...layananDari(tanpaPembeli(p.produk ?? ""))]);
+/** Segmen usaha dia sendiri. Jabatan (HRD, procurement) dan nama kelompok bidang seperti "Interior & properti" tidak dihitung. */
+const segmenDiri = (p: ProfilCocok) => {
+  const x = segmenDari(p.subIndustri ? `${p.subIndustri} ${p.bisnis}` : `${(p.industri ?? "").replace(/interior & properti/i, "")} ${p.bisnis}`);
+  for (const k of ["hrd", "procurement", "investor"]) x.delete(k);
+  return x;
+};
+const targetPembeli = (p: ProfilCocok) => segmenDari([p.pembeliIdeal, isian(p, "market_baru", "contoh_klien", "contohKlien", "klien_terbaik")].join(" "));
+
+/** Pembacaan konsep satu profil disimpan, supaya membandingkan ribuan pasangan tidak mengulang pencarian kata. */
+function ingat<T>(hitung: (p: ProfilCocok) => T) {
+  const simpan = new WeakMap<ProfilCocok, T>();
+  return (p: ProfilCocok): T => {
+    if (simpan.has(p)) return simpan.get(p)!;
+    const v = hitung(p);
+    simpan.set(p, v);
+    return v;
+  };
+}
+
+const ORANG = /pemilik|owner|direktur|manajer|\bhrd\b|klien|pembeli|customer|pelanggan/i;
+/** Isian "siapa yang dicari" bisa berarti pembeli atau supplier, tergantung yang dia pilih. */
+function yangDicari(p: ProfilCocok) {
+  const cari = p.sedangMencari ?? "", teks = isian(p, "dicari");
+  const orang = /klien|investor/i.test(cari) || (!cari && ORANG.test(teks));
+  const supplier = !ORANG.test(teks) && (/supplier|partner/i.test(cari) || (!cari && !orang));
+  return { layanan: new Set([...(supplier ? layananDari(teks) : []), ...(/karyawan/i.test(cari) ? ["rekrutmen"] : [])]), orang: orang ? segmenDari(teks) : new Set<string>(), teks: teks || cari };
+}
+
+/**
+ * Satu bukti bisnis. `ringkas` aman dibaca siapa saja. `isi` untuk Coach dan boleh mengutip profil atau catatan 121.
+ * `gali` = kebutuhan tersirat, perlu ditanya dulu sebelum menawarkan apa pun.
+ */
+export type BuktiCocok = { jalur: Jalur; kuat: number; judul: string; ringkas: string; isi: string; gali?: boolean };
+
+const konsep = ingat((p) => {
+  const masalah = isian(p, "masalah"), dicari = yangDicari(p);
+  return {
+    utama: layananUtama(p), jual: layananDijual(p), diri: segmenDiri(p), target: targetPembeli(p), dicari, masalah,
+    butuh: layananDari(isian(p, "butuh")), layananMasalah: layananDari(masalah),
+    kataMasalah: kata(masalah), kataPemicu: [...kata(isian(p, "trigger", "triggerWords"))].filter((x) => !UMUM.has(x)),
+    sinyal: [...(Array.isArray(p.data?.sinyal_terdeteksi) ? p.data.sinyal_terdeteksi : []).map(String), ...sinyalDariMasalah(masalah)],
+    ingin: new Set([...segmenDari(isian(p, "good", "goodReferral")), ...dicari.orang]),
+    akses: segmenDari(isian(p, "kenal", "siapaDikenal", "contoh_klien", "contohKlien")),
+    mitra: layananDari(p.mitraSearah ?? ""), wilayah: daftar(p.wilayah).map((x) => x.toLowerCase()),
+    jangan: kata(String(p.data?.jangan ?? "")), nama: kata(`${p.bisnis} ${p.nama}`), bad: isian(p, "bad", "badReferral"),
+  };
+});
+
+/** Semua bukti bahwa `a` (penyedia) dan `b` pantas dikenalkan, dari yang paling kuat. */
+export function cariBukti(a: ProfilCocok, b: ProfilCocok): BuktiCocok[] {
+  const [na, nb] = [depan(a.nama), depan(b.nama)];
+  const A = konsep(a), B = konsep(b), jualA = A.jual;
+  const produkA = singkat(a.produk, 60) || a.subIndustri || a.bisnis;
+  const h: BuktiCocok[] = [];
+
+  // 1. Kebutuhan yang diucapkan
+  const dicariB = B.dicari;
+  const kini = sama(dicariB.layanan, jualA), rutin = sama(B.butuh, jualA);
+  if (ada(kini)) h.push({ jalur: "kebutuhan", kuat: 1, judul: `${nb} sedang mencari yang dijual ${na}`, ringkas: `${b.bisnis} sedang mencari ${namaLayanan(kini)}, dan itu yang dijual ${a.bisnis}.`, isi: `Isian ${nb}: "${kutip(dicariB.teks)}". ${na} menjual ${produkA}.` });
+  if (ada(rutin)) h.push({ jalur: "kebutuhan", kuat: 0.85, judul: `${nb} rutin membutuhkannya`, ringkas: `${b.bisnis} rutin butuh ${namaLayanan(rutin)}, dan itu yang dijual ${a.bisnis}.`, isi: `${nb} menulis rutin butuh ${namaLayanan(rutin)}. ${na} menjual ${produkA}. Dia mungkin sudah punya langganan.` });
+
+  // 2. Kebutuhan tersirat: masalah atau perubahan yang sedang terjadi
+  const masalah = B.masalah;
+  const targetA = A.target, diriB = B.diri, target = sama(targetA, diriB);
+  const sinyal = (Array.isArray(a.data.sinyal) ? a.data.sinyal : []).map(String).filter((x) => B.sinyal.includes(x));
+  // Tanda saja tidak cukup kalau A sudah menyebut targetnya dan B bukan salah satunya.
+  if (sinyal.length && (ada(target) || !ada(targetA))) h.push({ jalur: "sinyal_beli", gali: true, kuat: ada(target) ? 0.8 : 0.6, judul: "Waktunya pas", ringkas: `${b.bisnis} sedang ${sinyal.join(", ").toLowerCase()}, saat yang biasanya membutuhkan ${produkA}.`, isi: `${na} bilang pembelinya butuh saat "${sinyal.join(", ")}", dan ${nb} sedang mengalaminya.${masalah ? ` Dari catatan 121: "${kutip(masalah, 140)}".` : ""}` });
+  const soal = sama(B.layananMasalah, jualA);
+  const pemicu = A.kataPemicu.filter((x) => B.kataMasalah.has(x));
+  if (ada(soal) || pemicu.length >= 2) h.push({ jalur: "sinyal_beli", gali: true, kuat: ada(soal) ? 0.75 : 0.7, judul: `Masalah ${nb} ada di bidang ${na}`, ringkas: `${a.bisnis} biasa membantu situasi seperti yang sedang dihadapi ${b.bisnis}.`, isi: `Dari catatan 121 ${nb}: "${kutip(masalah, 160)}". ${na} menjual ${produkA}.` });
+
+  // 3. Pembuka pintu: B punya akses ke orang yang ingin ditemui A
+  const inginA = A.ingin, aksesB = B.akses;
+  const pintu = sama(inginA, aksesB);
+  if (ada(pintu)) h.push({ jalur: "pembuka_pintu", kuat: 0.8, judul: `${nb} bisa membukakan pintu`, ringkas: `${nb} punya akses ke ${namaSegmen(pintu)}, yang ingin ditemui ${na}.`, isi: `${na} ingin bertemu: "${kutip(isian(a, "good", "goodReferral") || A.dicari.teks)}". Akses atau klien ${nb}: "${kutip(isian(b, "kenal", "siapaDikenal") || isian(b, "contoh_klien", "contohKlien"))}".` });
+
+  // 4. Perekomendasi: B ikut memilihkan vendor untuk kliennya
+  const utamaA = A.utama, utamaB = B.utama, sebutA = A.mitra, sebutB = B.mitra;
+  const rekom = [...utamaA].flatMap((x) => (PEREKOMENDASI[x] ?? []).filter((y) => utamaB.has(y)).map((y) => [x, y]));
+  if (rekom.length) h.push({ jalur: "influencer", kuat: sama(sebutA, utamaB).size ? 0.8 : 0.7, judul: `${nb} bisa merekomendasikan ${na}`, ringkas: `${nb} (${LAYANAN[rekom[0][1]].nama}) sering ikut memilihkan vendor ${LAYANAN[rekom[0][0]].nama} untuk kliennya.`, isi: `Bidang ${LAYANAN[rekom[0][1]].nama} biasanya ikut menentukan vendor ${LAYANAN[rekom[0][0]].nama}. Ini pola umum di bidangnya, belum dipastikan ke ${nb}.` });
+
+  // 5. Mitra searah: pembeli sama DAN bidang saling melengkapi
+  const targetSama = sama(targetA, B.target);
+  const aSebutB = sama(sebutA, utamaB), bSebutA = sama(sebutB, utamaA);
+  const situasi = SITUASI_BERSAMA.find((s) => s.layanan.some((x) => utamaA.has(x)) && s.layanan.some((x) => utamaB.has(x)));
+  const kuat = ada(aSebutB) && ada(bSebutA) ? 0.85 : ada(aSebutB) || ada(bSebutA) ? (ada(targetSama) ? 0.75 : 0.6) : situasi && ada(targetSama) ? 0.6 : 0;
+  if (kuat) {
+    const sebut = [ada(aSebutB) && `${na} menyebut ${namaLayanan(aSebutB)} sebagai mitra searahnya, bidang ${nb}.`, ada(bSebutA) && `${nb} menyebut ${namaLayanan(bSebutA)}, bidang ${na}.`].filter(Boolean).join(" ");
+    const pembeli = ada(targetSama) ? `Sama-sama melayani ${namaSegmen(targetSama)}.` : "";
+    const saat = situasi ? `Klien yang sedang ${situasi.nama} biasanya butuh keduanya.` : "";
+    h.push({ jalur: "mitra_searah", kuat, judul: ada(targetSama) ? "Pembeli sama, bidang saling melengkapi" : "Bidang saling melengkapi", ringkas: [pembeli || sebut, saat || `${na} menjual ${produkA}, ${nb} menjual ${singkat(b.produk, 60) || b.subIndustri || b.bisnis}.`].join(" "), isi: [pembeli, sebut, saat].filter(Boolean).join(" ") });
+  }
+
+  // 6. Hanya cocok dengan target. Belum ada tanda butuh, jadi paling lemah.
+  const dicariA = sama(A.dicari.orang, diriB);
+  if (ada(dicariA) || ada(target)) h.push({ jalur: "cocok_langsung", gali: true, kuat: ada(dicariA) ? 0.65 : 0.5, judul: `${nb} termasuk pembeli yang ${ada(dicariA) ? "sedang " : ""}dicari ${na}`, ringkas: `${b.bisnis} termasuk ${namaSegmen(ada(dicariA) ? dicariA : target)}, target ${a.bisnis}.`, isi: `${na} membidik ${namaSegmen(ada(dicariA) ? dicariA : target)}, dan ${nb} ada di bidang itu. Belum ada tanda ${nb} sedang butuh.` });
+
+  return h.sort((x, y) => y.kuat - x.kuat);
+}
+
+/** Pesaing: bidang utama yang satu tercakup oleh yang lain. */
+export function pesaing(a: ProfilCocok, b: ProfilCocok) {
+  if (a.subIndustri && a.subIndustri.trim().toLowerCase() === b.subIndustri?.trim().toLowerCase()) return true;
+  const x = konsep(a).utama, y = konsep(b).utama, s = sama(x, y).size;
+  return s > 0 && s === Math.min(x.size, y.size);
+}
+
+/** B termasuk "referral yang tidak cocok" menurut A. */
+function tidakDiinginkan(a: ProfilCocok, b: ProfilCocok) {
+  const bad = konsep(a).bad, d = b.data;
+  return (/usaha mikro/i.test(bad) && d.tim === "1 sampai 5") || (/startup awal/i.test(bad) && d.lama === "Kurang dari 1 tahun")
+    || (/luar wilayah/i.test(bad) && nilaiWilayah(a, b) === 0.1) || (/pemerintah/i.test(bad) && konsep(b).diri.has("pemerintah"));
 }
 
 export function nilaiWilayah(a: ProfilCocok, b: ProfilCocok) {
-  const wa = daftar(a.wilayah).map((x) => x.toLowerCase());
-  const wb = daftar(b.wilayah).map((x) => x.toLowerCase());
-  if (!wa.length || !wb.length) return 0.5;
+  const wa = konsep(a).wilayah, wb = konsep(b).wilayah;
+  if (!wa.length || !wb.length) return 0.3; // belum diisi bukan nilai plus
   if (wa.includes("nasional") || wb.includes("nasional")) return 1;
   return wa.some((x) => wb.includes(x)) ? 1 : 0.1;
 }
 
-export function nilaiUrgensi(a: ProfilCocok, b: ProfilCocok) {
-  const u = (s: string | null) => (s === "Sekarang" ? 1 : s === "Dalam 1 bulan" ? 0.8 : s === "3 bulan lagi" ? 0.6 : s === "Sekadar terbuka" ? 0.3 : 0.4);
-  return Math.max(u(a.urgensi), u(b.urgensi));
+/** Hanya kebutuhan pihak yang membeli yang dihitung. Belum diisi dinilai rendah, bukan sedang. */
+export function nilaiUrgensi(b: Pick<ProfilCocok, "urgensi">) {
+  const u = b.urgensi;
+  return u === "Sekarang" ? 1 : u === "Dalam 1 bulan" ? 0.8 : u === "3 bulan lagi" ? 0.6 : u === "Sekadar terbuka" ? 0.3 : 0.2;
 }
 
 export function nilaiJalurKenal(a: ProfilCocok, b: ProfilCocok, via: ProfilCocok | null) {
@@ -133,8 +233,6 @@ export function skorDari(f: Record<Faktor, number>, w: Bobot) {
 }
 
 const singkat = (s: string | null, n = 70) => (s ?? "").length > n ? (s ?? "").slice(0, n - 1).trimEnd() + "…" : s ?? "";
-const depan = (n: string) => n.trim().split(/\s+/)[0];
-
 export type Konteks = {
   bobot: Bobot;
   /** Siapa di jaringan yang kenal B (dari catatan "siapa dikenal"). */
@@ -148,92 +246,71 @@ export type Konteks = {
 /** Nilai satu pasangan A (penjual) dan B (calon pembeli atau mitra). null kalau tidak layak. */
 export function nilaiPasangan(a: ProfilCocok, b: ProfilCocok, semua: Map<string, ProfilCocok>, k: Konteks): Kandidat | null {
   if (a.id === b.id || k.sudah.has(`${a.id}|${b.id}`) || k.sudah.has(`${b.id}|${a.id}`)) return null;
-  const jangan = kata(String(a.data.jangan ?? ""));
-  if (jangan.size && irisan(jangan, kata(`${b.bisnis} ${b.nama}`)).length) return null;
+  const jangan = konsep(a).jangan;
+  if (jangan.size && irisan(jangan, konsep(b).nama).length) return null;
   // Saringan: Coach tidak berani merujuk klien ke A.
   if (String(a.data.layak ?? "") === "Tidak") return null;
-  // Pesaing langsung: sub-bidang sama
-  if (a.subIndustri && a.subIndustri === b.subIndustri) return null;
+  if (pesaing(a, b)) return null;
 
   const viaId = !b.kenalCoach ? k.kenalan.get(b.id) ?? null : null;
   const via = viaId ? semua.get(viaId) ?? null : null;
+  const membeli = (x: Jalur) => ["kebutuhan", "sinyal_beli", "cocok_langsung"].includes(x);
+  const bukti = cariBukti(a, b).filter((x) => {
+    // Saling merujuk hanya kalau dua-duanya layak dirujuk.
+    if (x.jalur === "mitra_searah" && String(b.data.layak ?? "") === "Tidak") return false;
+    if (membeli(x.jalur) && tidakDiinginkan(a, b)) return false;
+    // Cocok dengan target saja belum berarti butuh: hanya untuk klien Coach, dan harus ada jalan masuk yang hangat.
+    if (x.jalur === "cocok_langsung" && x.kuat <= 0.5) return a.klien && (Boolean(via) || (b.kenalCoach && b.kedalaman >= 2));
+    return true;
+  });
+  // Prospek yang belum dikenal siapa pun hanya dicarikan untuk klien Coach.
+  if (!bukti.length || (!b.kenalCoach && !a.klien)) return null;
+
+  const inti = bukti[0];
+  // Bukti lain yang berbeda jenis menguatkan, tapi tidak mengubah bukti lemah jadi kuat.
+  const lain = new Set(bukti.slice(1).map((x) => x.jalur).filter((x) => x !== inti.jalur)).size;
   const f: Record<Faktor, number> = {
-    kecocokan: nilaiKecocokan(a, b),
-    urgensi: nilaiUrgensi(a, b),
+    kecocokan: Math.min(1, Math.round((inti.kuat + 0.05 * lain) * 100) / 100),
+    urgensi: inti.jalur === "sinyal_beli" ? Math.max(0.7, nilaiUrgensi(b)) : membeli(inti.jalur) ? nilaiUrgensi(b) : 0.3,
     jalur_kenal: nilaiJalurKenal(a, b, via),
     wilayah: nilaiWilayah(a, b),
-    riwayat: Math.min(1, (k.riwayat.get(a.id) ?? 0.5) + (a.data.layak === "Ya" ? 0.2 : 0)),
+    riwayat: Math.min(1, (k.riwayat.get(a.id) ?? 0.5) + (a.data.layak === "Ya" ? 0.3 : 0)),
   };
-
-  // Tentukan jalur, dari yang paling kuat sinyalnya
-  const sinyalA = (Array.isArray(a.data.sinyal) ? a.data.sinyal : []).map(String);
-  const masalahB = teksData(b.data.masalah);
-  const sinyalB = [...(Array.isArray(b.data.sinyal_terdeteksi) ? b.data.sinyal_terdeteksi : []).map(String), ...sinyalDariMasalah(masalahB)];
-  const sinyal = sinyalA.filter((x) => sinyalB.includes(x));
-  // Kalimat pemicu A (trigger words dari 121) muncul di keluhan B.
-  const pemicu = irisan(kata(teksData(a.data.trigger)), kata(masalahB));
-  const influencer = Boolean(a.subIndustri && b.subIndustri && INFLUENCER[a.subIndustri]?.includes(b.subIndustri));
-  const searah = irisan(kata(a.pembeliIdeal), kata(b.pembeliIdeal)).length > 0 && a.industri !== b.industri;
-  const mitraDisebut = daftar(a.mitraSearah).slice(0, 3).some((x) => x === b.subIndustri);
-
-  let jalur: Jalur;
-  let alasan: string;
-  let peluang: string;
-  if ((sinyal.length && f.kecocokan > 0) || pemicu.length >= 2) {
-    jalur = "sinyal_beli";
-    f.urgensi = 1;
-    f.kecocokan = Math.max(f.kecocokan, 0.6);
-    // Alasan dibaca kedua pihak di halaman opt-in, jadi tanpa kutipan catatan 121.
-    alasan = sinyal.length
-      ? `${b.bisnis} sedang ${sinyal.join(", ").toLowerCase()}, saat yang pas untuk ${singkat(a.produk, 60) || a.bisnis}.`
-      : `${a.bisnis} biasa membantu situasi seperti yang sedang dihadapi ${b.bisnis}.`;
-    peluang = `${singkat(a.produk) || a.bisnis} untuk kebutuhan baru ${b.bisnis}.${masalahB ? ` Dari catatan 121 ${depan(b.nama)}: "${singkat(masalahB, 120)}".` : ""}`;
-  } else if (influencer) {
-    jalur = "influencer";
-    f.kecocokan = Math.max(f.kecocokan, 0.75);
-    alasan = `${depan(b.nama)} (${b.subIndustri}) ikut menentukan vendor ${a.subIndustri?.toLowerCase()} di proyek kliennya.`;
-    peluang = `${b.bisnis} merekomendasikan ${a.bisnis} di proyek berikutnya.`;
-  } else if (f.kecocokan >= 0.5) {
-    jalur = via ? "jalur_hangat" : "cocok_langsung";
-    alasan = `${b.bisnis} termasuk pembeli ideal ${a.bisnis} (${singkat(a.pembeliIdeal, 50)})${via ? `, dan ${via.nama} mengenalnya` : ""}.`;
-    peluang = `${singkat(a.produk) || "Produk " + a.bisnis} untuk ${b.bisnis}.`;
-  } else if (searah || mitraDisebut) {
-    jalur = "mitra_searah";
-    f.kecocokan = Math.max(f.kecocokan, mitraDisebut ? 0.7 : 0.55);
-    alasan = `${a.bisnis} dan ${b.bisnis} membidik pembeli yang sama tanpa bersaing, bisa saling mengoper bola.`;
-    peluang = "Saling referral klien.";
-  } else return null;
-
-  if (via && jalur !== "jalur_hangat" && !b.kenalCoach) {
-    alasan += ` Bisa dikenalkan lewat ${via.nama}.`;
-  }
+  const jalur: Jalur = inti.jalur === "cocok_langsung" && via ? "jalur_hangat" : inti.jalur;
+  // Alasan tanpa kutipan catatan 121. Rinciannya hanya di halaman Coach.
+  const alasan = inti.ringkas + (via ? ` Bisa dikenalkan lewat ${via.nama}.` : "");
+  let peluang = inti.gali ? `Perlu digali dulu: tanya ${depan(b.nama)} soal kebutuhannya sebelum menawarkan apa pun.`
+    : jalur === "mitra_searah" ? "Saling referral klien." : jalur === "pembuka_pintu" ? `Minta ${depan(b.nama)} mengenalkan ${depan(a.nama)} langsung, bukan hanya memberi nama.`
+    : jalur === "influencer" ? `${depan(b.nama)} merekomendasikan ${a.bisnis} di proyek kliennya.` : `${singkat(a.produk) || a.bisnis} untuk ${b.bisnis}.`;
   // Catatan internal untuk Coach (tidak tampil di halaman opt-in).
   if (!a.klien && a.data.layak !== "Ya") peluang += ` ${depan(a.nama)} belum ditandai layak dirujuk, cek dulu kualitasnya.`;
   return { aId: a.id, bId: b.id, viaId: via?.id ?? null, jalur, skor: skorDari(f, k.bobot), faktor: f, alasan, peluang };
 }
 
+export const MIN_SKOR = 55;
+
 /**
- * Cari kandidat untuk semua penjual. Klien Coach didahulukan (fee), lalu Mitra Searah di jaringan.
- * Tiap penjual maksimal `perPenjual` kandidat dengan skor minimal `minSkor`.
+ * Cari kandidat untuk semua orang yang dikenal Coach, klien didahulukan.
+ * Sedikit tapi kuat: tiap orang maksimal `perPenjual` usulan, sebagai penyedia maupun sebagai pihak kedua.
  */
-export function cariKandidat(profil: ProfilCocok[], k: Konteks, o = { perPenjual: 3, minSkor: 55, maks: 30 }): Kandidat[] {
+export function cariKandidat(profil: ProfilCocok[], k: Konteks, o = { perPenjual: 3, minSkor: MIN_SKOR, maks: 12 }): Kandidat[] {
   const semua = new Map(profil.map((p) => [p.id, p]));
   const hasil: Kandidat[] = [];
   const penjual = profil.filter((p) => p.klien || p.kenalCoach).sort((x, y) => Number(y.klien) - Number(x.klien));
-  for (const a of penjual) {
-    const c = profil
-      .map((b) => nilaiPasangan(a, b, semua, k))
-      .filter((x): x is Kandidat => x !== null && x.skor >= o.minSkor)
-      // bukan klien hanya untuk Mitra Searah (tanpa fee, tetap memperkuat jaringan)
-      .filter((x) => a.klien || x.jalur === "mitra_searah")
-      .sort((x, y) => y.skor - x.skor)
-      .slice(0, o.perPenjual);
-    for (const x of c) {
-      k.sudah.add(`${x.aId}|${x.bId}`);
-      hasil.push(x);
-    }
+  const semuaPasangan = penjual.flatMap((a) => profil.map((b) => nilaiPasangan(a, b, semua, k)))
+    .filter((x): x is Kandidat => x !== null && x.skor >= o.minSkor)
+    .sort((x, y) => Number(semua.get(y.aId)?.klien) - Number(semua.get(x.aId)?.klien) || y.skor - x.skor);
+  const nA = new Map<string, number>(), nB = new Map<string, number>();
+  for (const x of semuaPasangan) {
+    if (hasil.length >= o.maks) break;
+    // Pasangan yang sama bisa muncul dari dua arah. Yang skornya lebih tinggi menang.
+    if (k.sudah.has(`${x.aId}|${x.bId}`) || k.sudah.has(`${x.bId}|${x.aId}`)) continue;
+    if ((nA.get(x.aId) ?? 0) >= o.perPenjual || (nB.get(x.bId) ?? 0) >= o.perPenjual) continue;
+    nA.set(x.aId, (nA.get(x.aId) ?? 0) + 1); nB.set(x.bId, (nB.get(x.bId) ?? 0) + 1);
+    k.sudah.add(`${x.aId}|${x.bId}`);
+    hasil.push(x);
   }
-  return hasil.sort((x, y) => y.skor - x.skor).slice(0, o.maks);
+  return hasil.sort((x, y) => y.skor - x.skor);
 }
 
 export const MIN_DEAL_UNTUK_BELAJAR = 5;

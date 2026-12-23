@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Simpul } from "@/lib/data";
-import type { Bobot } from "@/lib/cocok";
+import { MIN_SKOR, type Bobot } from "@/lib/cocok";
 import { depan } from "@/lib/format";
 import { buktiCocok, caraMulai, isianKosong, rincianSkor, type PihakCocok } from "@/lib/rincian-cocok";
 
@@ -48,7 +48,7 @@ export function RincianSkor({ r, bobot }: { r: Simpul; bobot: Bobot }) {
             <span className="sub">{x.kenapa}</span>
           </li>
         ))}</ul>
-        <p className="sub" style={{ marginTop: 8 }}>Total {s.total} dari 100. {s.total !== m.skor && `Saat usulan dibuat skornya ${m.skor}, bobotnya sudah disesuaikan dari hasil perkenalan. `}Usulan baru muncul kalau skornya minimal 55.</p>
+        <p className="sub" style={{ marginTop: 8 }}>Total {s.total} dari 100. {s.total !== m.skor && `Saat usulan dibuat skornya ${m.skor}, bobotnya sudah disesuaikan dari hasil perkenalan. `}Usulan baru muncul kalau skornya minimal {MIN_SKOR} dan ada bukti bisnisnya.</p>
       </>}
       {kosong.length > 0 && <p className="hint" style={{ marginTop: 10 }}>Supaya penilaiannya lebih pasti, lengkapi {kosong.map(([n, x]) => `profil ${n} (${x.join(", ")})`).join(" dan ")}.</p>}
     </>

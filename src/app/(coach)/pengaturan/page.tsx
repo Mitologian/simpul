@@ -110,7 +110,7 @@ async function cocokkan() {
   await wajibCoach();
   await perbaruiBobot();
   const r = await jalankanPencocokan();
-  redirect(`/pengaturan?cocok=${r.baru}`);
+  redirect(`/pengaturan?cocok=${r.baru}&disaring=${r.disaring}`);
 }
 
 async function riset() {
@@ -123,7 +123,7 @@ async function riset() {
 const LABEL_FAKTOR: Record<string, string> = { kecocokan: "Kecocokan", urgensi: "Urgensi", jalur_kenal: "Kuatnya jalur kenal", wilayah: "Wilayah", riwayat: "Hasil intro sebelumnya" };
 const Status = ({ ok, ya, tidak }: { ok: boolean; ya: string; tidak: string }) => <p className="small"><span className={`tag ${ok ? "g" : "y"}`}>{ok ? "Aktif" : "Belum"}</span> {ok ? ya : tidak}</p>;
 
-export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ cocok?: string; riset?: string; bni?: string; minggu?: string; gcal?: string; impor?: string; rapi?: string; brief?: string; panduan?: string; ilmu?: string }> }) {
+export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ cocok?: string; disaring?: string; riset?: string; bni?: string; minggu?: string; gcal?: string; impor?: string; rapi?: string; brief?: string; panduan?: string; ilmu?: string }> }) {
   const sp = await searchParams;
   const [[r], log, bobot, kuota, jobs] = await Promise.all([
     db.select().from(s.settings).where(eq(s.settings.kunci, "riset_per_hari")),
@@ -251,7 +251,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
       <div className="card" style={{ marginTop: 12 }}>
         <b>Pencocokan dan riset</b>
         <p className="sub" style={{ marginTop: 4 }}>Berjalan otomatis setiap malam. Bisa juga dijalankan sekarang.</p>
-        {sp.cocok !== undefined && <p className="hint" role="status" style={{ marginTop: 8 }}>{sp.cocok === "0" ? "Tidak ada simpul baru." : `${sp.cocok} simpul baru masuk antrean.`}</p>}
+        {sp.cocok !== undefined && <p className="hint" role="status" style={{ marginTop: 8 }}>{sp.cocok === "0" ? "Tidak ada simpul baru." : `${sp.cocok} usulan baru ditemukan.`}{Number(sp.disaring) > 0 && ` ${Number(sp.disaring)} usulan yang buktinya lemah ditutup.`}</p>}
         {sp.riset !== undefined && <p className="hint" role="status" style={{ marginTop: 8 }}>{sp.riset} riset dijalankan.</p>}
         <div className="row" style={{ marginTop: 10 }}>
           <form action={cocokkan}><button className="btn sm">Cocokkan sekarang</button></form>

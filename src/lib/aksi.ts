@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { wajibCoach } from "./auth";
 import { buatLink } from "./link";
@@ -26,6 +26,16 @@ export async function lewatiSimpul(form: FormData) {
   const alasan = String(form.get("alasan") ?? "").slice(0, 300) || "Tanpa alasan";
   await db.update(s.matches).set({ status: "dilewati", alasanLewati: alasan, updatedAt: new Date() }).where(eq(s.matches.id, id));
   await jejakSimpul(id, (n) => `Coach tidak jadi mengenalkan dengan ${n}`, alasan);
+  segarkan();
+}
+
+/** Coach membatalkan penutupan. Penanda `coach` membuat penyaringan otomatis tidak menyentuhnya lagi. */
+export async function munculkanLagi(id: string) {
+  await wajibCoach();
+  const [m] = await db.select().from(s.matches).where(and(eq(s.matches.id, id), eq(s.matches.status, "dilewati"), isNull(s.matches.disetujuiAt)));
+  if (!m) return;
+  await db.update(s.matches).set({ status: "antrean", alasanLewati: null, faktor: { ...m.faktor, coach: 1 }, updatedAt: new Date() }).where(eq(s.matches.id, id));
+  await jejakSimpul(id, (n) => `Coach memunculkan lagi usulan perkenalan dengan ${n}`);
   segarkan();
 }
 

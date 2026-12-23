@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { daftarSimpul, JALAN } from "@/lib/data";
+import { daftarSimpul, JALAN, simpulDisaring } from "@/lib/data";
 import { setujuiSimpul } from "@/lib/aksi";
 import { Pasangan, TombolLewati, JALUR, LABEL_STATUS } from "@/components/kartu";
 import { inisial, rp } from "@/lib/format";
+import { AWAL_DISARING } from "@/lib/tinjau-dasar";
 import { bisaJawab } from "@/lib/koneksi-dasar";
 import { daftarPeluang, kabarPeluang, sisaBelumDinilai } from "@/lib/peluang";
 import { PELUANG_AKTIF, tahapPeluang } from "@/lib/tahap-peluang";
@@ -12,7 +13,6 @@ import { aiAktif } from "@/lib/ai";
 import { isNull } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { susunPowerTeam } from "@/lib/power-team";
-import { ringkasCocok } from "@/lib/rincian-cocok";
 import { TabPembeli } from "./tab-pembeli";
 import { TandaiDilihat } from "@/components/tandai-dilihat";
 import { bacaDilihat, jumlahBaru } from "@/lib/dilihat";
@@ -98,9 +98,10 @@ export default async function SimpulPage({ searchParams }: { searchParams: Promi
   if (tab === "coach") return <>{kepala}<UntukCoach cari={sp.cari} sejak={sejak} /></>;
   if (tab === "pembeli") return <>{kepala}<TabPembeli sejak={sejak} /></>;
   if (tab === "tim") return <>{kepala}<PowerTeam /></>;
-  const [antrean, berjalan] = await Promise.all([
+  const [antrean, berjalan, disaring] = await Promise.all([
     daftarSimpul({ status: ["antrean"] }),
     daftarSimpul({ status: [...JALAN, "deal"] }),
+    simpulDisaring(),
   ]);
   antrean.sort((x, y) => +(y.m.createdAt > sejak) - +(x.m.createdAt > sejak));
   const nBaru = antrean.filter((x) => x.m.createdAt > sejak).length;
@@ -112,7 +113,7 @@ export default async function SimpulPage({ searchParams }: { searchParams: Promi
   return (
     <>
       {kepala}
-      <p className="hint" style={{ marginTop: 8, maxWidth: 720 }}>Dua orang di network yang bisa saling dikenalkan: satu butuh, satu punya. Coach yang memutuskan.</p>
+      <p className="hint" style={{ marginTop: 8, maxWidth: 720 }}>Dua orang di network yang punya alasan bisnis untuk dikenalkan: satu butuh dan satu punya, satu bisa membukakan pintu, atau bisa saling merujuk. Coach yang memutuskan.</p>
       <p className="sub" style={{ marginTop: 6, maxWidth: 720 }}>Alurnya: Coach setuju → pesan berisi link kartu ke yang butuh dulu, dia geser kanan kalau tertarik atau kiri untuk melewati → kalau tertarik, link ke pihak satunya → dua-duanya tertarik, buat grup bertiga.</p>
       {perOrang.length > 0 && <>
         <div className="sec">Kirim per orang<span className="c">{perOrang.length}</span></div>
@@ -134,7 +135,7 @@ export default async function SimpulPage({ searchParams }: { searchParams: Promi
               <Pasangan a={a.nama} b={b.nama} />
               <div className="sp">
                 <b style={{ fontSize: 15 }}>{a.bisnis} × {b.bisnis}</b>
-                <p className="sub" style={{ marginTop: 3 }}>{ringkasCocok(m, a, b)}</p>
+                <p className="sub" style={{ marginTop: 3 }}>{m.alasan}</p>
                 <div className="row" style={{ marginTop: 7, gap: 5 }}>
                   {m.createdAt > sejak && <span className="tag baru">Baru</span>}<span className="tag">skor {m.skor}</span><span className="tag n">{JALUR[m.jalur] ?? m.jalur}</span>
                   {!b.kenalCoach && <span className="tag y">hasil riset</span>}
@@ -145,7 +146,7 @@ export default async function SimpulPage({ searchParams }: { searchParams: Promi
             <div className="row" style={{ marginTop: 12 }}>
               <form action={setujuiSimpul.bind(null, m.id)}><button className="btn sm">Setuju, siapkan pesan</button></form>
               <TombolLewati id={m.id} />
-              <Link className="btn sm line" href={`/simpul/${m.id}`}>Kenapa cocok?</Link>
+              <Link className="btn sm line" href={`/simpul/${m.id}`}>Detail</Link>
             </div>
           </div>
         ))}
@@ -168,6 +169,17 @@ export default async function SimpulPage({ searchParams }: { searchParams: Promi
           );
         })}
       </div>
+      {disaring.length > 0 && (
+        <details style={{ marginTop: 20 }}>
+          <summary className="btn sm line" style={{ display: "inline-flex" }}>Disaring otomatis, {disaring.length} terakhir</summary>
+          <p className="sub" style={{ margin: "10px 0" }}>Pasangan yang buktinya kurang kuat. Buka kalau Coach merasa ada yang sebenarnya cocok.</p>
+          {disaring.map(({ m, a, b }) => (
+            <Link className="li" key={m.id} href={`/simpul/${m.id}`} prefetch={false} style={{ textDecoration: "none", color: "inherit" }}>
+              <div className="sp"><b>{a.bisnis} × {b.bisnis}</b><span className="s">{m.alasanLewati?.replace(AWAL_DISARING, "")}</span></div>
+            </Link>
+          ))}
+        </details>
+      )}
     </>
   );
 }

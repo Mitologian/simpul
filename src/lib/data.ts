@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, gte, inArray, isNull, lt, ne, sql, ilike, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema as s } from "@/db";
+import { AWAL_DISARING } from "./tinjau-dasar";
 import { seninIni } from "./format";
 import { SUMBER_UPDATE } from "./sesi-dasar";
 
@@ -27,6 +28,14 @@ export async function daftarSimpul(filter?: { status?: (typeof s.statusSimpul.en
     .leftJoin(V, eq(V.id, s.matches.viaId))
     .where(where.length ? and(...where) : undefined)
     .orderBy(desc(s.matches.skor), desc(s.matches.updatedAt));
+}
+
+/** Usulan yang ditutup sistem sebelum Coach melihatnya, terbaru dulu. */
+export async function simpulDisaring(maks = 20) {
+  const ids = await db.select({ id: s.matches.id }).from(s.matches).where(and(eq(s.matches.status, "dilewati"), ilike(s.matches.alasanLewati, `${AWAL_DISARING}%`))).orderBy(desc(s.matches.updatedAt)).limit(maks);
+  if (!ids.length) return [];
+  return db.select({ m: s.matches, a: A, b: B }).from(s.matches).innerJoin(A, eq(A.id, s.matches.aId)).innerJoin(B, eq(B.id, s.matches.bId))
+    .where(inArray(s.matches.id, ids.map((x) => x.id))).orderBy(desc(s.matches.updatedAt));
 }
 
 export async function satuSimpul(id: string) {

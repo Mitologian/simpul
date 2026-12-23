@@ -401,6 +401,7 @@ a.btn.wa{white-space:normal;text-align:center}
 .skor{gap:12px;font-size:14px}.skor li>i{display:block;height:6px;border-radius:4px;background:var(--line);margin:5px 0 4px;overflow:hidden}.skor li>i>i{display:block;height:100%;background:var(--red);border-radius:4px}
 .kepala-kartu{display:flex;gap:10px;align-items:flex-start;color:inherit;text-decoration:none}
 /* halaman Asisten: tab Ringkasan dan Chat */
+.alatchat{margin-top:16px}.alatchat+.chatl{margin-top:16px}
 .chatl.isi{min-height:38vh}.chatl .bub.me{scroll-margin-top:84px}
 .harich{align-self:center;font-size:12.5px;font-weight:600;color:var(--abu)}
 .kabar{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:9px}.kabar .date{display:block;font-size:12px}

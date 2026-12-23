@@ -19,7 +19,9 @@ export default async function Asisten({ searchParams }: { searchParams: Promise<
   return (
     <div className="aw">
       <div className="amain">
-        <nav className="seg2" aria-label="Bagian Asisten" style={{ marginTop: 0 }}>
+        <div className="date">{tglPanjang(new Date())}</div>
+        <h1>Halo, Coach</h1>
+        <nav className="seg2" aria-label="Bagian Asisten">
           <Link href="/" className={chat ? "" : "on"} aria-current={chat ? undefined : "page"}>Ringkasan</Link>
           <Link href="/?tab=chat" className={chat ? "on" : ""} aria-current={chat ? "page" : undefined}>Chat asisten</Link>
         </nav>
@@ -34,12 +36,12 @@ async function TabChat({ lama }: { lama: number }) {
   const { tampil, adaLama } = await chatTampil(lama);
   return (
     <>
-      <div className="row" style={{ marginTop: 14 }}>
-        <h1 className="sp">Chat asisten</h1>
+      <div className="row alatchat">
+        {adaLama && lama < MAKS_LAMA && <Link className="btn sm gray" scroll={false} href={`/?tab=chat&lama=${lama + LANGKAH_LAMA}`}>Lihat chat lama</Link>}
+        <span className="sp" />
         {tampil.length > 0 && <form action={chatBaru}><button className="btn sm line" data-kabar="Chat baru dimulai">Chat baru</button></form>}
       </div>
       <div className="chatl isi" aria-live="polite">
-        {adaLama && lama < MAKS_LAMA && <Link className="btn sm gray" style={{ alignSelf: "center" }} scroll={false} href={`/?tab=chat&lama=${lama + LANGKAH_LAMA}`}>Lihat chat lama</Link>}
         {tampil.length === 0 && <div className="bub">Mau cek apa, Coach? Tanya soal Network, simpul, atau 121. Bisa juga lampirkan file.</div>}
         {tampil.flatMap((c, i) => [
           (i === 0 || hariIni(c.createdAt) !== hariIni(tampil[i - 1].createdAt)) && hariIni(c.createdAt) !== hariIni() && <div key={`t${c.id}`} className="harich">{tgl(c.createdAt)}</div>,
@@ -67,7 +69,6 @@ async function TabRingkasan() {
 
   return (
     <>
-      <div className="row" style={{ marginTop: 14 }}><div><div className="date">{tglPanjang(new Date())}</div><h1>Halo, Coach</h1></div></div>
       <Link className="astrip" href="/121" aria-label="Lihat 121 dan angka lengkap">
         <Ring n={r.minggu121} />
         <div className="s3">

@@ -34,23 +34,25 @@ async function cekKode(form: FormData) {
   redirect("/");
 }
 
-export default async function Login({ searchParams }: { searchParams: Promise<{ terkirim?: string; salah?: string; gagal?: string }> }) {
-  const { terkirim, salah, gagal } = await searchParams;
+export default async function Login({ searchParams }: { searchParams: Promise<{ terkirim?: string; salah?: string; gagal?: string; ulang?: string }> }) {
+  const { terkirim, salah, gagal, ulang } = await searchParams;
   if (!authAktif() && process.env.NODE_ENV !== "production") redirect("/");
+  // Di HP, app yang dipasang sering terbuka ulang sesudah Coach mengecek email. Kolom kode harus tetap ada.
+  const tungguKode = Boolean(terkirim) || (!ulang && (await cookies()).has(COOKIE_EMAIL));
   return (
     <main style={{ maxWidth: 420, paddingTop: "18vh" }}>
       <div className="logo" style={{ fontSize: 26 }}><i>●●</i>Simpul</div>
       {gagal && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600, marginTop: 16 }}>Link masuk tidak bisa dipakai di browser ini. Pakai kode 6 digit dari email yang sama, atau minta link baru.</p>}
-      {terkirim ? (
+      {tungguKode ? (
         <>
-          <p className="muted" style={{ marginTop: 16 }}>Kalau email itu terdaftar, email masuk sudah dikirim. Klik linknya, atau ketik kodenya di sini.</p>
+          <p className="muted" style={{ marginTop: 16 }}>Kalau email itu terdaftar, email masuk sudah dikirim. Ketik kodenya di sini. Kalau membuka Simpul dari ikon di layar HP, pakai kode, bukan link: link membuka browser, bukan app ini.</p>
           <form action={cekKode} style={{ marginTop: 16 }}>
             <label className="l" htmlFor="kode">Kode dari email</label>
             <input id="kode" name="kode" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,12}" required />
             {salah && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600, marginTop: 8 }}>Kode salah atau sudah kedaluwarsa.</p>}
             <button className="btn full" style={{ marginTop: 14 }}>Masuk</button>
           </form>
-          <p className="sub" style={{ marginTop: 16 }}><a href="/login">Kirim ulang ke email lain</a></p>
+          <p className="sub" style={{ marginTop: 16 }}><a href="/login?ulang=1">Kirim kode baru</a></p>
         </>
       ) : (
         <form action={kirimLink} style={{ marginTop: 20 }}>

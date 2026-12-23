@@ -9,11 +9,12 @@ export function Publik({ dari, children }: { dari?: string; children: React.Reac
   );
 }
 
-export function LinkTidakBerlaku({ status }: { status: "tidak_ada" | "dipakai" | "kedaluwarsa" | "diganti" }) {
+export function LinkTidakBerlaku({ status }: { status: "tidak_ada" | "dipakai" | "kedaluwarsa" | "diganti" | "tutup" }) {
   const t = {
     tidak_ada: ["Link tidak dikenal", "Periksa lagi link dari Coach."],
     dipakai: ["Link sudah dipakai", "Jawaban Anda sudah diterima. Terima kasih!"],
     diganti: ["Link sudah diganti", "Minta link yang baru ke Coach lewat WhatsApp."],
+    tutup: ["Form sedang ditutup", "Hubungi Coach lewat WhatsApp untuk mengisi profil."],
     kedaluwarsa: ["Link sudah kedaluwarsa", "Link berlaku 7 hari. Minta link baru ke Coach lewat WhatsApp."],
   }[status];
   return (

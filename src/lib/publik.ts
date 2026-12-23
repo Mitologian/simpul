@@ -5,7 +5,7 @@
  * Tanpa revalidatePath: halaman Coach selalu dirender per permintaan, dan halaman
  * publik harus tetap menampilkan ucapan terima kasih setelah link terpakai.
  */
-import { and, eq, isNull } from "drizzle-orm";
+import { and, count, eq, gt, isNull } from "drizzle-orm";
 import { catatJejak } from "./jejak";
 import { db, schema as s } from "@/db";
 import { bacaLink, bankIsian } from "./bank";
@@ -27,6 +27,8 @@ const PESAN_LINK = {
   dipakai: "Link ini sudah dipakai. Terima kasih!",
   kedaluwarsa: "Link ini sudah kedaluwarsa. Minta link baru ke Coach.",
 } as const;
+
+const MAKS_BNI_10_MENIT = 80;
 
 const depan = (n: string) => n.trim().split(/\s+/)[0];
 
@@ -54,6 +56,9 @@ export async function simpanIsian(token: string, jawaban: Jawaban): Promise<Hasi
   if (h.galat.length) return { ok: false, galat: [...new Set(h.galat)] };
   if (l.sisi !== "bni" && !(await pakaiLink(token))) return { ok: false, galat: [PESAN_LINK.dipakai] };
   if (l.sisi === "bni") {
+    // Alamat /i/bni mudah ditebak, jadi kiriman beruntun dari program otomatis dibatasi.
+    const [{ n }] = await db.select({ n: count() }).from(s.profiles).where(and(eq(s.profiles.sumber, "isi_sendiri"), gt(s.profiles.createdAt, new Date(Date.now() - 6e5))));
+    if (n >= MAKS_BNI_10_MENIT) return { ok: false, galat: ["Sedang banyak yang mengisi. Coba kirim lagi beberapa menit lagi."] };
     // Link BNI: tandai member, chapter dengan ejaan resmi, region dari daftar chapter.
     const ketik = namaChapter(String(h.data.chapter ?? ""));
     const kenal = ketik ? cariChapter(await daftarBni(), ketik) : null;

@@ -30,6 +30,12 @@ export async function opsiTambahan(): Promise<Record<string, string[]>> {
   return (r?.nilai ?? {}) as Record<string, string[]>;
 }
 
+/** Token link BNI yang sedang aktif, null kalau belum dibuat atau sudah ditutup. */
+export async function tokenBni(): Promise<string | null> {
+  const [r] = await db.select().from(s.settings).where(eq(s.settings.kunci, "link_bni"));
+  return typeof r?.nilai === "string" ? r.nilai : null;
+}
+
 /** Status link publik. */
 export async function bacaLink(token: string, jenis: "isi" | "optin" | "koneksi") {
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(token)) return { status: "tidak_ada" as const };

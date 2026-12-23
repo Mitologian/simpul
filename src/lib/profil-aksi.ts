@@ -2,6 +2,7 @@
 import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { tokenBni } from "./bank";
 import { db, schema as s } from "@/db";
 import { wajibCoach } from "./auth";
 import { cariChapter, namaChapter } from "./bni";
@@ -109,12 +110,25 @@ export async function buatLinkOrangBaru() {
   redirect(`/network/baru?t=${token}`);
 }
 
-/** Link BNI: satu link untuk banyak orang (grup BNI), berlaku setahun. Membuat baru = link lama mati. */
-export async function gantiLinkBni() {
+/** Tutup link BNI: alamat pendek /i/bni dan alamat panjangnya sama-sama berhenti menerima isian. */
+export async function tutupLinkBni() {
   await wajibCoach();
-  const [lama] = await db.select().from(s.settings).where(eq(s.settings.kunci, "link_bni"));
-  if (typeof lama?.nilai === "string") await db.update(s.links).set({ kedaluwarsaAt: new Date() }).where(eq(s.links.token, lama.nilai));
+  await matikanLinkBni();
+  redirect("/network/baru");
+}
+
+/** Buka link BNI: satu link untuk banyak orang, berlaku setahun, dibagikan sebagai /i/bni. */
+export async function bukaLinkBni() {
+  await wajibCoach();
+  await matikanLinkBni();
   const token = await buatLink({ jenis: "isi", sisi: "bni", hari: 365 });
   await db.insert(s.settings).values({ kunci: "link_bni", nilai: token }).onConflictDoUpdate({ target: s.settings.kunci, set: { nilai: token, updatedAt: new Date() } });
   redirect("/network/baru?bni=1");
+}
+
+async function matikanLinkBni() {
+  const lama = await tokenBni();
+  if (!lama) return;
+  await db.update(s.links).set({ kedaluwarsaAt: new Date() }).where(eq(s.links.token, lama));
+  await db.delete(s.settings).where(eq(s.settings.kunci, "link_bni"));
 }

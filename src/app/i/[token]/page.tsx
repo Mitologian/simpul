@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
-import { bacaLink, bankIsian } from "@/lib/bank";
+import { bacaLink, bankIsian, tokenBni } from "@/lib/bank";
 import { KOLOM_KONTAK, bankUntuk, type Jawaban } from "@/lib/form";
 import { FORM_PEMBELI, KOLOM_PEMBELI } from "@/lib/pembeli-dasar";
 import { kenalanDariToken } from "@/lib/kartu";
@@ -11,9 +11,12 @@ import { LinkTidakBerlaku, Publik } from "@/components/publik";
 export const metadata: Metadata = { title: "Profil bisnis · Simpul", robots: { index: false } };
 
 export default async function IsiSendiri({ params }: { params: Promise<{ token: string }> }) {
-  const { token } = await params;
+  const { token: alamat } = await params;
+  // /i/bni = alamat pendek untuk link BNI yang sedang aktif.
+  const pendek = alamat.toLowerCase() === "bni";
+  const token = pendek ? (await tokenBni()) ?? "" : alamat;
   const r = await bacaLink(token, "isi");
-  if (r.status !== "ok") return <LinkTidakBerlaku status={r.status} />;
+  if (r.status !== "ok") return <LinkTidakBerlaku status={pendek ? "tutup" : r.status} />;
   const l = r.link;
   // Dari kartu nama: nama, WhatsApp, dan bisnis yang baru diketik tidak perlu diketik lagi.
   const k = l.profileId ? null : await kenalanDariToken(token);

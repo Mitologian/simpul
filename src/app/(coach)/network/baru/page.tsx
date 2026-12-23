@@ -3,9 +3,8 @@ import { headers } from "next/headers";
 import { wajibCoach } from "@/lib/auth";
 import { daftarBni } from "@/lib/bni-server";
 import { IsianBni } from "@/components/isian-bni";
-import { buatLinkOrangBaru, gantiLinkBni, tambahOrang } from "@/lib/profil-aksi";
-import { eq } from "drizzle-orm";
-import { db, schema as s } from "@/db";
+import { buatLinkOrangBaru, bukaLinkBni, tambahOrang, tutupLinkBni } from "@/lib/profil-aksi";
+import { bacaLink, tokenBni } from "@/lib/bank";
 import { SalinLink } from "@/components/salin-link";
 import { HARI_BERLAKU } from "@/lib/link";
 
@@ -14,8 +13,7 @@ export default async function Baru({ searchParams }: { searchParams: Promise<{ g
   const sp = await searchParams;
   const bni = await daftarBni();
   const h = await headers();
-  const [lb] = await db.select().from(s.settings).where(eq(s.settings.kunci, "link_bni"));
-  const tokenBni = typeof lb?.nilai === "string" ? lb.nilai : null;
+  const lb = await bacaLink((await tokenBni()) ?? "", "isi");
   const app = process.env.NEXT_PUBLIC_APP_URL || `https://${h.get("x-forwarded-host") ?? h.get("host") ?? "simpul.dedydahlan.com"}`;
   return (
     <div style={{ maxWidth: 560 }}>
@@ -36,13 +34,17 @@ export default async function Baru({ searchParams }: { searchParams: Promise<{ g
       <div className="card" style={{ marginTop: 12 }}>
         <b>Link BNI</b>
         <p className="sub" style={{ marginTop: 4 }}>Satu link untuk banyak orang, cocok dibagikan di grup BNI. Pengisi otomatis ditandai member BNI dan ditanya chapter-nya. Berlaku setahun.</p>
-        {tokenBni ? (
+        {lb.status === "ok" ? (
           <>
-            <SalinLink link={`${app}/i/${tokenBni}`} pesan={`Halo rekan BNI, boleh minta 3 menit untuk mengisi profil bisnis di sini? Supaya saya bisa membantu mencarikan referral dan koneksi yang pas: ${app}/i/${tokenBni}`} />
-            <form action={gantiLinkBni} style={{ marginTop: 10 }}><button className="btn sm line">Ganti link (yang lama mati)</button></form>
+            <SalinLink link={`${app}/i/bni`} pesan={`Halo rekan BNI, boleh minta 3 menit untuk mengisi profil bisnis di sini? Supaya saya bisa membantu mencarikan referral dan koneksi yang pas: ${app}/i/bni`} />
+            <details className="lipat" style={{ marginTop: 10 }}>
+              <summary>Tutup link</summary>
+              <p className="sub">Setelah ditutup, form tidak bisa diisi sampai Coach membukanya lagi. Alamatnya tetap sama. Link panjang yang lama ikut mati.</p>
+              <form action={tutupLinkBni}><button className="btn sm line" data-kabar="Link BNI ditutup" style={{ marginTop: 8 }}>Ya, tutup</button></form>
+            </details>
           </>
         ) : (
-          <form action={gantiLinkBni}><button className="btn sm wa" style={{ marginTop: 10 }}>Buat link BNI</button></form>
+          <form action={bukaLinkBni}><button className="btn sm wa" data-kabar="Link BNI dibuka" style={{ marginTop: 10 }}>Buka link BNI</button></form>
         )}
       </div>
       <div className="sec">Atau isi sendiri</div>

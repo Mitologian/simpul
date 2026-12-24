@@ -127,7 +127,7 @@ function yangDicari(p: ProfilCocok) {
  */
 export type BuktiCocok = { jalur: Jalur; kuat: number; judul: string; ringkas: string; isi: string; gali?: boolean };
 
-/** Isian vendor sudah jelas: diputuskan Coach, atau diisi lewat kalimat "Vendor apa yang rutin Anda bayar?". Tanda "form" dari kalimat sebelumnya tidak dihitung, karena masih sering salah paham. */
+/** Isian vendor sudah jelas: diputuskan Coach, atau diisi lewat kalimat "Bisnis apa yang jasa atau produknya sering Anda beli?". Tanda "form" dari kalimat sebelumnya tidak dihitung, karena masih sering salah paham. */
 export const DICEK_FORM = "form2";
 export const sudahDicek = (p: Pick<ProfilCocok, "data">) => ["coach", DICEK_FORM].includes(String(p.data?.butuh_dicek ?? ""));
 

@@ -100,7 +100,7 @@ function IngatkanMitra({ q, j }: { q: Pertanyaan; j: Jawaban }) {
   const sama = q.syarat.bedaDari ? teks(q.kunci).filter((x) => jugaMitra(x, teks(q.syarat.bedaDari!))) : [];
   // Bidangnya sendiri: sering terpilih karena dikira pertanyaan tentang usahanya.
   const sendiri = q.syarat.bedaDari && typeof j.sub === "string" ? teks(q.kunci).filter((x) => jugaMitra(x, [String(j.sub)])) : [];
-  if (sendiri.length) return <p role="status" className="ingat"><b>{sendiri.join(", ")}</b> sepertinya bidang Anda sendiri. Pertanyaan ini tentang vendor yang Anda bayar.</p>;
+  if (sendiri.length) return <p role="status" className="ingat"><b>{sendiri.join(", ")}</b> sepertinya bidang Anda sendiri. Pertanyaan ini tentang yang Anda beli dari bisnis lain.</p>;
   if (!sama.length) return null;
   return <p role="status" className="ingat">Anda juga memilih <b>{sama.join(", ")}</b> sebagai mitra. Biarkan terpilih hanya kalau Anda juga membayar mereka.</p>;
 }

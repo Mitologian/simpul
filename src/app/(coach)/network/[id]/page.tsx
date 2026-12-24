@@ -39,7 +39,7 @@ export default async function Profil({ params, searchParams }: { params: Promise
   ];
   // Jawaban form tanpa kolom sendiri (butuh, akses, referral, dll), pakai label pertanyaan.
   const d = (p.data ?? {}) as Record<string, unknown>;
-  const LABEL: Record<string, string> = { masalah: "Masalah yang disebut", minat: "Tujuan atau minat", layak: "Layak dirujuk", jabatan: "Peran", lama: "Lama usaha", tim: "Ukuran tim", contoh_klien: "Contoh klien", sinyal: "Tanda pembeli butuh", good: "Referral bagus", bad: "Referral tidak cocok", dicari: "Yang dicari persis", butuh: "Vendor yang rutin dibayar", market_baru: "Market baru", kenal: "Punya akses ke", fokus: "Fokus", pemutus: "Pemutus beli", chapter: "Chapter BNI" };
+  const LABEL: Record<string, string> = { masalah: "Masalah yang disebut", minat: "Tujuan atau minat", layak: "Layak dirujuk", jabatan: "Peran", lama: "Lama usaha", tim: "Ukuran tim", contoh_klien: "Contoh klien", sinyal: "Tanda pembeli butuh", good: "Referral bagus", bad: "Referral tidak cocok", dicari: "Yang dicari persis", butuh: "Sering dibeli", market_baru: "Market baru", kenal: "Punya akses ke", fokus: "Fokus", pemutus: "Pemutus beli", chapter: "Chapter BNI" };
   for (const k of ["masalah", "minat", "layak"]) if (d[k]) baris.push([LABEL[k], String(d[k])]);
   for (const q of FORM_DASAR) {
     const v = d[q.kunci];

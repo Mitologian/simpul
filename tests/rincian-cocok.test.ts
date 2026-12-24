@@ -14,8 +14,8 @@ const m = nilaiPasangan(box, kafe, new Map(), k)!;
 
 describe("rincian kecocokan", () => {
   it("bukti sama dengan yang membuat usulan", () => {
-    expect(m.alasan).toBe("Kopi Tono rutin memakai vendor kemasan, dan itu yang dijual Kemas Jaya.");
-    expect(buktiCocok(m, box, kafe, null)[0].judul).toBe("Tono rutin memakainya");
+    expect(m.alasan).toBe("Kopi Tono sering membeli kemasan, dan itu yang dijual Kemas Jaya.");
+    expect(buktiCocok(m, box, kafe, null)[0].judul).toBe("Tono sering membelinya");
     expect(caraMulai(m, box, kafe).langkah).toContain("Kenalkan");
   });
   it("jumlah poin sama dengan skor", () => {

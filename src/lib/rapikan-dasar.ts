@@ -69,7 +69,7 @@ export function butuhRagu(p: ProfilCocok): ButuhRagu[] {
     if ([...x].some((k) => [...utama].some((u) => PEREKOMENDASI[k]?.includes(u) || PEREKOMENDASI[u]?.includes(k)))) return [{ item, sebab: "bidangnya biasa saling merujuk" }];
     const s = SITUASI_BERSAMA.find((z) => z.layanan.some((k) => x.has(k)) && z.layanan.some((k) => utama.has(k)));
     if (s) return [{ item, sebab: `biasa melayani klien yang sama saat ${s.nama}` }];
-    return !timBesar(p) && [...x].some((k) => JARANG_RUTIN.has(k)) ? [{ item, sebab: "jarang dibayar rutin, kecuali oleh perusahaan bertim besar" }] : [];
+    return !timBesar(p) && [...x].some((k) => JARANG_RUTIN.has(k)) ? [{ item, sebab: "jarang dibeli rutin, kecuali oleh perusahaan bertim besar" }] : [];
   });
 }
 

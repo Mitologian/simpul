@@ -29,7 +29,7 @@ export async function bukanGanda(f: FormData) {
   revalidatePath("/network/rapikan");
 }
 
-const ARTI: Record<PilihanButuh, string> = { mitra: "mitra, bukan pembeli", beli: "vendor yang rutin dibayar", keduanya: "vendor dan juga mitra", hapus: "dihapus, bukan vendor" };
+const ARTI: Record<PilihanButuh, string> = { mitra: "mitra, bukan pembeli", beli: "memang sering dibeli", keduanya: "sering dibeli dan juga mitra", hapus: "dihapus, tidak sering dibeli" };
 
 /** Simpan keputusan Coach soal isian "rutin dibeli" satu orang. Yang belum dipilih dibiarkan dan tetap tampil. */
 export async function simpanButuh(f: FormData) {
@@ -46,6 +46,6 @@ export async function simpanButuh(f: FormData) {
   const data: Record<string, unknown> = { ...p.data, butuh: h.butuh };
   if (ragu.every((r) => r.item in pilihan)) data.butuh_dicek = "coach";
   await db.update(s.profiles).set({ mitraSearah: h.mitraSearah, data, asalKolom: h.mitraSearah !== p.mitraSearah ? { ...p.asalKolom, mitraSearah: "coach" } : p.asalKolom, updatedAt: new Date() }).where(eq(s.profiles.id, id));
-  await catatJejak({ profileId: id, jenis: "profil", judul: "Isian vendor diperiksa Coach", teks: Object.entries(pilihan).map(([k, v]) => `${k}: ${ARTI[v]}`).join("; ") });
+  await catatJejak({ profileId: id, jenis: "profil", judul: "Isian sering dibeli diperiksa Coach", teks: Object.entries(pilihan).map(([k, v]) => `${k}: ${ARTI[v]}`).join("; ") });
   revalidatePath("/", "layout");
 }

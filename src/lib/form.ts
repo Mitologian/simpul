@@ -34,7 +34,7 @@ export type Syarat = {
   tanpaLain?: boolean;
   /** Penjelasan singkat di bawah pertanyaan. */
   keterangan?: string;
-  /** Ingatkan kalau pilihan yang sama juga dipilih di pertanyaan mitra (kunci ini), supaya mitra tidak tercatat sebagai pembeli. */
+  /** Sembunyikan pilihan yang sudah dijawab di pertanyaan mitra (kunci ini) dan bidangnya sendiri, supaya mitra tidak tercatat sebagai pembeli. */
   bedaDari?: string;
   /** teks: placeholder. */
   petunjuk?: string;
@@ -119,7 +119,7 @@ export const FORM_DASAR: Pertanyaan[] = [
   p(81, "dicari", "teks", "Siapa persisnya yang sedang Anda cari?", null, [], { ...SEMUA_DIJAWAB("cari", CARI), petunjuk: "Mis. pemilik hotel di Bali, distributor kemasan" }),
   p(82, "urgensi", "pilihan", "Kapan dibutuhkan?", "urgensi", ["Sekarang", "Dalam 1 bulan", "3 bulan lagi", "Sekadar terbuka"], { tanpaLain: true }),
   p(83, "mitra", "multi", "Mitra Searah: bidang apa yang bisa saling merujuk klien dengan Anda?", "mitraSearah", ["Desain interior", "Arsitek", "Kontraktor", "Furnitur", "Agensi digital", "Event organizer", "Percetakan", "Konsultan pajak", "Akuntan", "Notaris", "Lawyer", "Asuransi", "Training", "Rekrutmen", "Software house", "Logistik", "Katering"], { keterangan: "Mereka melayani klien yang sama dengan Anda, sebelum atau sesudah Anda. Bukan pemasok, dan Anda tidak membeli dari mereka." }),
-  p(84, "butuh", "multi", "Barang atau jasa apa yang rutin dibeli bisnis Anda?", null, ["Percetakan", "Kemasan", "Logistik", "Agensi digital", "Software", "Akuntan & pajak", "Legal & notaris", "Asuransi", "Training", "Rekrutmen", "Katering", "Event organizer", "Kontraktor & renovasi", "Furnitur & interior", "IT support"], { keterangan: "Yang Anda bayar sebagai pelanggan. Mitra kerja sama tidak perlu dipilih di sini. Lewati kalau tidak ada.", bedaDari: "mitra" }),
+  p(84, "butuh", "multi", "Vendor apa yang rutin Anda bayar?", null, ["Percetakan", "Kemasan", "Logistik", "Agensi digital", "Software", "Akuntan & pajak", "Legal & notaris", "Asuransi", "Training", "Rekrutmen", "Katering", "Event organizer", "Kontraktor & renovasi", "Furnitur & interior", "IT support"], { keterangan: "Anda pelanggannya: mereka mengirim tagihan, Anda yang membayar. Contoh: kafe membayar pemasok kemasan tiap bulan. Bidang yang tadi Anda pilih sebagai mitra tidak ditampilkan. Kalau tidak ada, langsung Lanjut.", bedaDari: "mitra" }),
   p(86, "market_baru", "multi", "Market baru yang mau Anda buka?", null, [...INDUSTRI_PEMBELI, "Wilayah baru", "Ekspor"]),
   p(92, "kenal", "multi", "Anda punya akses dekat ke siapa saja?", null, ["Pemilik UKM", "HRD korporat", "Procurement korporat", "Pemilik hotel", "Pemilik restoran atau kafe", "Developer properti", "Kontraktor", "Arsitek dan desainer", "Sekolah dan kampus", "Rumah sakit dan klinik", "Pemerintah daerah", "Komunitas bisnis", "Investor"]),
   // Tambahan untuk klien Coach

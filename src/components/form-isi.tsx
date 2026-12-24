@@ -100,9 +100,9 @@ function IngatkanMitra({ q, j }: { q: Pertanyaan; j: Jawaban }) {
   const sama = q.syarat.bedaDari ? teks(q.kunci).filter((x) => jugaMitra(x, teks(q.syarat.bedaDari!))) : [];
   // Bidangnya sendiri: sering terpilih karena dikira pertanyaan tentang usahanya.
   const sendiri = q.syarat.bedaDari && typeof j.sub === "string" ? teks(q.kunci).filter((x) => jugaMitra(x, [String(j.sub)])) : [];
-  if (sendiri.length) return <p role="status" className="ingat"><b>{sendiri.join(", ")}</b> sepertinya bidang Anda sendiri. Pertanyaan ini tentang yang Anda beli dari pihak lain.</p>;
+  if (sendiri.length) return <p role="status" className="ingat"><b>{sendiri.join(", ")}</b> sepertinya bidang Anda sendiri. Pertanyaan ini tentang vendor yang Anda bayar.</p>;
   if (!sama.length) return null;
-  return <p role="status" className="ingat">Anda juga memilih <b>{sama.join(", ")}</b> sebagai mitra. Biarkan terpilih hanya kalau Anda memang membayar jasa itu.</p>;
+  return <p role="status" className="ingat">Anda juga memilih <b>{sama.join(", ")}</b> sebagai mitra. Biarkan terpilih hanya kalau Anda juga membayar mereka.</p>;
 }
 
 type PropsIsian = {
@@ -121,10 +121,13 @@ export function Isian(props: PropsIsian) {
   const v = j[q.kunci];
   const daftar = Array.isArray(v) ? (v as string[]) : typeof v === "string" && v ? [v] : [];
   const lain = daftar.filter((x) => !q.opsi.includes(x));
+  // Mitra dan bidangnya sendiri tidak ditawarkan sebagai vendor. Kalau memang dibayar juga, bisa diketik sendiri.
+  const bukanVendor = q.syarat.bedaDari ? [...([] as string[]).concat((j[q.syarat.bedaDari] as string | string[]) ?? []), ...(typeof j.sub === "string" && j.sub ? [j.sub] : [])] : [];
+  const opsi = q.opsi.filter((x) => daftar.includes(x) || !jugaMitra(x, bukanVendor));
   const induk = q.syarat.opsiDari ? (([] as string[]).concat((j[q.syarat.opsiDari] as string | string[]) ?? [])[0]) : undefined;
   return (
     <>
-      <IsianDasar {...props} q={{ ...q, opsi: [...q.opsi, ...lain] }} />
+      <IsianDasar {...props} q={{ ...q, opsi: [...opsi, ...lain] }} />
       <Lainnya onTambah={(x) => {
         ubah(q.kunci, q.tipe === "multi" ? [...new Set([...daftar, x])] : x);
         props.tambah?.(q, x, induk);

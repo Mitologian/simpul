@@ -18,6 +18,7 @@ import { sisiDi } from "./koneksi-dasar";
 import { ALASAN_OPTIN } from "./optin";
 import { kenalanDariToken } from "./kartu";
 import { isiYangKosong, rapikanWa } from "./kartu-dasar";
+import { DICEK_FORM } from "./cocok";
 import { orangSama } from "./rapikan-dasar";
 import { buatSimpulPembeli } from "./simpul-pembeli";
 
@@ -76,7 +77,7 @@ export async function simpanIsian(token: string, jawaban: Jawaban): Promise<Hasi
   }
 
   // Pertanyaan versi baru sudah membedakan pembelian dan mitra, jadi tidak perlu diperiksa lagi.
-  if (h.data.butuh) h.data.butuh_dicek = "form";
+  if (h.data.butuh) h.data.butuh_dicek = DICEK_FORM;
   const asal = Object.fromEntries([...Object.keys(h.profil), ...Object.keys(h.data)].filter((k) => k !== "butuh_dicek").map((k) => [k, "isi_sendiri"]));
   const jumlah = Object.keys(asal).length;
   const kenal = prof || l.sisi ? null : await kenalanDariToken(token);

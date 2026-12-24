@@ -19,8 +19,8 @@ export default async function Rapikan({ searchParams }: { searchParams: Promise<
       {ganda.length === 0 && <p className="sub">Tidak ada.</p>}
       {ganda.map((g) => <KartuGanda key={g.a.id + g.b.id} g={g} />)}
 
-      <h2 style={{ marginTop: 28 }}>Rutin dibeli, atau maksudnya mitra? ({ragu.length} orang)</h2>
-      <p className="sub">Isian ini diambil dari pertanyaan &quot;rutin butuh&quot; yang lama. Pilih arti sebenarnya, supaya mitra tidak diusulkan sebagai pembeli. Yang belum yakin biarkan kosong.</p>
+      <h2 style={{ marginTop: 28 }}>Vendor yang dia bayar, atau mitra? ({ragu.length} orang)</h2>
+      <p className="sub">Vendor: dia pelanggan yang rutin membayar. Mitra: saling merujuk klien, tidak membeli. Yang belum yakin biarkan kosong.</p>
       {ragu.length === 0 && <p className="sub">Semua sudah jelas.</p>}
       {ragu.map((x) => <KartuButuh key={x.p.id} {...x} />)}
 
@@ -43,7 +43,7 @@ export default async function Rapikan({ searchParams }: { searchParams: Promise<
 const KOLOM: [string, (p: P) => unknown][] = [
   ["Nama", (p) => p.nama], ["Bisnis", (p) => p.bisnis], ["Bidang", (p) => [p.industri, p.subIndustri].filter(Boolean).join(" · ")], ["WhatsApp", (p) => p.wa], ["Email", (p) => p.email],
   ["Chapter", (p) => p.data.chapter], ["Produk", (p) => p.produk], ["Pembeli ideal", (p) => p.pembeliIdeal], ["Wilayah", (p) => p.wilayah], ["Sedang mencari", (p) => p.sedangMencari], ["Yang dicari", (p) => p.data.dicari],
-  ["Rutin dibeli", (p) => p.data.butuh], ["Mitra Searah", (p) => p.mitraSearah],
+  ["Vendor yang dibayar", (p) => p.data.butuh], ["Mitra Searah", (p) => p.mitraSearah],
 ];
 const isi = (v: unknown) => (Array.isArray(v) ? v.join(", ") : v ? String(v) : "-");
 
@@ -69,10 +69,10 @@ function KartuGanda({ g: { a, b, sebab } }: { g: Ganda<P> }) {
   );
 }
 
-const PILIHAN = [["mitra", "Mitra"], ["beli", "Rutin beli"], ["keduanya", "Keduanya"], ["hapus", "Hapus"]] as const;
+const PILIHAN = [["mitra", "Mitra"], ["beli", "Vendor"], ["keduanya", "Keduanya"], ["hapus", "Hapus"]] as const;
 
 function KartuButuh({ p, ragu }: { p: P; ragu: ButuhRagu[] }) {
-  const tanya = `Halo ${depan(p.nama)}, di form Simpul Anda memilih ${ragu.map((r) => r.item).join(", ")}. Maksudnya Anda rutin membeli jasa itu, atau mereka mitra yang bisa saling merujuk klien dengan Anda?`;
+  const tanya = `Halo ${depan(p.nama)}, di form Simpul Anda memilih ${ragu.map((r) => r.item).join(", ")}. Maksudnya itu vendor yang rutin Anda bayar, atau mitra yang bisa saling merujuk klien dengan Anda?`;
   return (
     <form action={simpanButuh} className="card" style={{ marginTop: 12 }}>
       <input type="hidden" name="id" value={p.id} />

@@ -30,7 +30,9 @@ describe("rutin dibeli atau mitra", () => {
   const h = o("Hastomo", { subIndustri: "Training", mitraSearah: "Rekrutmen", data: { butuh: ["Rekrutmen", "Percetakan", "Asuransi"] } });
   it("menandai yang mungkin mitra, dan membiarkan yang jelas pembelian", () => {
     expect(butuhRagu(h).map((x) => [x.item, x.saran])).toEqual([["Rekrutmen", "mitra"], ["Asuransi", undefined]]);
-    expect(butuhRagu({ ...h, data: { ...h.data, butuh_dicek: "coach" } })).toEqual([]);
+    for (const d of ["coach", "form2"]) expect(butuhRagu({ ...h, data: { ...h.data, butuh_dicek: d } })).toEqual([]);
+    // Kalimat form versi 24 Des siang masih sering salah paham, jadi tetap diperiksa.
+    expect(butuhRagu({ ...h, data: { ...h.data, butuh_dicek: "form" } })).toHaveLength(2);
   });
   it("perusahaan outing yang menulis rekrutmen ditandai, kecuali timnya besar", () => {
     const outing = o("Hastomo", { subIndustri: "Event organizer", produk: "Outing perusahaan", data: { butuh: ["Rekrutmen", "Logistik"] } });

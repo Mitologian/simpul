@@ -127,10 +127,14 @@ function yangDicari(p: ProfilCocok) {
  */
 export type BuktiCocok = { jalur: Jalur; kuat: number; judul: string; ringkas: string; isi: string; gali?: boolean };
 
-/** Rutin dibeli. Yang juga ditulis sebagai mitra, atau bidangnya sendiri, tidak dihitung sebagai kebutuhan sampai dicek, karena sering salah paham. */
+/** Isian vendor sudah jelas: diputuskan Coach, atau diisi lewat kalimat "Vendor apa yang rutin Anda bayar?". Tanda "form" dari kalimat sebelumnya tidak dihitung, karena masih sering salah paham. */
+export const DICEK_FORM = "form2";
+export const sudahDicek = (p: Pick<ProfilCocok, "data">) => ["coach", DICEK_FORM].includes(String(p.data?.butuh_dicek ?? ""));
+
+/** Vendor yang rutin dibayar. Yang juga ditulis sebagai mitra, atau bidangnya sendiri, tidak dihitung sebagai kebutuhan sampai dicek, karena sering salah paham. */
 function butuhPasti(p: ProfilCocok) {
   const x = layananDari(isian(p, "butuh"));
-  if (!p.data?.butuh_dicek) for (const k of [...layananDari(p.mitraSearah ?? ""), ...layananUtama(p)]) x.delete(k);
+  if (!sudahDicek(p)) for (const k of [...layananDari(p.mitraSearah ?? ""), ...layananUtama(p)]) x.delete(k);
   return x;
 }
 
@@ -159,7 +163,7 @@ export function cariBukti(a: ProfilCocok, b: ProfilCocok): BuktiCocok[] {
   const dicariB = B.dicari;
   const kini = sama(dicariB.layanan, jualA), rutin = sama(B.butuh, jualA);
   if (ada(kini)) h.push({ jalur: "kebutuhan", kuat: 1, judul: `${nb} sedang mencari yang dijual ${na}`, ringkas: `${b.bisnis} sedang mencari ${namaLayanan(kini)}, dan itu yang dijual ${a.bisnis}.`, isi: `Isian ${nb}: "${kutip(dicariB.teks)}". ${na} menjual ${produkA}.` });
-  if (ada(rutin)) h.push({ jalur: "kebutuhan", kuat: 0.85, judul: `${nb} rutin membutuhkannya`, ringkas: `${b.bisnis} rutin butuh ${namaLayanan(rutin)}, dan itu yang dijual ${a.bisnis}.`, isi: `${nb} menulis rutin butuh ${namaLayanan(rutin)}. ${na} menjual ${produkA}. Dia mungkin sudah punya langganan.` });
+  if (ada(rutin)) h.push({ jalur: "kebutuhan", kuat: 0.85, judul: `${nb} rutin memakainya`, ringkas: `${b.bisnis} rutin memakai vendor ${namaLayanan(rutin)}, dan itu yang dijual ${a.bisnis}.`, isi: `${nb} menulis rutin membayar vendor ${namaLayanan(rutin)}. ${na} menjual ${produkA}. Dia mungkin sudah punya langganan.` });
 
   // 2. Kebutuhan tersirat: masalah atau perubahan yang sedang terjadi
   const masalah = B.masalah;

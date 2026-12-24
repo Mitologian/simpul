@@ -2,7 +2,7 @@
  * Rapikan data Network: menemukan profil ganda dan jawaban "rutin dibeli" yang kemungkinan maksudnya mitra.
  * Fungsi murni supaya bisa diuji. Tidak ada yang diubah otomatis, Coach yang memutuskan.
  */
-import { layananUtama, type ProfilCocok } from "./cocok";
+import { layananUtama, sudahDicek, type ProfilCocok } from "./cocok";
 import { PEREKOMENDASI, SITUASI_BERSAMA, layananDari } from "./konsep-bisnis";
 import { rapikanWa } from "./kartu-dasar";
 
@@ -59,7 +59,7 @@ export type ButuhRagu = { item: string; sebab: string; /** Tandanya jelas, jadi 
 
 /** Isian "rutin dibeli" yang mungkin maksudnya mitra. Kosong kalau sudah dicek Coach atau diisi lewat pertanyaan versi baru. */
 export function butuhRagu(p: ProfilCocok): ButuhRagu[] {
-  if (p.data?.butuh_dicek) return [];
+  if (sudahDicek(p)) return [];
   const mitra = daftar(p.mitraSearah), utama = layananUtama(p);
   return daftar(p.data?.butuh).flatMap((item): ButuhRagu[] => {
     const x = layananDari(item);
@@ -69,7 +69,7 @@ export function butuhRagu(p: ProfilCocok): ButuhRagu[] {
     if ([...x].some((k) => [...utama].some((u) => PEREKOMENDASI[k]?.includes(u) || PEREKOMENDASI[u]?.includes(k)))) return [{ item, sebab: "bidangnya biasa saling merujuk" }];
     const s = SITUASI_BERSAMA.find((z) => z.layanan.some((k) => x.has(k)) && z.layanan.some((k) => utama.has(k)));
     if (s) return [{ item, sebab: `biasa melayani klien yang sama saat ${s.nama}` }];
-    return !timBesar(p) && [...x].some((k) => JARANG_RUTIN.has(k)) ? [{ item, sebab: "jarang dibeli rutin, kecuali oleh perusahaan bertim besar" }] : [];
+    return !timBesar(p) && [...x].some((k) => JARANG_RUTIN.has(k)) ? [{ item, sebab: "jarang dibayar rutin, kecuali oleh perusahaan bertim besar" }] : [];
   });
 }
 

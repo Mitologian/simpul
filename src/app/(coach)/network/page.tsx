@@ -52,7 +52,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
         {ada && <Link scroll={false} href={qs({ u: urut }, {})}>Reset</Link>}
       </div>
 
-      <p className="sub" style={{ marginTop: 12 }}>{ada ? `${n} dari ${total} profil` : `${total} profil`}</p>
+      <div className="row" style={{ marginTop: 12 }}><p className="sub sp" style={{ margin: 0 }}>{ada ? `${n} dari ${total} profil` : `${total} profil`}</p><Link className="small" prefetch={false} href="/network/rapikan">Rapikan data</Link></div>
       <div className="tblw">
         <table className="nt">
           <thead><tr><th>NAMA · BISNIS</th><th className="hm">BIDANG</th><th>STATUS</th><th className="hm">KONTAK TERAKHIR</th><th className="hm">SEDANG MENCARI</th></tr></thead>

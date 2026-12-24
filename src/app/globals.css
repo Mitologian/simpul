@@ -413,3 +413,10 @@ details.bub summary{cursor:pointer;min-height:28px}
 .lompat button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--red);font-size:19px;font-weight:800;box-shadow:0 8px 20px -8px rgba(0,0,0,.45)}
 .lompat.chat{bottom:86px}
 @media(max-width:900px){.lompat{bottom:calc(98px + env(safe-area-inset-bottom))}.lompat.chat{bottom:calc(166px + env(safe-area-inset-bottom))}}
+
+.ingat{margin:0;padding:10px 12px;border-radius:12px;background:var(--gold2);color:var(--ink);font-size:14px}
+.beda{width:100%;border-collapse:collapse;margin-top:10px;font-size:13.5px;table-layout:fixed}.beda th,.beda td{text-align:left;vertical-align:top;padding:7px 6px;border-top:1px solid var(--line);overflow-wrap:anywhere}.beda th{color:var(--ink2);font-weight:600}.beda th:first-child{width:27%}
+.pilbutuh{border:0;padding:0;margin:12px 0 0;min-width:0}.pilbutuh legend{padding:0;margin-bottom:6px}.pilbutuh .opsi{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--bg2);padding:4px;border-radius:14px}
+.pilbutuh label{position:relative;display:grid;place-items:center;min-height:44px;border-radius:11px;font-weight:700;font-size:13px;color:var(--ink2);cursor:pointer;text-align:center}.pilbutuh input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.pilbutuh label:has(:checked){background:var(--bg);color:var(--redt);box-shadow:0 1px 3px rgba(0,0,0,.15)}.pilbutuh label:has(:focus-visible){outline:3px solid var(--red);outline-offset:1px}
+.lainbutuh{border-top:1px solid var(--line);margin-top:8px}.lainbutuh summary{cursor:pointer;padding:12px 0;min-height:44px}

@@ -127,11 +127,18 @@ function yangDicari(p: ProfilCocok) {
  */
 export type BuktiCocok = { jalur: Jalur; kuat: number; judul: string; ringkas: string; isi: string; gali?: boolean };
 
+/** Rutin dibeli. Yang juga ditulis sebagai mitra tidak dihitung sebagai kebutuhan sampai dicek, karena sering salah paham. */
+function butuhPasti(p: ProfilCocok) {
+  const x = layananDari(isian(p, "butuh"));
+  if (!p.data?.butuh_dicek) for (const k of layananDari(p.mitraSearah ?? "")) x.delete(k);
+  return x;
+}
+
 const konsep = ingat((p) => {
   const masalah = isian(p, "masalah"), dicari = yangDicari(p);
   return {
     utama: layananUtama(p), jual: layananDijual(p), diri: segmenDiri(p), target: targetPembeli(p), dicari, masalah,
-    butuh: layananDari(isian(p, "butuh")), layananMasalah: layananDari(masalah),
+    butuh: butuhPasti(p), layananMasalah: layananDari(masalah),
     kataMasalah: kata(masalah), kataPemicu: [...kata(isian(p, "trigger", "triggerWords"))].filter((x) => !UMUM.has(x)),
     sinyal: [...(Array.isArray(p.data?.sinyal_terdeteksi) ? p.data.sinyal_terdeteksi : []).map(String), ...sinyalDariMasalah(masalah)],
     ingin: new Set([...segmenDari(isian(p, "good", "goodReferral")), ...dicari.orang]),

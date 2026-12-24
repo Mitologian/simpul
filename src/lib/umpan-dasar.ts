@@ -6,7 +6,7 @@ const POLA: [RegExp, string][] = [
   [/simpan/i, "Tersimpan"],
   [/rapikan/i, "Data dirapikan"],
   [/hapus/i, "Terhapus"],
-  [/gabungkan/i, "Profil digabung"],
+  [/gabungkan|^utamakan/i, "Profil digabung"],
   [/ganti link/i, "Link diganti"],
   [/buat link/i, "Link dibuat"],
   [/^(batal|putuskan|tidak jadi)/i, "Dibatalkan"],

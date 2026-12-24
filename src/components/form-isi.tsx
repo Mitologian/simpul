@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
 import { LABEL_KONTAK, bisaTambah, daftarPertanyaan, indeksDari, type Jawaban, type Posisi, type Pertanyaan } from "@/lib/form";
+import { jugaMitra } from "@/lib/rapikan-dasar";
 import { simpanIsian, simpanIsianPembeli } from "@/lib/publik";
 import { simpanPembeliCoach } from "@/lib/aksi-pembeli";
 import { LABEL_PEMBELI } from "@/lib/pembeli-dasar";
@@ -76,7 +77,9 @@ export function FormIsi({ token, bank, kontak, awal = {}, mode }: Props) {
       <div className="qcard">
         <div className="sub">Pertanyaan {idx + 1} dari {Q.length}</div>
         <h2 id="qh">{q.teks}</h2>
+        {q.syarat.keterangan && <p className="sub" style={{ marginTop: 0 }}>{q.syarat.keterangan}</p>}
         <Isian q={q} j={j} kontak={kontak} ubah={ubah} lanjut={lanjut} pembeli={Boolean(mode)} />
+        <IngatkanMitra q={q} j={j} />
         <span className="sp" />
         {galat.length > 0 && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600 }}>{galat.join(". ")}</p>}
         <div className="row">
@@ -89,6 +92,14 @@ export function FormIsi({ token, bank, kontak, awal = {}, mode }: Props) {
       </div>
     </>
   );
+}
+
+/** Pilihan yang sama dengan jawaban mitra: pastikan memang dibeli, bukan mitra. */
+function IngatkanMitra({ q, j }: { q: Pertanyaan; j: Jawaban }) {
+  const teks = (k: string) => (Array.isArray(j[k]) ? (j[k] as string[]) : []);
+  const sama = q.syarat.bedaDari ? teks(q.kunci).filter((x) => jugaMitra(x, teks(q.syarat.bedaDari!))) : [];
+  if (!sama.length) return null;
+  return <p role="status" className="ingat">Anda juga memilih <b>{sama.join(", ")}</b> sebagai mitra. Biarkan terpilih hanya kalau Anda memang membayar jasa itu.</p>;
 }
 
 type PropsIsian = {

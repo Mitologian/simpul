@@ -5,7 +5,7 @@
  * Tanpa revalidatePath: halaman Coach selalu dirender per permintaan, dan halaman
  * publik harus tetap menampilkan ucapan terima kasih setelah link terpakai.
  */
-import { and, count, eq, gt, isNull } from "drizzle-orm";
+import { and, count, eq, gt, isNotNull, isNull } from "drizzle-orm";
 import { catatJejak } from "./jejak";
 import { db, schema as s } from "@/db";
 import { bacaLink, bankIsian } from "./bank";
@@ -17,7 +17,8 @@ import { prosesJawab } from "./koneksi";
 import { sisiDi } from "./koneksi-dasar";
 import { ALASAN_OPTIN } from "./optin";
 import { kenalanDariToken } from "./kartu";
-import { isiYangKosong } from "./kartu-dasar";
+import { isiYangKosong, rapikanWa } from "./kartu-dasar";
+import { orangSama } from "./rapikan-dasar";
 import { buatSimpulPembeli } from "./simpul-pembeli";
 
 type Hasil = { ok: true } | { ok: false; galat: string[] };
@@ -31,6 +32,12 @@ const PESAN_LINK = {
 const MAKS_BNI_10_MENIT = 400;
 
 const depan = (n: string) => n.trim().split(/\s+/)[0];
+
+async function profilSama(nama: string, wa: string) {
+  const semua = await db.select({ id: s.profiles.id, nama: s.profiles.nama, wa: s.profiles.wa }).from(s.profiles).where(and(isNull(s.profiles.dihapusAt), isNotNull(s.profiles.wa)));
+  const ada = semua.find((p) => orangSama(p, { nama, wa }));
+  return ada ? (await db.select().from(s.profiles).where(eq(s.profiles.id, ada.id)))[0] : undefined;
+}
 
 const catatanBeda = (beda: string[]) => (beda.length ? ` Berbeda dengan catatan Anda, belum diubah: ${beda.join("; ").slice(0, 700)}.` : "");
 
@@ -68,10 +75,14 @@ export async function simpanIsian(token: string, jawaban: Jawaban): Promise<Hasi
     if (chapter) await catatChapter(chapter, kenal?.[1] ?? regionPilih);
   }
 
-  const asal = Object.fromEntries([...Object.keys(h.profil), ...Object.keys(h.data)].map((k) => [k, "isi_sendiri"]));
+  // Pertanyaan versi baru sudah membedakan pembelian dan mitra, jadi tidak perlu diperiksa lagi.
+  if (h.data.butuh) h.data.butuh_dicek = "form";
+  const asal = Object.fromEntries([...Object.keys(h.profil), ...Object.keys(h.data)].filter((k) => k !== "butuh_dicek").map((k) => [k, "isi_sendiri"]));
   const jumlah = Object.keys(asal).length;
   const kenal = prof || l.sisi ? null : await kenalanDariToken(token);
-  const [lama] = kenal?.profileId ? await db.select().from(s.profiles).where(and(eq(s.profiles.id, kenal.profileId), isNull(s.profiles.dihapusAt))) : [];
+  const dariKartu = kenal?.profileId ? await db.select().from(s.profiles).where(and(eq(s.profiles.id, kenal.profileId), isNull(s.profiles.dihapusAt))) : [];
+  // Mengisi form dua kali (nama dan nomor sama) melengkapi profil yang ada, bukan membuat profil ganda.
+  const lama = prof ? undefined : dariKartu[0] ?? (h.profil.wa ? await profilSama(h.profil.nama, h.profil.wa) : undefined);
   if (prof) {
     await db.update(s.profiles).set({
       ...h.profil,
@@ -86,13 +97,18 @@ export async function simpanIsian(token: string, jawaban: Jawaban): Promise<Hasi
   } else if (lama) {
     // Dari kartu nama dengan nomor yang sudah tercatat: hanya isi bagian yang masih kosong.
     const a = isiYangKosong(lama, h.profil), b = isiYangKosong(lama.data, h.data);
-    const baru = [...Object.keys(a.isi), ...Object.keys(b.isi)];
+    // Nomor yang sama dengan penulisan lain bukan perbedaan.
+    a.beda = a.beda.filter((x) => !x.startsWith("wa:") || rapikanWa(lama.wa ?? "") !== rapikanWa(h.profil.wa ?? ""));
+    // Isian rutin yang lama tetap dipakai, jadi tanda sudah jelas dari form ini tidak berlaku untuknya.
+    if (!("butuh" in b.isi)) delete b.isi.butuh_dicek;
+    b.beda = b.beda.filter((x) => !x.startsWith("butuh_dicek"));
+    const baru = [...Object.keys(a.isi), ...Object.keys(b.isi)].filter((x) => x !== "butuh_dicek");
     await db.update(s.profiles).set({
       ...a.isi, data: { ...lama.data, ...b.isi }, asalKolom: { ...lama.asalKolom, ...Object.fromEntries(baru.map((k) => [k, "isi_sendiri"])) },
       izinBagikan: lama.izinBagikan.length ? lama.izinBagikan : h.izinBagikan ?? [], updatedAt: new Date(),
     }).where(eq(s.profiles.id, lama.id));
-    await catatJejak({ profileId: lama.id, jenis: "profil", judul: "Mengisi data dari kartu nama", teks: `${baru.length} isian baru` });
-    await kabariCoach(`${lama.nama} mengisi profil dari kartu nama: ${baru.length} isian baru tersimpan.${catatanBeda([...a.beda, ...b.beda])}`);
+    await catatJejak({ profileId: lama.id, jenis: "profil", judul: dariKartu.length ? "Mengisi data dari kartu nama" : "Mengisi form lagi", teks: `${baru.length} isian baru` });
+    await kabariCoach(`${lama.nama} ${dariKartu.length ? "mengisi profil dari kartu nama" : "mengisi form lagi"}: ${baru.length} isian baru tersimpan.${catatanBeda([...a.beda, ...b.beda])}`);
   } else {
     const { nama, bisnis, ...lain } = h.profil;
     await db.insert(s.profiles).values({ nama, bisnis, ...lain, data: h.data, asalKolom: asal, izinBagikan: h.izinBagikan ?? [], sumber: "isi_sendiri", kenalCoach: true, kedalaman: 1 });

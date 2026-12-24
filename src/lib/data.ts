@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, ne, sql, ilike, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema as s } from "@/db";
@@ -16,12 +17,12 @@ export const JALAN = ["japri", "grup", "bertemu", "proposal"] as const;
 export type Simpul = Awaited<ReturnType<typeof daftarSimpul>>[number];
 
 /** Simpul beserta profil kedua pihak dan perantara. */
-export async function daftarSimpul(filter?: { status?: (typeof s.statusSimpul.enumValues)[number][]; id?: string; profileId?: string }) {
+export async function daftarSimpul(filter?: { status?: (typeof s.statusSimpul.enumValues)[number][]; id?: string; profileId?: string; maks?: number }) {
   const where = [];
   if (filter?.status) where.push(inArray(s.matches.status, filter.status));
   if (filter?.id) where.push(eq(s.matches.id, filter.id));
   if (filter?.profileId) where.push(or(eq(s.matches.aId, filter.profileId), eq(s.matches.bId, filter.profileId))!);
-  return db
+  const q = db
     .select({ m: s.matches, a: A, b: B, via: V })
     .from(s.matches)
     .innerJoin(A, eq(A.id, s.matches.aId))
@@ -29,6 +30,7 @@ export async function daftarSimpul(filter?: { status?: (typeof s.statusSimpul.en
     .leftJoin(V, eq(V.id, s.matches.viaId))
     .where(where.length ? and(...where) : undefined)
     .orderBy(desc(s.matches.skor), desc(s.matches.updatedAt));
+  return filter?.maks ? q.limit(filter.maks) : q;
 }
 
 /** Usulan yang ditutup sistem sebelum Coach melihatnya, terbaru dulu. */
@@ -41,11 +43,6 @@ export async function simpulDisaring(maks = 20) {
 
 export async function satuSimpul(id: string) {
   return (await daftarSimpul({ id }))[0] ?? null;
-}
-
-export async function jumlahAntrean() {
-  const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(s.matches).where(eq(s.matches.status, "antrean"));
-  return r?.n ?? 0;
 }
 
 /** 121 per minggu untuk n minggu terakhir, minggu ini paling akhir. */
@@ -65,20 +62,19 @@ export async function per121Mingguan(n: number) {
   return hasil;
 }
 
-export async function ringkasan() {
-  const [antrean, jalan, fee, mingguIni] = await Promise.all([
-    jumlahAntrean(),
-    db.select({ n: sql<number>`count(*)::int` }).from(s.matches).where(inArray(s.matches.status, [...JALAN])),
-    db
-      .select({ n: sql<number>`coalesce(sum(coalesce(${s.matches.feeRupiah}, ${s.matches.nilai} * coalesce(${s.matches.feePersen}, 10) / 100)), 0)::float` })
-      .from(s.matches)
-      .where(and(eq(s.matches.status, "deal"), or(isNull(s.matches.feeStatus), eq(s.matches.feeStatus, "belum")))),
-    db.select({ n: sql<number>`count(*)::int` }).from(s.sessions121).where(and(gte(s.sessions121.tanggal, seninIni()), ne(s.sessions121.sumber, SUMBER_UPDATE))),
-  ]);
-  return { antrean, introJalan: jalan[0]?.n ?? 0, feeBelum: fee[0]?.n ?? 0, minggu121: mingguIni[0]?.n ?? 0 };
-}
+/** Angka utama dalam satu kueri. */
+export const ringkasan = cache(async () => {
+  const minggu = db.select({ n: sql<number>`count(*)::int` }).from(s.sessions121).where(and(gte(s.sessions121.tanggal, seninIni()), ne(s.sessions121.sumber, SUMBER_UPDATE)));
+  const [r] = await db.select({
+    antrean: sql<number>`(count(*) filter (where ${s.matches.status} = 'antrean'))::int`,
+    introJalan: sql<number>`(count(*) filter (where ${inArray(s.matches.status, [...JALAN])}))::int`,
+    feeBelum: sql<number>`coalesce(sum(coalesce(${s.matches.feeRupiah}, ${s.matches.nilai} * coalesce(${s.matches.feePersen}, 10) / 100)) filter (where ${and(eq(s.matches.status, "deal"), or(isNull(s.matches.feeStatus), eq(s.matches.feeStatus, "belum")))}), 0)::float`,
+    minggu121: sql<number>`${minggu}`,
+  }).from(s.matches);
+  return r;
+});
 
-export async function jadwalMendatang(limit = 10) {
+export const jadwalMendatang = cache(async (limit = 10) => {
   return db
     .select({ j: s.schedules, p: s.profiles })
     .from(s.schedules)
@@ -86,11 +82,14 @@ export async function jadwalMendatang(limit = 10) {
     .where(and(gte(s.schedules.mulai, sql`now() - interval '2 hours'`), isNull(s.schedules.batalAt)))
     .orderBy(asc(s.schedules.mulai))
     .limit(limit);
-}
+});
+
+/** Semua simpul yang sedang berjalan. Dipakai beberapa bagian halaman utama, jadi cukup dibaca sekali. */
+export const simpulJalan = cache(() => daftarSimpul({ status: [...JALAN] }));
 
 /** Intro di tahap japri yang belum dijawab lebih dari `hari` hari. */
 export async function introMenunggu(hari = 3) {
-  const rows = await daftarSimpul({ status: ["japri"] });
+  const rows = (await simpulJalan()).filter((r) => r.m.status === "japri");
   const batas = Date.now() - hari * 864e5;
   return rows.filter((r) => (r.m.disetujuiAt?.getTime() ?? Date.now()) < batas && (r.m.jawabB === "belum" || (r.m.jawabB === "mau" && r.m.jawabA === "belum")));
 }

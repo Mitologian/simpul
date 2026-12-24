@@ -1,8 +1,11 @@
+import { Suspense } from "react";
 import Link from "next/link";
-import { ringkasan, daftarSimpul, introMenunggu, feeBelumMasuk, jadwalMendatang, chatTampil, kabarTerbaru, kolomKosong, JALAN } from "@/lib/data";
+import { wajibCoach } from "@/lib/auth";
+import { ringkasan, daftarSimpul, introMenunggu, feeBelumMasuk, jadwalMendatang, chatTampil, kabarTerbaru, kolomKosong, simpulJalan } from "@/lib/data";
 import { chatBaru, kirimPesan } from "@/lib/chat";
 import { LANGKAH_LAMA, MAKS_LAMA, jumlahLama } from "@/lib/chat-dasar";
 import { FormTanya } from "@/components/form-tanya";
+import { Rangka } from "@/components/rangka";
 import { Lompat } from "@/components/lompat";
 import { Ring } from "@/components/ikon";
 import { FEE_AKTIF } from "@/lib/fitur";
@@ -11,6 +14,8 @@ import { tgl, tglPanjang, jadwal as fmtJadwal, depan, inisial, hariIni, waUrl } 
 
 const TANYA = ["Siapa yang belum jawab intro?", "Siapa yang cocok untuk pebisnis lampu?", "Siapa yang kenal HRD di Astra?", "Target 121 minggu ini?"];
 const MAKS_MENUNGGU = 3;
+const MAKS_USULAN = 3;
+const JADWAL_SAMPING = 6;
 
 /** Halaman utama: tab Ringkasan (kabar dan yang perlu diputuskan) dan tab Chat asisten. */
 export default async function Asisten({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -25,15 +30,15 @@ export default async function Asisten({ searchParams }: { searchParams: Promise<
           <Link href="/" className={chat ? "" : "on"} aria-current={chat ? undefined : "page"}>Ringkasan</Link>
           <Link href="/?tab=chat" className={chat ? "on" : ""} aria-current={chat ? "page" : undefined}>Chat asisten</Link>
         </nav>
-        {chat ? <TabChat lama={jumlahLama(sp.lama)} /> : <TabRingkasan />}
+        <Suspense key={chat ? "chat" : "ringkasan"} fallback={<Rangka />}>{chat ? <TabChat lama={jumlahLama(sp.lama)} /> : <TabRingkasan />}</Suspense>
       </div>
-      <Samping />
+      <Suspense fallback={null}><Samping /></Suspense>
     </div>
   );
 }
 
 async function TabChat({ lama }: { lama: number }) {
-  const { tampil, adaLama } = await chatTampil(lama);
+  const [{ tampil, adaLama }] = await Promise.all([chatTampil(lama), wajibCoach()]);
   return (
     <>
       <div className="row alatchat">
@@ -58,14 +63,13 @@ async function TabChat({ lama }: { lama: number }) {
 }
 
 async function TabRingkasan() {
-  const [r, antrean, menunggu, fee, jadwal, { pagi, bni, kabar }] = await Promise.all([
-    ringkasan(), daftarSimpul({ status: ["antrean"] }), introMenunggu(), feeBelumMasuk(), jadwalMendatang(1), kabarTerbaru(),
+  const [r, top, menunggu, fee, jadwal, { pagi, bni, kabar }] = await Promise.all([
+    ringkasan(), daftarSimpul({ status: ["antrean"], maks: MAKS_USULAN }), introMenunggu(), FEE_AKTIF ? feeBelumMasuk() : [], jadwalMendatang(JADWAL_SAMPING), kabarTerbaru(), wajibCoach(),
   ]);
-  const top = antrean.slice(0, 3);
-  const n = antrean.length + menunggu.length + (FEE_AKTIF ? fee.length : 0);
+  const n = r.antrean + menunggu.length + (FEE_AKTIF ? fee.length : 0);
   const berikut = jadwal[0];
   const kosong = berikut ? kolomKosong(berikut.p) : [];
-  const sisa = [antrean.length > top.length && `${antrean.length - top.length} simpul`, menunggu.length > MAKS_MENUNGGU && `${menunggu.length - MAKS_MENUNGGU} intro`].filter(Boolean).join(" dan ");
+  const sisa = [r.antrean > top.length && `${r.antrean - top.length} simpul`, menunggu.length > MAKS_MENUNGGU && `${menunggu.length - MAKS_MENUNGGU} intro`].filter(Boolean).join(" dan ");
 
   return (
     <>
@@ -122,7 +126,7 @@ async function TabRingkasan() {
 
 /** Kolom samping di layar lebar. */
 async function Samping() {
-  const [r, jadwal, jalan] = await Promise.all([ringkasan(), jadwalMendatang(6), daftarSimpul({ status: [...JALAN] })]);
+  const [r, jadwal, jalan] = await Promise.all([ringkasan(), jadwalMendatang(JADWAL_SAMPING), simpulJalan(), wajibCoach()]);
   return (
     <aside className="aside desk">
       <div className="card">

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { ambilBerbatas } from "@/lib/ambil-berbatas";
 
 /**
  * Pemeriksaan awal: perbarui sesi Supabase dan arahkan ke /login bila belum masuk.
@@ -15,6 +16,7 @@ export async function middleware(req: NextRequest) {
 
   let res = NextResponse.next({ request: req });
   const sb = createServerClient(url, key, {
+    global: { fetch: ambilBerbatas },
     cookies: {
       getAll: () => req.cookies.getAll(),
       setAll: (list) => {
@@ -24,7 +26,9 @@ export async function middleware(req: NextRequest) {
       },
     },
   });
-  const { data } = await sb.auth.getUser();
+  const { data, error } = await sb.auth.getUser();
+  // Supabase tidak terjangkau atau terlalu lama: jangan dianggap keluar. wajibCoach() tetap memeriksa.
+  if (error?.name === "AuthRetryableFetchError") return res;
   if (!data.user) return NextResponse.redirect(new URL("/login", req.url));
   return res;
 }

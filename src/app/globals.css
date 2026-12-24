@@ -240,10 +240,12 @@ a[data-tekan],summary[data-tekan]{filter:brightness(.84);opacity:.72}
 @media (min-width:901px){.umpan{bottom:32px}}
 .garis-pindah{position:fixed;z-index:95;top:0;left:0;height:4px;width:92%;background:var(--red);box-shadow:0 0 0 1px rgba(255,255,255,.7);animation:garis 6s cubic-bezier(.05,.7,.2,1)}
 @keyframes garis{from{width:0}}
+.rangka{display:grid;gap:12px;margin-top:16px}.rangka i{display:block;height:112px;border-radius:var(--r);background:var(--bg2);animation:rangka 1.2s ease-in-out infinite alternate}.rangka i:first-child{height:72px}
+@keyframes rangka{to{opacity:.45}}
 dialog{border:0;border-radius:22px;padding:20px;max-width:min(520px,92vw);background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 .hide{display:none!important}
-@media (prefers-reduced-motion:reduce){.wv i,.fchips span{animation:none}.fc,.sw,.prog i,.drawer,.pcard,button,a.btn,.bn a,.tabs a{transition:none}.umpan span,.garis-pindah{animation:none}[data-sibuk]::before,.umpan .proses i{animation-duration:2.5s}}
+@media (prefers-reduced-motion:reduce){.wv i,.fchips span{animation:none}.fc,.sw,.prog i,.drawer,.pcard,button,a.btn,.bn a,.tabs a{transition:none}.umpan span,.garis-pindah,.rangka i{animation:none}[data-sibuk]::before,.umpan .proses i{animation-duration:2.5s}}
 .aw{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;align-items:start}
 .amain{max-width:780px;min-width:0}
 .aside{flex-direction:column;gap:12px;position:sticky;top:84px}

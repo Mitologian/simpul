@@ -1,20 +1,27 @@
 // Semua halaman Coach butuh login dan data terbaru, jadi tidak pernah dirender saat build.
 export const dynamic = "force-dynamic";
+import { Suspense } from "react";
 import Link from "next/link";
 import { wajibCoach } from "@/lib/auth";
 import { jumlahBaru } from "@/lib/dilihat";
 import { Ikon } from "@/components/ikon";
 import { Tabs, BottomNav } from "@/components/nav";
 
+const BELUM_TAHU = { coach: 0, network: 0, pembeli: 0 };
+/** Angka menu hanya pelengkap: kalau gagal dibaca, menu tetap tampil tanpa angka. */
+const angkaMenu = () => jumlahBaru().catch(() => BELUM_TAHU);
+const TabsIsi = async () => <Tabs baru={await angkaMenu()} />;
+const BottomNavIsi = async () => <BottomNav baru={await angkaMenu()} />;
+
+/** Kerangka halaman tampil begitu login terbukti. Angka di menu menyusul, supaya layar tidak menunggu database. */
 export default async function CoachLayout({ children }: { children: React.ReactNode }) {
   await wajibCoach();
-  const baru = await jumlahBaru();
   return (
     <>
       <header className="top">
         <div className="tr">
           <Link className="logo" href="/"><i>●●</i>Simpul</Link>
-          <Tabs baru={baru} />
+          <Suspense fallback={<Tabs baru={BELUM_TAHU} />}><TabsIsi /></Suspense>
           <span className="sp" />
           <Link className="btn sm desk" href="/catat" style={{ minHeight: 40 }}>● Catat 121</Link>
           <details className="menu">
@@ -31,7 +38,7 @@ export default async function CoachLayout({ children }: { children: React.ReactN
         </div>
       </header>
       <main>{children}</main>
-      <BottomNav baru={baru} />
+      <Suspense fallback={<BottomNav baru={BELUM_TAHU} />}><BottomNavIsi /></Suspense>
     </>
   );
 }

@@ -10,7 +10,9 @@ function buat(): DB {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL belum diisi. Lihat .env.example.");
   // Supabase pooler (transaction mode) tidak mendukung prepared statements.
-  return drizzle(postgres(url, { prepare: false, max: 5 }), { schema });
+  // Di Workers koneksi dibuka baru setiap permintaan, jadi hemat: sedikit koneksi (batas pooler dan CPU),
+  // tanpa kueri tambahan untuk tipe array, dan gagal cepat supaya halaman tidak menggantung 30 detik.
+  return drizzle(postgres(url, { prepare: false, max: 3, fetch_types: false, connect_timeout: 8 }), { schema });
 }
 
 /**

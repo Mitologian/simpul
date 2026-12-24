@@ -6,6 +6,8 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
+  // Jalankan dekat database (Supabase Singapura). Tanpa ini Worker bisa jalan di negara lain dan setiap kueri jadi jauh.
+  "placement": { "region": "aws:ap-southeast-1" },
   // 01.00 WIB kerja malam (bobot, riset, pencocokan); 06.30 WIB laporan pagi.
   // Variabel diisi Coach di dashboard Cloudflare; jangan dihapus saat deploy.
   "keep_vars": true,

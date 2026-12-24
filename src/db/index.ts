@@ -12,7 +12,10 @@ function buat(): DB {
   // Supabase pooler (transaction mode) tidak mendukung prepared statements.
   // Di Workers koneksi dibuka baru setiap permintaan, jadi hemat: sedikit koneksi (batas pooler dan CPU),
   // tanpa kueri tambahan untuk tipe array, dan gagal cepat supaya halaman tidak menggantung 30 detik.
-  return drizzle(postgres(url, { prepare: false, max: 3, fetch_types: false, connect_timeout: 8 }), { schema });
+  // max_pipeline 1 WAJIB: pooler Supabase (Supavisor sebelum 2.10, port 6543) tidak pernah menjawab kueri yang dikirim
+  // menyusul di koneksi yang masih sibuk, jadi halaman dengan kueri lebih banyak dari koneksinya menggantung selamanya.
+  // query_timeout: kalau database tetap diam, halaman menampilkan galat dan tombol Coba lagi, bukan berputar terus.
+  return drizzle(postgres(url, { prepare: false, max: 4, max_pipeline: 1, fetch_types: false, connect_timeout: 8, query_timeout: 12 }), { schema });
 }
 
 /**

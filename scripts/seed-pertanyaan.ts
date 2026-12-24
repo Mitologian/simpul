@@ -4,7 +4,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import * as schema from "../src/db/schema";
 import { FORM_DASAR } from "../src/lib/form";
 
-const sql = postgres(process.env.DATABASE_URL!, { prepare: false });
+const sql = postgres(process.env.DATABASE_URL!, { prepare: false, max_pipeline: 1 });
 const db = drizzle(sql, { schema });
 
 async function main() {

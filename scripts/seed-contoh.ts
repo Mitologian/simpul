@@ -11,7 +11,7 @@ if (!/localhost|127\.0\.0\.1/.test(url)) {
   console.error("Hanya untuk database lokal. DATABASE_URL bukan localhost.");
   process.exit(1);
 }
-const sql = postgres(url, { prepare: false });
+const sql = postgres(url, { prepare: false, max_pipeline: 1 });
 const db = drizzle(sql);
 
 type P = typeof s.profiles.$inferInsert & { k: string };

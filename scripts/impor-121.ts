@@ -27,7 +27,7 @@ async function ambil(): Promise<Data121> {
 
 async function main() {
   const data = await ambil();
-  const conn = postgres(process.env.DATABASE_URL!, { prepare: false });
+  const conn = postgres(process.env.DATABASE_URL!, { prepare: false, max_pipeline: 1 });
   const db = drizzle(conn);
   const id = new Map<string, string>();
   for (const p of petakanProfil(data)) {

@@ -32,6 +32,12 @@ describe("rutin dibeli atau mitra", () => {
     expect(butuhRagu(h).map((x) => [x.item, x.kuat])).toEqual([["Rekrutmen", true], ["Asuransi", false]]);
     expect(butuhRagu({ ...h, data: { ...h.data, butuh_dicek: "coach" } })).toEqual([]);
   });
+  it("perusahaan outing yang menulis rekrutmen ditandai, kecuali timnya besar", () => {
+    const outing = o("Hastomo", { subIndustri: "Event organizer", produk: "Outing perusahaan", data: { butuh: ["Rekrutmen", "Logistik"] } });
+    expect(butuhRagu(outing).map((x) => x.item)).toEqual(["Rekrutmen"]);
+    expect(butuhRagu({ ...outing, data: { ...outing.data, tim: "Lebih dari 100" } })).toEqual([]);
+    expect(terapkanButuh(outing, { Rekrutmen: "hapus" })).toEqual({ mitraSearah: null, butuh: ["Logistik"] });
+  });
   it("yang juga mitra tidak dijadikan bukti kebutuhan sebelum dicek", () => {
     const r = o("Rina", { subIndustri: "Rekrutmen", produk: "Rekrutmen" });
     const kebutuhan = (b: ProfilCocok) => cariBukti(r, b).some((x) => x.jalur === "kebutuhan");

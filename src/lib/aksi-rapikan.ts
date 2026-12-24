@@ -29,9 +29,9 @@ export async function bukanGanda(f: FormData) {
   revalidatePath("/network/rapikan");
 }
 
-const ARTI: Record<PilihanButuh, string> = { mitra: "mitra, bukan pembeli", beli: "memang rutin dibeli", keduanya: "rutin dibeli dan juga mitra" };
+const ARTI: Record<PilihanButuh, string> = { mitra: "mitra, bukan pembeli", beli: "memang rutin dibeli", keduanya: "rutin dibeli dan juga mitra", hapus: "dihapus, bukan kebutuhan rutin" };
 
-/** Simpan keputusan Coach soal isian "rutin dibeli" satu orang. Yang dipilih "Nanti" dibiarkan dan tetap tampil. */
+/** Simpan keputusan Coach soal isian "rutin dibeli" satu orang. Yang belum dipilih dibiarkan dan tetap tampil. */
 export async function simpanButuh(f: FormData) {
   await wajibCoach();
   const id = uuid(f, "id");

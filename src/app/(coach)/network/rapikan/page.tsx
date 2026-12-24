@@ -20,7 +20,7 @@ export default async function Rapikan({ searchParams }: { searchParams: Promise<
       {ganda.map((g) => <KartuGanda key={g.a.id + g.b.id} g={g} />)}
 
       <h2 style={{ marginTop: 28 }}>Rutin dibeli, atau maksudnya mitra? ({ragu.length} orang)</h2>
-      <p className="sub">Isian ini diambil dari pertanyaan &quot;rutin butuh&quot; yang lama. Pilih arti sebenarnya, supaya mitra tidak diusulkan sebagai pembeli.</p>
+      <p className="sub">Isian ini diambil dari pertanyaan &quot;rutin butuh&quot; yang lama. Pilih arti sebenarnya, supaya mitra tidak diusulkan sebagai pembeli. Yang belum yakin biarkan kosong.</p>
       {ragu.length === 0 && <p className="sub">Semua sudah jelas.</p>}
       {ragu.map((x) => <KartuButuh key={x.p.id} {...x} />)}
 
@@ -69,7 +69,7 @@ function KartuGanda({ g: { a, b, sebab } }: { g: Ganda<P> }) {
   );
 }
 
-const PILIHAN = [["mitra", "Mitra"], ["beli", "Rutin beli"], ["keduanya", "Keduanya"], ["", "Nanti"]] as const;
+const PILIHAN = [["mitra", "Mitra"], ["beli", "Rutin beli"], ["keduanya", "Keduanya"], ["hapus", "Hapus"]] as const;
 
 function KartuButuh({ p, ragu }: { p: P; ragu: ButuhRagu[] }) {
   const tanya = `Halo ${depan(p.nama)}, di form Simpul Anda memilih ${ragu.map((r) => r.item).join(", ")}. Maksudnya Anda rutin membeli jasa itu, atau mereka mitra yang bisa saling merujuk klien dengan Anda?`;
@@ -82,7 +82,7 @@ function KartuButuh({ p, ragu }: { p: P; ragu: ButuhRagu[] }) {
         <fieldset key={r.item} className="pilbutuh">
           <legend><b>{r.item}</b> <span className="sub">{r.sebab}</span></legend>
           <div className="opsi">
-            {PILIHAN.map(([v, l]) => <label key={l}><input type="radio" name={`x:${r.item}`} value={v} defaultChecked={v === (r.kuat ? "mitra" : "")} />{l}</label>)}
+            {PILIHAN.map(([v, l]) => <label key={l}><input type="radio" name={`x:${r.item}`} value={v} defaultChecked={r.kuat && v === "mitra"} />{l}</label>)}
           </div>
         </fieldset>
       ))}

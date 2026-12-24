@@ -51,6 +51,10 @@ export function jugaMitra(item: string, mitra: string[]) {
   return mitra.some((m) => m.toLowerCase() === item.toLowerCase() || temu(x, layananDari(m)));
 }
 
+/** Dibeli sesekali per proyek. Rutin hanya masuk akal untuk perusahaan dengan tim besar. */
+const JARANG_RUTIN = new Set(["rekrutmen", "training", "coaching", "kontraktor", "furnitur", "desain_interior", "eo"]);
+const timBesar = (p: ProfilCocok) => ["21 sampai 100", "Lebih dari 100"].includes(String(p.data?.tim ?? ""));
+
 export type ButuhRagu = { item: string; sebab: string; /** Tandanya jelas, jadi "mitra" jadi saran awal. */ kuat: boolean };
 
 /** Isian "rutin dibeli" yang mungkin maksudnya mitra. Kosong kalau sudah dicek Coach atau diisi lewat pertanyaan versi baru. */
@@ -63,14 +67,15 @@ export function butuhRagu(p: ProfilCocok): ButuhRagu[] {
     if (temu(x, utama)) return [{ item, kuat: true, sebab: "sama dengan bidangnya sendiri" }];
     if ([...x].some((k) => [...utama].some((u) => PEREKOMENDASI[k]?.includes(u) || PEREKOMENDASI[u]?.includes(k)))) return [{ item, kuat: false, sebab: "bidangnya biasa saling merujuk" }];
     const s = SITUASI_BERSAMA.find((z) => z.layanan.some((k) => x.has(k)) && z.layanan.some((k) => utama.has(k)));
-    return s ? [{ item, kuat: false, sebab: `biasa melayani klien yang sama saat ${s.nama}` }] : [];
+    if (s) return [{ item, kuat: false, sebab: `biasa melayani klien yang sama saat ${s.nama}` }];
+    return !timBesar(p) && [...x].some((k) => JARANG_RUTIN.has(k)) ? [{ item, kuat: false, sebab: "jarang dibeli rutin, kecuali oleh perusahaan bertim besar" }] : [];
   });
 }
 
-export type PilihanButuh = "mitra" | "beli" | "keduanya";
+export type PilihanButuh = "mitra" | "beli" | "keduanya" | "hapus";
 /** Terapkan keputusan Coach. Isian yang tidak disebut tidak berubah. */
 export function terapkanButuh(p: { mitraSearah: string | null; data: Record<string, unknown> }, pilihan: Record<string, PilihanButuh>) {
   const butuh = daftar(p.data.butuh), mitra = daftar(p.mitraSearah);
   for (const item of butuh) if (["mitra", "keduanya"].includes(pilihan[item]) && !mitra.some((m) => m.toLowerCase() === item.toLowerCase())) mitra.push(item);
-  return { mitraSearah: mitra.join(", ") || null, butuh: butuh.filter((x) => pilihan[x] !== "mitra") };
+  return { mitraSearah: mitra.join(", ") || null, butuh: butuh.filter((x) => pilihan[x] !== "mitra" && pilihan[x] !== "hapus") };
 }

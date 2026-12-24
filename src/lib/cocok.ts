@@ -127,10 +127,10 @@ function yangDicari(p: ProfilCocok) {
  */
 export type BuktiCocok = { jalur: Jalur; kuat: number; judul: string; ringkas: string; isi: string; gali?: boolean };
 
-/** Rutin dibeli. Yang juga ditulis sebagai mitra tidak dihitung sebagai kebutuhan sampai dicek, karena sering salah paham. */
+/** Rutin dibeli. Yang juga ditulis sebagai mitra, atau bidangnya sendiri, tidak dihitung sebagai kebutuhan sampai dicek, karena sering salah paham. */
 function butuhPasti(p: ProfilCocok) {
   const x = layananDari(isian(p, "butuh"));
-  if (!p.data?.butuh_dicek) for (const k of layananDari(p.mitraSearah ?? "")) x.delete(k);
+  if (!p.data?.butuh_dicek) for (const k of [...layananDari(p.mitraSearah ?? ""), ...layananUtama(p)]) x.delete(k);
   return x;
 }
 

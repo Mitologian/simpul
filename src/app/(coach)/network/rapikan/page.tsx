@@ -31,7 +31,7 @@ export default async function Rapikan({ searchParams }: { searchParams: Promise<
           {lain.map((p) => (
             <details key={p.id} className="lainbutuh">
               <summary><b>{p.nama}</b> <span className="sub">{(p.data.butuh as string[]).join(", ")}</span></summary>
-              <KartuButuh p={p} ragu={(p.data.butuh as string[]).map((item) => ({ item, sebab: "", kuat: false }))} />
+              <KartuButuh p={p} ragu={(p.data.butuh as string[]).map((item) => ({ item, sebab: "" }))} />
             </details>
           ))}
         </details>
@@ -82,7 +82,7 @@ function KartuButuh({ p, ragu }: { p: P; ragu: ButuhRagu[] }) {
         <fieldset key={r.item} className="pilbutuh">
           <legend><b>{r.item}</b> <span className="sub">{r.sebab}</span></legend>
           <div className="opsi">
-            {PILIHAN.map(([v, l]) => <label key={l}><input type="radio" name={`x:${r.item}`} value={v} defaultChecked={r.kuat && v === "mitra"} />{l}</label>)}
+            {PILIHAN.map(([v, l]) => <label key={l}><input type="radio" name={`x:${r.item}`} value={v} defaultChecked={v === r.saran} />{l}</label>)}
           </div>
         </fieldset>
       ))}

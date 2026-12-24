@@ -29,7 +29,7 @@ describe("profil ganda", () => {
 describe("rutin dibeli atau mitra", () => {
   const h = o("Hastomo", { subIndustri: "Training", mitraSearah: "Rekrutmen", data: { butuh: ["Rekrutmen", "Percetakan", "Asuransi"] } });
   it("menandai yang mungkin mitra, dan membiarkan yang jelas pembelian", () => {
-    expect(butuhRagu(h).map((x) => [x.item, x.kuat])).toEqual([["Rekrutmen", true], ["Asuransi", false]]);
+    expect(butuhRagu(h).map((x) => [x.item, x.saran])).toEqual([["Rekrutmen", "mitra"], ["Asuransi", undefined]]);
     expect(butuhRagu({ ...h, data: { ...h.data, butuh_dicek: "coach" } })).toEqual([]);
   });
   it("perusahaan outing yang menulis rekrutmen ditandai, kecuali timnya besar", () => {
@@ -37,6 +37,10 @@ describe("rutin dibeli atau mitra", () => {
     expect(butuhRagu(outing).map((x) => x.item)).toEqual(["Rekrutmen"]);
     expect(butuhRagu({ ...outing, data: { ...outing.data, tim: "Lebih dari 100" } })).toEqual([]);
     expect(terapkanButuh(outing, { Rekrutmen: "hapus" })).toEqual({ mitraSearah: null, butuh: ["Logistik"] });
+  });
+  it("memilih bidangnya sendiri disarankan dihapus, walaupun juga ditulis sebagai mitra", () => {
+    const x = o("Joni", { subIndustri: "Furnitur", mitraSearah: "Furnitur", data: { butuh: ["Furnitur & interior"] } });
+    expect(butuhRagu(x)).toMatchObject([{ item: "Furnitur & interior", saran: "hapus" }]);
   });
   it("yang juga mitra tidak dijadikan bukti kebutuhan sebelum dicek", () => {
     const r = o("Rina", { subIndustri: "Rekrutmen", produk: "Rekrutmen" });

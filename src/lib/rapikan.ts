@@ -14,7 +14,7 @@ export async function bacaRapikan() {
   const [profil, bukan] = await Promise.all([db.select().from(s.profiles).where(isNull(s.profiles.dihapusAt)).orderBy(desc(s.profiles.createdAt)), bacaBukanGanda()]);
   const isiButuh = profil.filter((p) => Array.isArray(p.data?.butuh) && p.data.butuh.length > 0);
   const ragu = isiButuh.map((p) => ({ p, ragu: butuhRagu(p) })).filter((x) => x.ragu.length)
-    .sort((x, y) => Number(y.ragu.some((r) => r.kuat)) - Number(x.ragu.some((r) => r.kuat)));
+    .sort((x, y) => Number(y.ragu.some((r) => r.saran)) - Number(x.ragu.some((r) => r.saran)));
   const idRagu = new Set(ragu.map((x) => x.p.id));
   return { ganda: cariGanda(profil, bukan), ragu, lain: isiButuh.filter((p) => !idRagu.has(p.id)) };
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { profilRingkas, rapikanPeluang } from "../src/lib/peluang-dasar";
+import { profilRingkas, rapikanPeluang, susunPeluang } from "../src/lib/peluang-dasar";
+import { USULAN_LAMA } from "../src/lib/tahap-peluang";
 
 describe("peluang", () => {
   it("menyaring keluaran AI", () => {
@@ -60,5 +61,28 @@ describe("catat 121: janji dan bekal", () => {
     expect(tahapVCP(3, true).kode).toBe("P");
     expect(rapikanBekal({ pertanyaan: ["a", "b", "c", "d"], tujuan: "x" })?.pertanyaan).toHaveLength(3);
     expect(rapikanBekal({})).toBeNull();
+  });
+});
+
+describe("menyegarkan peluang setelah data berubah", () => {
+  const h = (produk: string) => ({ i: 0, jenis: "jual" as const, produk, alasan: "a", langkah: "", skor: 70 });
+  const x = (id: string, produk: string, status = "baru", catatan: string | null = null) => ({ id, produk, status, catatan });
+  it("memperbarui yang masih relevan, menarik yang tidak, dan menambah yang baru", () => {
+    const r = susunPeluang([x("1", "Team Synergy"), x("2", "Rekrutmen Lakon")], [h("team synergy"), h("Relational Day 1")]);
+    expect(r.ubah.map((u) => u.id)).toEqual(["1"]);
+    expect(r.tarik).toEqual(["2"]);
+    expect(r.tambah.map((t) => t.produk)).toEqual(["Relational Day 1"]);
+  });
+  it("tidak menyentuh keputusan Coach", () => {
+    const r = susunPeluang([x("1", "A", "ditawarkan"), x("2", "B", "dilewati", "Terlalu kecil"), x("3", "C", "berhasil")], [h("A"), h("B")]);
+    expect(r).toEqual({ ubah: [], tambah: [], tarik: [] });
+  });
+  it("menghidupkan lagi yang dulu ditarik sistem", () => {
+    expect(susunPeluang([x("1", "A", "dilewati", USULAN_LAMA)], [h("A")]).ubah.map((u) => u.id)).toEqual(["1"]);
+  });
+  it("isian yang mungkin maksudnya mitra tidak dibaca AI sebagai kebutuhan", () => {
+    const p = { nama: "Has", bisnis: "Outing", subIndustri: "Event organizer", data: { butuh: ["Rekrutmen", "Asuransi"] } };
+    expect(profilRingkas(p).butuh).toBe("Asuransi");
+    expect(profilRingkas({ ...p, data: { ...p.data, butuh_dicek: "coach" } }).butuh).toBe("Rekrutmen, Asuransi");
   });
 });

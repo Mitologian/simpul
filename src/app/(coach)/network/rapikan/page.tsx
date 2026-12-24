@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { wajibCoach } from "@/lib/auth";
+import { SegarkanAI } from "@/components/segarkan-ai";
+import { aiAktif } from "@/lib/ai";
+import { sisaBelumDinilai } from "@/lib/peluang";
 import { bacaRapikan } from "@/lib/rapikan";
 import { bukanGanda, gabungGanda, simpanButuh } from "@/lib/aksi-rapikan";
 import { depan, jadwal, waUrl } from "@/lib/format";
@@ -8,7 +11,7 @@ import type { ButuhRagu, Ganda } from "@/lib/rapikan-dasar";
 type P = Awaited<ReturnType<typeof bacaRapikan>>["lain"][number];
 
 export default async function Rapikan({ searchParams }: { searchParams: Promise<{ galat?: string }> }) {
-  const [{ ganda, ragu, lain }, sp] = await Promise.all([bacaRapikan(), searchParams, wajibCoach()]);
+  const [{ ganda, ragu, lain }, sp, sisa] = await Promise.all([bacaRapikan(), searchParams, sisaBelumDinilai(), wajibCoach()]);
   return (
     <div style={{ maxWidth: 680 }}>
       <Link href="/network" className="small">← Network</Link>
@@ -36,6 +39,10 @@ export default async function Rapikan({ searchParams }: { searchParams: Promise<
           ))}
         </details>
       )}
+
+      <h2 style={{ marginTop: 28 }}>Sudah selesai merapikan?</h2>
+      <p className="sub">Hitung ulang usulan antar network dan peluang untuk Coach dengan data terbaru. Yang sudah Coach putuskan tidak berubah.</p>
+      <SegarkanAI aktif={aiAktif()} sisa={sisa} />
     </div>
   );
 }

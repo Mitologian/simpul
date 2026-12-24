@@ -1,12 +1,12 @@
 import "server-only";
-import { PELUANG_AKTIF, type Kabar } from "./tahap-peluang";
+import { PELUANG_AKTIF, USULAN_LAMA, type Kabar } from "./tahap-peluang";
 import { hariIni } from "./format";
 import { intiSesi, SUMBER_UPDATE } from "./sesi-dasar";
-import { and, asc, desc, eq, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { bacaJSON, tanya } from "./ai";
 import { BRIEF_COACH } from "./brief-coach";
-import { profilRingkas, promptPeluang, rapikanPeluang, teksKeputusan } from "./peluang-dasar";
+import { profilRingkas, promptPeluang, rapikanPeluang, susunPeluang, teksKeputusan } from "./peluang-dasar";
 import { PANDUAN_PELUANG } from "./panduan-peluang";
 import { PENGETAHUAN_BAWAAN } from "./pengetahuan-dasar";
 
@@ -42,21 +42,21 @@ async function sesiTerakhir(ids: string[]) {
 
 async function keputusanTerbaru(n = 20) {
   const rows = await db.select({ x: s.peluang, p: s.profiles }).from(s.peluang).innerJoin(s.profiles, eq(s.profiles.id, s.peluang.profileId))
-    .where(sql`${s.peluang.status} in ('dikejar', 'ditawarkan', 'berhasil', 'gagal', 'dilewati')`).orderBy(desc(s.peluang.updatedAt)).limit(n);
+    .where(sql`${s.peluang.status} in ('dikejar', 'ditawarkan', 'berhasil', 'gagal', 'dilewati') and ${s.peluang.catatan} is distinct from ${USULAN_LAMA}`).orderBy(desc(s.peluang.updatedAt)).limit(n);
   return teksKeputusan(rows.map(({ x, p }) => ({ status: x.status, catatan: x.catatan, penjelasan: x.penjelasan, produk: x.produk, jenis: x.jenis, nama: p.nama, bisnis: p.bisnis, industri: p.industri })));
 }
 
 /**
  * Nilai profil yang belum pernah dinilai atau berubah sejak dinilai, per kelompok 12.
- * Profil yang sudah punya peluang aktif tidak diberi peluang ganda dengan produk sama.
+ * Usulan yang belum diputuskan ikut diperbarui; yang tidak muncul lagi masuk arsip. Keputusan Coach tidak disentuh.
  */
-export async function cariPeluang(batas = 36): Promise<{ dinilai: number; baru: number; galat?: string }> {
+export async function cariPeluang(batas = 36): Promise<{ dinilai: number; baru: number; ditarik: number; galat?: string }> {
   const [brief, panduan, pengetahuan, keputusan] = await Promise.all([bacaBrief(), bacaPanduan(), bacaPengetahuan(), keputusanTerbaru()]);
   const sistem = promptPeluang(brief.teks, { panduan: panduan.teks, pengetahuan: pengetahuan.teks, keputusan });
   const calon = await db.select().from(s.profiles)
     .where(and(isNull(s.profiles.dihapusAt), or(isNull(s.profiles.peluangCekAt), sql`${s.profiles.updatedAt} > ${s.profiles.peluangCekAt}`)))
     .orderBy(desc(s.profiles.updatedAt)).limit(Math.min(120, Math.max(1, batas)));
-  let baru = 0, dinilai = 0;
+  let baru = 0, dinilai = 0, ditarik = 0;
   for (let k = 0; k < calon.length; k += 12) {
     const grup = calon.slice(k, k + 12);
     const sesi = await sesiTerakhir(grup.map((p) => p.id));
@@ -66,23 +66,29 @@ export async function cariPeluang(batas = 36): Promise<{ dinilai: number; baru: 
       j = await tanya({ sistem, riwayat: [{ peran: "coach", isi: `Profil:\n${daftar}\n\nBalas dengan JSON saja.` }], json: true });
     } catch (e) {
       console.error("peluang", e);
-      return { dinilai, baru, galat: "AI gagal menjawab. Coba lagi nanti." };
+      return { dinilai, baru, ditarik, galat: "AI gagal menjawab. Coba lagi nanti." };
     }
-    if (!j) return { dinilai, baru, galat: "Asisten AI belum aktif." };
-    const hasil = rapikanPeluang(bacaJSON(j.teks), grup.length);
-    const ada = await db.select({ profileId: s.peluang.profileId, produk: s.peluang.produk }).from(s.peluang).where(sql`${s.peluang.profileId} in ${grup.map((p) => p.id)}`);
-    const sudah = new Set(ada.map((x) => `${x.profileId}|${x.produk.toLowerCase()}`));
-    for (const h of hasil) {
-      const p = grup[h.i];
-      if (sudah.has(`${p.id}|${h.produk.toLowerCase()}`)) continue;
-      await db.insert(s.peluang).values({ profileId: p.id, jenis: h.jenis, produk: h.produk, alasan: h.alasan, langkah: h.langkah || null, skor: h.skor });
-      baru++;
+    if (!j) return { dinilai, baru, ditarik, galat: "Asisten AI belum aktif." };
+    const isi = bacaJSON<{ peluang?: unknown }>(j.teks);
+    // Jawaban yang tidak terbaca bukan berarti tidak ada peluang, jadi usulan lama jangan ditarik.
+    if (!Array.isArray(isi?.peluang)) return { dinilai, baru, ditarik, galat: "Jawaban AI tidak terbaca. Coba lagi nanti." };
+    const hasil = rapikanPeluang(isi, grup.length);
+    const ada = await db.select().from(s.peluang).where(sql`${s.peluang.profileId} in ${grup.map((p) => p.id)}`);
+    for (const [i, p] of grup.entries()) {
+      const r = susunPeluang(ada.filter((x) => x.profileId === p.id), hasil.filter((h) => h.i === i));
+      const nilai = (h: (typeof hasil)[number]) => ({ jenis: h.jenis, produk: h.produk, alasan: h.alasan, langkah: h.langkah || null, skor: h.skor });
+      // Coach bisa saja memutuskan selagi AI bekerja, jadi statusnya diperiksa lagi saat menyimpan.
+      const belumDiputuskan = or(eq(s.peluang.status, "baru"), and(eq(s.peluang.status, "dilewati"), eq(s.peluang.catatan, USULAN_LAMA)));
+      for (const { id, h } of r.ubah) await db.update(s.peluang).set({ ...nilai(h), status: "baru", catatan: null }).where(and(eq(s.peluang.id, id), belumDiputuskan));
+      if (r.tarik.length) ditarik += (await db.update(s.peluang).set({ status: "dilewati", catatan: USULAN_LAMA, updatedAt: new Date() }).where(and(inArray(s.peluang.id, r.tarik), eq(s.peluang.status, "baru"))).returning({ id: s.peluang.id })).length;
+      if (r.tambah.length) await db.insert(s.peluang).values(r.tambah.map((h) => ({ profileId: p.id, ...nilai(h) })));
+      baru += r.tambah.length;
     }
     // Tanpa mengubah updated_at, supaya tidak dinilai ulang terus.
     await db.update(s.profiles).set({ peluangCekAt: sql`greatest(now(), ${s.profiles.updatedAt})` }).where(sql`${s.profiles.id} in ${grup.map((p) => p.id)}`);
     dinilai += grup.length;
   }
-  return { dinilai, baru };
+  return { dinilai, baru, ditarik };
 }
 
 export async function daftarPeluang(status: string[] = PELUANG_AKTIF, limit = 200) {

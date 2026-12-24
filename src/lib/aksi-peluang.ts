@@ -1,12 +1,12 @@
 "use server";
 import { and, desc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { db, schema as s } from "@/db";
 import { wajibCoach } from "./auth";
 import { hariIni } from "./format";
 import { catatJejak } from "./jejak";
-import { cariPeluang } from "./peluang";
+import { cariPeluang, sisaBelumDinilai } from "./peluang";
+import { jalankanPencocokan, perbaruiBobot } from "./pencocokan";
 import { geserHari } from "./rujukan";
 import { STATUS_PELUANG, tahapPeluang } from "./tahap-peluang";
 
@@ -43,9 +43,16 @@ export async function simpanPenjelasan(id: string, form: FormData) {
   revalidatePath("/", "layout");
 }
 
-export async function cariPeluangSekarang() {
+/** Langkah 1 tombol Segarkan rekomendasi: usulan antar network dinilai ulang dengan data terbaru. */
+export async function segarkanSimpul() {
   await wajibCoach();
-  const h = await cariPeluang(36);
-  revalidatePath("/simpul");
-  redirect(`/simpul?cari=${h.baru}:${h.dinilai}${h.galat ? `:${encodeURIComponent(h.galat)}` : ""}`);
+  await perbaruiBobot();
+  return jalankanPencocokan();
+}
+
+/** Langkah 2, diulang tombolnya sampai habis: satu kelompok profil per panggilan supaya setiap permintaan singkat. */
+export async function segarkanPeluang() {
+  await wajibCoach();
+  const h = await cariPeluang(12);
+  return { ...h, sisa: await sisaBelumDinilai() };
 }

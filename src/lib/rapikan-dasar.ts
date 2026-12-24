@@ -2,7 +2,7 @@
  * Rapikan data Network: menemukan profil ganda dan jawaban "rutin dibeli" yang kemungkinan maksudnya mitra.
  * Fungsi murni supaya bisa diuji. Tidak ada yang diubah otomatis, Coach yang memutuskan.
  */
-import { layananUtama, sudahDicek, type ProfilCocok } from "./cocok";
+import { layananUtama, sudahDicek } from "./cocok";
 import { PEREKOMENDASI, SITUASI_BERSAMA, layananDari } from "./konsep-bisnis";
 import { rapikanWa } from "./kartu-dasar";
 
@@ -53,12 +53,13 @@ export function jugaMitra(item: string, mitra: string[]) {
 
 /** Dibeli sesekali per proyek. Rutin hanya masuk akal untuk perusahaan dengan tim besar. */
 const JARANG_RUTIN = new Set(["rekrutmen", "training", "coaching", "kontraktor", "furnitur", "desain_interior", "eo"]);
-const timBesar = (p: ProfilCocok) => ["21 sampai 100", "Lebih dari 100"].includes(String(p.data?.tim ?? ""));
+type Isian = Parameters<typeof layananUtama>[0] & { mitraSearah?: string | null; data?: Record<string, unknown> | null };
+const timBesar = (p: Isian) => ["21 sampai 100", "Lebih dari 100"].includes(String(p.data?.tim ?? ""));
 
 export type ButuhRagu = { item: string; sebab: string; /** Tandanya jelas, jadi pilihan ini sudah terpilih di awal. */ saran?: PilihanButuh };
 
 /** Isian "rutin dibeli" yang mungkin maksudnya mitra. Kosong kalau sudah dicek Coach atau diisi lewat pertanyaan versi baru. */
-export function butuhRagu(p: ProfilCocok): ButuhRagu[] {
+export function butuhRagu(p: Isian): ButuhRagu[] {
   if (sudahDicek(p)) return [];
   const mitra = daftar(p.mitraSearah), utama = layananUtama(p);
   return daftar(p.data?.butuh).flatMap((item): ButuhRagu[] => {

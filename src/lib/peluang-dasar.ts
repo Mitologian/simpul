@@ -1,4 +1,7 @@
 import { ATURAN_JEDA_FEE } from "./fitur";
+import { butuhRagu } from "./rapikan-dasar";
+import { USULAN_LAMA } from "./tahap-peluang";
+
 /** Bagian murni pencari peluang Coach (tanpa database), supaya mudah dites. */
 export const JENIS_PELUANG = { jual: "Jual ke dia", kolaborasi: "Kolaborasi", referral: "Pembuka pintu" } as const;
 export type JenisPeluang = keyof typeof JENIS_PELUANG;
@@ -22,13 +25,16 @@ export function sesiRingkas(x: Sesi121Ringkas) {
 }
 
 /** Ringkasan profil untuk AI: hanya yang relevan, tanpa nomor WA atau email. */
-export function profilRingkas(p: { nama: string; bisnis: string; industri?: string | null; subIndustri?: string | null; produk?: string | null; pembeliIdeal?: string | null; sedangMencari?: string | null; kota?: string | null; klien?: boolean; kedalaman?: number | null; data?: unknown }, sesi?: Sesi121Ringkas | null) {
+export function profilRingkas(p: { nama: string; bisnis: string; industri?: string | null; subIndustri?: string | null; produk?: string | null; mitraSearah?: string | null; pembeliIdeal?: string | null; sedangMencari?: string | null; kota?: string | null; klien?: boolean; kedalaman?: number | null; data?: unknown }, sesi?: Sesi121Ringkas | null) {
   const d = (p.data ?? {}) as Record<string, unknown>;
   const ambil = (k: string) => { const v = d[k]; return Array.isArray(v) ? v.join(", ") : typeof v === "string" ? v : ""; };
+  // Isian yang mungkin maksudnya mitra tidak dibaca sebagai kebutuhan sampai jelas.
+  const ragu = new Set(butuhRagu({ ...p, data: d }).map((x) => x.item));
+  const butuh = ambil("butuh").split(",").map((x) => x.trim()).filter((x) => x && !ragu.has(x)).join(", ");
   const o: Record<string, string> = {
     nama: p.nama, bisnis: p.bisnis, industri: [p.industri, p.subIndustri].filter(Boolean).join(" / "), produk: p.produk ?? "",
     pembeli: p.pembeliIdeal ?? "", mencari: p.sedangMencari ?? "", kota: p.kota ?? "", jabatan: ambil("jabatan"), tim: ambil("tim"),
-    butuh: ambil("butuh"), dicari: ambil("dicari"), market_baru: ambil("market_baru"), punya_akses: [ambil("kenal"), ambil("siapaDikenal")].filter(Boolean).join(", "), masalah: ambil("masalah"), tanda_butuh: ambil("triggerWords"), referral_bagus: ambil("goodReferral") || ambil("good"),
+    butuh, mitra_searah: p.mitraSearah ?? "", dicari: ambil("dicari"), market_baru: ambil("market_baru"), punya_akses: [ambil("kenal"), ambil("siapaDikenal")].filter(Boolean).join(", "), masalah: ambil("masalah"), tanda_butuh: ambil("triggerWords"), referral_bagus: ambil("goodReferral") || ambil("good"),
     chapter: ambil("chapter") ? `BNI ${ambil("chapter").replace(/^BNI\s+/i, "")}` : "", status: p.klien ? "sudah klien Coach" : "",
     hubungan: p.kedalaman == null ? "" : (HUBUNGAN[p.kedalaman] ?? ""),
   };
@@ -39,6 +45,23 @@ export function profilRingkas(p: { nama: string; bisnis: string; industri?: stri
 }
 
 export type Keputusan = { status: string; catatan: string | null; penjelasan?: string | null; produk: string; jenis: string; nama: string; bisnis: string; industri: string | null };
+
+/**
+ * Cocokkan hasil AI terbaru dengan peluang yang sudah tercatat untuk orang yang sama.
+ * Yang belum diputuskan Coach diperbarui atau ditarik; yang sudah diputuskan tidak disentuh.
+ */
+export function susunPeluang<T extends { id: string; produk: string; status: string; catatan: string | null }>(ada: T[], hasil: PeluangAI[]) {
+  const lama = (x: T) => x.status === "baru" || (x.status === "dilewati" && x.catatan === USULAN_LAMA);
+  const sama = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  const ubah: { id: string; h: PeluangAI }[] = [], tambah: PeluangAI[] = [];
+  for (const h of hasil) {
+    const x = ada.filter((r) => sama(r.produk, h.produk));
+    if (!x.length) tambah.push(h);
+    else if (x.every(lama)) ubah.push({ id: x[0].id, h });
+  }
+  const dipakai = new Set(ubah.map((x) => x.id));
+  return { ubah, tambah, tarik: ada.filter((x) => x.status === "baru" && !dipakai.has(x.id)).map((x) => x.id) };
+}
 
 /** Contoh keputusan Coach terbaru, supaya AI belajar seleranya. */
 export function teksKeputusan(k: Keputusan[]) {

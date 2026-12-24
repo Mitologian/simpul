@@ -10,6 +10,8 @@ export const LABEL_PELUANG: Record<StatusPeluang, string> = {
 };
 
 export const ALASAN_LEWATI = ["Terlalu kecil", "Bukan pengambil keputusan", "Produk tidak pas", "Hubungan belum dekat", "Data salah"];
+/** Usulan yang belum diputuskan lalu tidak muncul lagi setelah data orangnya berubah. Bukan penilaian Coach, jadi tidak dipelajari AI. */
+export const USULAN_LAMA = "Data berubah, usulan diperbarui";
 export const ALASAN_LOSS = ["Belum butuh", "Harga atau anggaran", "Pilih yang lain", "Waktunya belum pas", "Tidak ada kabar"];
 
 /** Status lama ikut terbaca: "dikejar", dan alasan lewati "Sudah ditawarkan". */

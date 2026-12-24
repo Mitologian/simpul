@@ -88,7 +88,7 @@ const ada = (x: Set<string>) => x.size > 0;
 const depan = (n: string) => n.trim().split(/\s+/)[0];
 
 /** Bidang utama seseorang: dari klasifikasinya, atau dari produk kalau klasifikasinya tidak dikenali. */
-export function layananUtama(p: ProfilCocok) {
+export function layananUtama(p: { bisnis: string; subIndustri?: string | null; produk?: string | null }) {
   const utama = layananDari(p.subIndustri ?? "");
   return ada(utama) ? utama : layananDari(tanpaPembeli(p.produk ?? "") + " " + p.bisnis);
 }
@@ -129,7 +129,7 @@ export type BuktiCocok = { jalur: Jalur; kuat: number; judul: string; ringkas: s
 
 /** Isian "sering dibeli" sudah jelas: diputuskan Coach, atau diisi lewat kalimat "Bisnis apa yang jasa atau produknya sering Anda beli?". Tanda "form" dari kalimat sebelumnya tidak dihitung, karena masih sering salah paham. */
 export const DICEK_FORM = "form2";
-export const sudahDicek = (p: Pick<ProfilCocok, "data">) => ["coach", DICEK_FORM].includes(String(p.data?.butuh_dicek ?? ""));
+export const sudahDicek = (p: { data?: Record<string, unknown> | null }) => ["coach", DICEK_FORM].includes(String(p.data?.butuh_dicek ?? ""));
 
 /** Yang sering dibeli. Yang juga ditulis sebagai mitra, atau bidangnya sendiri, tidak dihitung sebagai kebutuhan sampai dicek, karena sering salah paham. */
 function butuhPasti(p: ProfilCocok) {

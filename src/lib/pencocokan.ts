@@ -70,7 +70,7 @@ export async function jalankanPencocokan() {
     if (!x || x.skor < MIN_SKOR) { tutup.push(m.id); continue; }
     if (x.aId === m.aId && x.jalur === m.jalur && x.skor === m.skor && x.alasan === m.alasan) continue;
     // Bukti berubah, jadi AI perlu memeriksa lagi.
-    const sama = x.aId === m.aId && x.jalur === m.jalur && Boolean(m.faktor.tinjau);
+    const sama = x.aId === m.aId && x.jalur === m.jalur && x.alasan === m.alasan && Boolean(m.faktor.tinjau);
     const faktor: Record<string, number> = { ...x.faktor };
     if (sama) faktor.tinjau = 1;
     await db.update(s.matches).set({ aId: x.aId, bId: x.bId, jalur: x.jalur, skor: x.skor, faktor, alasan: x.alasan, viaId: x.viaId, ...(sama ? {} : { peluang: x.peluang }) })

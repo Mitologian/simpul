@@ -18,9 +18,11 @@ import { TandaiDilihat } from "@/components/tandai-dilihat";
 import { bacaDilihat, jumlahBaru } from "@/lib/dilihat";
 import { batasLabel, type JumlahBaru } from "@/lib/dilihat-dasar";
 
+/** Kartu yang langsung digambar. Sisanya menyusul kalau diminta, supaya halaman ringan di HP. */
+const MAKS_USULAN = 15;
 const TAHAP = ["japri", "grup", "bertemu", "proposal", "deal"];
 
-async function UntukCoach({ sejak }: { sejak: Date }) {
+async function UntukCoach({ sejak, semuaUsulan, bukaArsip }: { sejak: Date; semuaUsulan: boolean; bukaArsip: boolean }) {
   const [semua, sisa] = await Promise.all([daftarPeluang([...PELUANG_AKTIF, "berhasil", "gagal", "dilewati"], 500), sisaBelumDinilai()]);
   const di = (...t: string[]) => semua.filter((d) => t.includes(tahapPeluang(d.x)));
   const jalan = di("ditawarkan"), usulan = di("baru").sort((a, b) => +(b.x.createdAt > sejak) - +(a.x.createdAt > sejak));
@@ -38,12 +40,13 @@ async function UntukCoach({ sejak }: { sejak: Date }) {
       </>}
       <div className="sec">Usulan<span className="c">{usulan.length}</span>{nBaru > 0 && <span className="tag baru">{nBaru} baru</span>}</div>
       {usulan.length === 0 && <p className="empty-note">Belum ada. Tekan Segarkan rekomendasi, atau tunggu kerja malam.</p>}
-      <div className="pgrid">{usulan.map((d) => <KartuPeluang key={d.x.id} {...d} baru={d.x.createdAt > sejak} />)}</div>
+      <div className="pgrid">{(semuaUsulan ? usulan : usulan.slice(0, MAKS_USULAN)).map((d) => <KartuPeluang key={d.x.id} {...d} baru={d.x.createdAt > sejak} />)}</div>
+      {!semuaUsulan && usulan.length > MAKS_USULAN && <Link prefetch={false} scroll={false} className="btn sm line" style={{ marginTop: 12 }} href="/simpul?lihat=semua">Lihat {usulan.length - MAKS_USULAN} usulan lainnya</Link>}
       {arsip.length > 0 && (
-        <details style={{ marginTop: 20 }}>
-          <summary className="btn sm line" style={{ display: "inline-flex" }}>Arsip: {n("berhasil")} deal, {n("gagal")} loss, {n("dilewati")} dilewati</summary>
-          <div className="pgrid" style={{ marginTop: 10 }}>{arsip.slice(0, 60).map((d) => <KartuPeluang key={d.x.id} {...d} />)}</div>
-        </details>
+        <div id="arsip" style={{ marginTop: 20 }}>
+          <Link prefetch={false} scroll={false} className="btn sm line" href={bukaArsip ? "/simpul" : "/simpul?lihat=arsip"} aria-expanded={bukaArsip}>{bukaArsip ? "Tutup arsip" : "Arsip"}: {n("berhasil")} deal, {n("gagal")} loss, {n("dilewati")} dilewati</Link>
+          {bukaArsip && <div className="pgrid" style={{ marginTop: 10 }}>{arsip.slice(0, 60).map((d) => <KartuPeluang key={d.x.id} {...d} />)}</div>}
+        </div>
       )}
     </>
   );
@@ -83,14 +86,14 @@ function Tab({ tab, baru }: { tab: string; baru: JumlahBaru }) {
   );
 }
 
-export default async function SimpulPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function SimpulPage({ searchParams }: { searchParams: Promise<{ tab?: string; lihat?: string }> }) {
   const sp = await searchParams;
   const tab = sp.tab === "network" || sp.tab === "tim" || sp.tab === "pembeli" ? sp.tab : "coach";
   const kini = new Date();
   const [dilihat, baru] = await Promise.all([bacaDilihat(), jumlahBaru()]);
   const sejak = batasLabel(dilihat, tab === "tim" ? "coach" : tab, kini);
   const kepala = <><h1>Simpul</h1><Tab tab={tab} baru={baru} />{tab !== "tim" && <TandaiDilihat tab={tab} pada={kini.toISOString()} />}</>;
-  if (tab === "coach") return <>{kepala}<UntukCoach sejak={sejak} /></>;
+  if (tab === "coach") return <>{kepala}<UntukCoach sejak={sejak} semuaUsulan={sp.lihat === "semua"} bukaArsip={sp.lihat === "arsip"} /></>;
   if (tab === "pembeli") return <>{kepala}<TabPembeli sejak={sejak} /></>;
   if (tab === "tim") return <>{kepala}<PowerTeam /></>;
   const [antrean, berjalan, disaring, sisa] = await Promise.all([

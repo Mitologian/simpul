@@ -30,8 +30,8 @@ small{color:#4f555c}
     if (!navigator.onLine) return gagal("HP sedang tidak tersambung ke internet.", "Kode: luring");
     const mulai = Date.now(), lama = () => Math.round((Date.now() - mulai) / 1000) + " detik";
     try {
-      // Pastikan server menjawab dulu, baru pindah. /login ringan dan tidak butuh sesi.
-      const r = await fetch("/login", { cache: "no-store", signal: AbortSignal.timeout(BATAS) });
+      // Pastikan tersambung dulu, baru pindah. Berkas statis dijawab langsung tanpa menunggu server app menyala.
+      const r = await fetch("/ikon/icon-192.png", { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(BATAS) });
       if (!r.ok) return gagal("Server Simpul sedang bermasalah.", "Kode: " + r.status + ", " + lama());
     } catch (e) {
       return gagal("Belum bisa tersambung ke Simpul.", "Kode: " + e.name + ", " + lama());

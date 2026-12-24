@@ -1,0 +1,6 @@
+# Nama berkas di /_next/static berubah setiap isinya berubah, jadi HP boleh menyimpannya selamanya.
+# Tanpa ini, setiap membuka app HP bertanya ulang ke server untuk belasan berkas yang sebenarnya sudah ada.
+/_next/static/*
+  Cache-Control: public,max-age=31536000,immutable
+/ikon/*
+  Cache-Control: public,max-age=86400

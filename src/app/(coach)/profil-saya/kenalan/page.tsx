@@ -22,7 +22,7 @@ function Orang({ k }: { k: Baris }) {
       <div className="small">{[k.bisnis, k.chapter ? labelChapter(k.chapter) : LABEL_ASAL[k.asal as Asal], waktu.format(k.createdAt)].filter(Boolean).join(" · ")}{k.lama ? " · sudah pernah tercatat" : ""}{k.status === "abaikan" ? " · diabaikan" : ""}</div>
       <div className="row" style={{ marginTop: 10 }}>
         <a className="btn wa sm" href={waUrl(k.wa, "")} target="_blank" rel="noopener">WhatsApp</a>
-        {tujuan && <Link className="btn gray sm" href={tujuan.href}>{tujuan.label}</Link>}
+        {tujuan && <Link prefetch={false} className="btn gray sm" href={tujuan.href}>{tujuan.label}</Link>}
         {k.status === "pilah" && ([["network", "Masukkan Network"], ["pembeli", "Jadi pembeli"], ["abaikan", "Abaikan"]] as const).map(([ke, label]) => (
           <form key={ke} action={pilahKenalan}><input type="hidden" name="id" value={k.id} /><input type="hidden" name="ke" value={ke} /><Kirim label={label} sibuk="Sebentar…" className="btn gray sm" /></form>
         ))}
@@ -37,7 +37,7 @@ export default async function KenalanBaru() {
   const pilah = semua.filter((k) => k.status === "pilah"), lain = semua.filter((k) => k.status !== "pilah");
   return (
     <>
-      <div className="row" style={{ justifyContent: "space-between" }}><h1>Kenalan baru</h1><Link className="btn gray sm" href="/profil-saya">Ubah kartu nama</Link></div>
+      <div className="row" style={{ justifyContent: "space-between" }}><h1>Kenalan baru</h1><Link prefetch={false} className="btn gray sm" href="/profil-saya">Ubah kartu nama</Link></div>
       <p className="hint" style={{ marginTop: 6 }}>Orang yang mengisi kartu nama Anda, terbaru di atas. Paling banyak 100 nama.</p>
       {!semua.length && <div className="card">Belum ada. Nama akan muncul di sini setelah tamu mengisi kartu nama Anda.</div>}
       {pilah.length > 0 && <><h2 className="lab">Perlu dipilah <span className="c">{pilah.length}</span></h2><ul style={{ listStyle: "none", padding: 0, margin: 0 }}>{pilah.map((k) => <Orang key={k.id} k={k} />)}</ul></>}

@@ -41,8 +41,8 @@ export async function TabPembeli({ sejak }: { sejak: Date }) {
           <span className="tag n">{LABEL[m.status]}</span>
         </div>
         <div className="row" style={{ marginTop: 10, gap: 6 }}>
-          <Link className="btn sm line" href={`/pembeli/${b.id}`}>Pembeli</Link>
-          <Link className="btn sm line" href={`/network/${p.id}`}>Penyedia</Link>
+          <Link prefetch={false} className="btn sm line" href={`/pembeli/${b.id}`}>Pembeli</Link>
+          <Link prefetch={false} className="btn sm line" href={`/network/${p.id}`}>Penyedia</Link>
           {aksi && b.wa && <a className="btn sm wa" href={waUrl(b.wa, pesan)} target="_blank" rel="noreferrer">WhatsApp pembeli</a>}
         </div>
         <div className="row" style={{ marginTop: 8, gap: 6 }}>
@@ -63,7 +63,7 @@ export async function TabPembeli({ sejak }: { sejak: Date }) {
       <p className="sub" style={{ marginTop: 6 }}>Alurnya: Usulan → Menunggu jawaban pembeli → Sudah dikenalkan → Jadi deal atau Tidak jadi.</p>
       <form action={cariSimpulPembeli} style={{ marginTop: 8 }}><button className="btn sm line">Cari usulan baru</button></form>
       <div className="sec">Usulan<span className="c">{antrean.length}</span>{nBaru > 0 && <span className="tag baru">{nBaru} baru</span>}</div>
-      {antrean.length === 0 && <p className="empty-note">Belum ada usulan. Tambah pembeli di <Link href="/pembeli">Pool pembeli</Link> atau tekan Cari usulan baru.</p>}
+      {antrean.length === 0 && <p className="empty-note">Belum ada usulan. Tambah pembeli di <Link prefetch={false} href="/pembeli">Pool pembeli</Link> atau tekan Cari usulan baru.</p>}
       <div className="pgrid">{antrean.map((x) => kartu(x, true))}</div>
       {jalan.length > 0 && <><div className="sec">Berjalan<span className="c">{jalan.length}</span></div><div className="pgrid">{jalan.map((x) => kartu(x, true))}</div></>}
       {selesai.length > 0 && <><div className="sec">Selesai<span className="c">{selesai.length}</span></div><div className="pgrid">{selesai.map((x) => kartu(x, false))}</div></>}

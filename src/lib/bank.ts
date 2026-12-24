@@ -1,4 +1,5 @@
 import "server-only";
+import { bacaSetelan } from "./setelan";
 import { asc, eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { FORM_DASAR, bankUntuk, pakaiTambahan, type Pertanyaan, type Syarat, type Tipe } from "./form";
@@ -7,9 +8,8 @@ import { FEE_AKTIF } from "./fitur";
 
 /** Bank pertanyaan aktif dari database. Kalau tabel masih kosong, pakai bank awal. */
 export async function bankPertanyaan(): Promise<Pertanyaan[]> {
-  const semua = await db.select().from(s.questions).orderBy(asc(s.questions.urutan));
+  const [semua, tambahan] = await Promise.all([db.select().from(s.questions).orderBy(asc(s.questions.urutan)), opsiTambahan()]);
   const rows = semua.filter((r) => r.aktif && (FEE_AKTIF || r.kunci !== "fee"));
-  const tambahan = await opsiTambahan();
   if (!rows.length) return pakaiTambahan(FORM_DASAR, tambahan);
   // Definisi di kode menang untuk pertanyaan bawaan, supaya perubahan teks dan tipe langsung berlaku.
   const kode = new Map(FORM_DASAR.map((q) => [q.kunci, q]));
@@ -26,14 +26,13 @@ export async function bankPertanyaan(): Promise<Pertanyaan[]> {
 
 /** Opsi jawaban yang Coach tambahkan sendiri, per kunci pertanyaan. */
 export async function opsiTambahan(): Promise<Record<string, string[]>> {
-  const [r] = await db.select().from(s.settings).where(eq(s.settings.kunci, "opsi_tambahan"));
-  return (r?.nilai ?? {}) as Record<string, string[]>;
+  return ((await bacaSetelan("opsi_tambahan")) ?? {}) as Record<string, string[]>;
 }
 
 /** Token link BNI yang sedang aktif, null kalau belum dibuat atau sudah ditutup. */
 export async function tokenBni(): Promise<string | null> {
-  const [r] = await db.select().from(s.settings).where(eq(s.settings.kunci, "link_bni"));
-  return typeof r?.nilai === "string" ? r.nilai : null;
+  const v = await bacaSetelan("link_bni");
+  return typeof v === "string" ? v : null;
 }
 
 /** Status link publik. */

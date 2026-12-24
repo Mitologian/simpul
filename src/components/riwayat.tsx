@@ -16,7 +16,7 @@ export function Riwayat({ isi, pid, pilih = "", semua }: { isi: Peristiwa[]; pid
     <>
       <div className="lab" id="riwayat" style={{ marginTop: 20 }}>Riwayat lengkap <span className="c">{isi.length}</span></div>
       <div className="row" style={{ gap: 6, marginBottom: 10 }}>
-        {KELOMPOK.map(([k, l]) => <Link key={k} href={url(k)} scroll={false} className={`btn sm ${pilih === k ? "" : "line"}`} aria-current={pilih === k ? "true" : undefined}>{l}</Link>)}
+        {KELOMPOK.map(([k, l]) => <Link prefetch={false} key={k} href={url(k)} scroll={false} className={`btn sm ${pilih === k ? "" : "line"}`} aria-current={pilih === k ? "true" : undefined}>{l}</Link>)}
       </div>
       {tampil.length === 0 && <p className="sub">Belum ada.</p>}
       <ol className="jejak">
@@ -37,13 +37,13 @@ export function Riwayat({ isi, pid, pilih = "", semua }: { isi: Peristiwa[]; pid
                 {esai ? <p className="esai">{esai}</p> : <p>Isi pembicaraan belum ditulis.</p>}
                 {s.nextStep && <p className="esai"><b>Langkah berikutnya:</b> {s.nextStep}</p>}
                 {ada.length > 0 && <dl className="kv" style={{ marginTop: 8 }}>{ada.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd style={{ whiteSpace: "pre-line" }}>{v}</dd></Fragment>)}</dl>}
-                <Link className={`btn sm${esai ? " line" : ""}`} style={{ marginTop: 10 }} href={`/network/${pid}/sesi?s=${s.id}`}>{esai ? "Ubah catatan" : "Isi catatan"}</Link>
+                <Link prefetch={false} className={`btn sm${esai ? " line" : ""}`} style={{ marginTop: 10 }} href={`/network/${pid}/sesi?s=${s.id}`}>{esai ? "Ubah catatan" : "Isi catatan"}</Link>
               </details>
             </li>
           );
         })}
       </ol>
-      {tampil.length < cocok.length && <Link className="btn sm line" scroll={false} href={url(pilih, true)}>Lihat semua ({cocok.length})</Link>}
+      {tampil.length < cocok.length && <Link prefetch={false} className="btn sm line" scroll={false} href={url(pilih, true)}>Lihat semua ({cocok.length})</Link>}
     </>
   );
 }

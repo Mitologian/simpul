@@ -1,4 +1,5 @@
 import "server-only";
+import { bacaSetelan } from "./setelan";
 import { cache } from "react";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
@@ -7,8 +8,7 @@ import { batasLencana, type Dilihat, type JumlahBaru } from "./dilihat-dasar";
 export const KUNCI_DILIHAT = "simpul_dilihat";
 
 export const bacaDilihat = cache(async (): Promise<Dilihat> => {
-  const [r] = await db.select().from(s.settings).where(eq(s.settings.kunci, KUNCI_DILIHAT));
-  return (r?.nilai as Dilihat) ?? {};
+  return ((await bacaSetelan(KUNCI_DILIHAT)) as Dilihat) ?? {};
 });
 
 /** Usulan yang masih menunggu keputusan dan belum pernah dilihat, per tab. */

@@ -8,7 +8,7 @@ export default function Galat({ error, reset }: { error: Error & { digest?: stri
       <p className="muted" style={{ marginTop: 6 }}>Coba lagi. Kalau tetap gagal, kirim kode ini ke Claude: <b>{error.digest ?? error.message.slice(0, 80)}</b></p>
       <div className="row" style={{ justifyContent: "center", marginTop: 12 }}>
         <button className="btn sm" onClick={reset}>Coba lagi</button>
-        <Link className="btn sm line" href="/network">Ke Network</Link>
+        <Link prefetch={false} className="btn sm line" href="/network">Ke Network</Link>
       </div>
     </div>
   );

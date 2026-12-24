@@ -1,4 +1,5 @@
 import "server-only";
+import { bacaSetelan } from "./setelan";
 import { eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 
@@ -6,8 +7,7 @@ export type KonfigGcal = { url: string; token: string };
 export type HasilTes = { ok: boolean; kalender?: string; alasan?: string; waktu: string };
 
 export async function bacaKonfigGcal(): Promise<KonfigGcal | null> {
-  const [r] = await db.select().from(s.settings).where(eq(s.settings.kunci, "gcal_skrip"));
-  const v = (r?.nilai ?? {}) as Partial<KonfigGcal>;
+  const v = ((await bacaSetelan("gcal_skrip")) ?? {}) as Partial<KonfigGcal>;
   return v.url && v.token && /^https:\/\/script\.google\.com\//.test(v.url) ? { url: v.url, token: v.token } : null;
 }
 
@@ -34,8 +34,7 @@ export async function tesGcal(k: KonfigGcal): Promise<HasilTes> {
 }
 
 export async function bacaHasilTes(): Promise<HasilTes | null> {
-  const [r] = await db.select().from(s.settings).where(eq(s.settings.kunci, "gcal_tes"));
-  return (r?.nilai as HasilTes | undefined) ?? null;
+  return ((await bacaSetelan("gcal_tes")) as HasilTes | undefined) ?? null;
 }
 
 /**

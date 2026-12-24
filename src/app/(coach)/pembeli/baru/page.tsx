@@ -12,7 +12,7 @@ export default async function PembeliBaru({ searchParams }: { searchParams: Prom
   const app = process.env.NEXT_PUBLIC_APP_URL || `https://${h.get("x-forwarded-host") ?? h.get("host") ?? "simpul.dedydahlan.com"}`;
   return (
     <div style={{ maxWidth: 560 }}>
-      <Link href="/pembeli" className="small">← Pool pembeli</Link>
+      <Link prefetch={false} href="/pembeli" className="small">← Pool pembeli</Link>
       <h1 style={{ marginTop: 8 }}>Tambah pembeli</h1>
       <div className="card" style={{ marginTop: 12 }}>
         <b>Link untuk diisi dia</b>
@@ -29,7 +29,7 @@ export default async function PembeliBaru({ searchParams }: { searchParams: Prom
       <div className="card" style={{ marginTop: 12 }}>
         <b>Saya isi sendiri</b>
         <p className="sub" style={{ marginTop: 4 }}>Pertanyaan yang sama dengan link, dijawab Coach lewat pilihan.</p>
-        <Link className="btn sm line" style={{ marginTop: 10 }} href="/pembeli/isi">Mulai mengisi</Link>
+        <Link prefetch={false} className="btn sm line" style={{ marginTop: 10 }} href="/pembeli/isi">Mulai mengisi</Link>
       </div>
     </div>
   );

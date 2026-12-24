@@ -19,13 +19,16 @@ const langkahKe = (st: string) => (st === "antrean" ? 0 : st === "japri" ? 1 : s
 
 export default async function DetailSimpul({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const r = await satuSimpul(id);
+  const [r, bobot] = await Promise.all([satuSimpul(id), bacaBobot()]);
   if (!r) notFound();
   const { m, a, b, via } = r;
-  const bobot = await bacaBobot();
-  const jejak = await db.select().from(s.jejak).where(and(eq(s.jejak.refId, id), eq(s.jejak.profileId, m.aId))).orderBy(asc(s.jejak.createdAt));
+  const japri = m.status === "japri";
   // Semua kartu satu orang ada di satu halaman pribadi, alamatnya tetap.
-  const [urlA, urlB] = m.status === "japri" ? [m.jawabB === "mau" ? await linkKoneksi(a.id) : "", await linkKoneksi(b.id)] : ["", ""];
+  const [jejak, urlA, urlB] = await Promise.all([
+    db.select().from(s.jejak).where(and(eq(s.jejak.refId, id), eq(s.jejak.profileId, m.aId))).orderBy(asc(s.jejak.createdAt)),
+    japri && m.jawabB === "mau" ? linkKoneksi(a.id) : "",
+    japri ? linkKoneksi(b.id) : "",
+  ]);
   const step = langkahKe(m.status);
   const jawab = (v: string) => (v === "mau" ? <span className="tag g">Tertarik</span> : v === "tidak" ? <span className="tag y">Dilewati</span> : <span className="tag n">Belum jawab</span>);
 
@@ -42,7 +45,7 @@ export default async function DetailSimpul({ params }: { params: Promise<{ id: s
 
   return (
     <div style={{ maxWidth: 760 }}>
-      <Link href="/simpul?tab=network" className="small">← Simpul</Link>
+      <Link prefetch={false} href="/simpul?tab=network" className="small">← Simpul</Link>
       <h1 style={{ marginTop: 8 }}>{a.bisnis} × {b.bisnis}</h1>
       <div className="steps" style={{ marginTop: 14 }}>
         {LANGKAH.map((l, i) => <span key={l} className={i < step ? "d" : i === step ? "n" : ""}>{i + 1}. {l}</span>)}

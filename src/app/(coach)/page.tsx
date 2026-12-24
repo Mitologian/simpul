@@ -27,8 +27,8 @@ export default async function Asisten({ searchParams }: { searchParams: Promise<
         <div className="date">{tglPanjang(new Date())}</div>
         <h1>Halo, Coach</h1>
         <nav className="seg2" aria-label="Bagian Asisten">
-          <Link href="/" className={chat ? "" : "on"} aria-current={chat ? undefined : "page"}>Ringkasan</Link>
-          <Link href="/?tab=chat" className={chat ? "on" : ""} aria-current={chat ? "page" : undefined}>Chat asisten</Link>
+          <Link prefetch={false} href="/" className={chat ? "" : "on"} aria-current={chat ? undefined : "page"}>Ringkasan</Link>
+          <Link prefetch={false} href="/?tab=chat" className={chat ? "on" : ""} aria-current={chat ? "page" : undefined}>Chat asisten</Link>
         </nav>
         <Suspense key={chat ? "chat" : "ringkasan"} fallback={<Rangka />}>{chat ? <TabChat lama={jumlahLama(sp.lama)} /> : <TabRingkasan />}</Suspense>
       </div>
@@ -42,7 +42,7 @@ async function TabChat({ lama }: { lama: number }) {
   return (
     <>
       <div className="row alatchat">
-        {adaLama && lama < MAKS_LAMA && <Link className="btn sm gray" scroll={false} href={`/?tab=chat&lama=${lama + LANGKAH_LAMA}`}>Lihat chat lama</Link>}
+        {adaLama && lama < MAKS_LAMA && <Link prefetch={false} className="btn sm gray" scroll={false} href={`/?tab=chat&lama=${lama + LANGKAH_LAMA}`}>Lihat chat lama</Link>}
         <span className="sp" />
         {tampil.length > 0 && <form action={chatBaru}><button className="btn sm line" data-kabar="Chat baru dimulai">Chat baru</button></form>}
       </div>
@@ -73,7 +73,7 @@ async function TabRingkasan() {
 
   return (
     <>
-      <Link className="astrip" href="/121" aria-label="Lihat 121 dan angka lengkap">
+      <Link prefetch={false} className="astrip" href="/121" aria-label="Lihat 121 dan angka lengkap">
         <Ring n={r.minggu121} />
         <div className="s3">
           <div><b>{r.antrean}</b>simpul baru</div>
@@ -101,8 +101,8 @@ async function TabRingkasan() {
             <div className="acard">
               <div className="row">
                 {berikut.p.wa && <a className="btn sm wa" target="_blank" rel="noopener" href={waUrl(berikut.p.wa, `Halo ${depan(berikut.p.nama)}, mengingatkan 121 kita ${fmtJadwal(berikut.j.mulai)}${berikut.j.tempat ? " di " + berikut.j.tempat : ""}. Sampai ketemu!`)}>Kirim pengingat</a>}
-                <Link className="btn sm line" href={`/catat?p=${berikut.p.id}&cara=dia`}>Kirim link isi sendiri</Link>
-                <Link className="btn sm gray" href={`/network/${berikut.p.id}/sesi`}>Catat 121</Link>
+                <Link prefetch={false} className="btn sm line" href={`/catat?p=${berikut.p.id}&cara=dia`}>Kirim link isi sendiri</Link>
+                <Link prefetch={false} className="btn sm gray" href={`/network/${berikut.p.id}/sesi`}>Catat 121</Link>
               </div>
             </div>
           </>
@@ -117,7 +117,7 @@ async function TabRingkasan() {
         {top.map((x) => <KartuSimpulBaru key={x.m.id} r={x} />)}
         {menunggu.slice(0, MAKS_MENUNGGU).map((x) => <KartuMenunggu key={x.m.id} r={x} />)}
         {FEE_AKTIF && fee.map((x) => <KartuFee key={x.m.id} r={x} />)}
-        {sisa && <Link className="btn sm line" style={{ alignSelf: "flex-start" }} href="/simpul?tab=network">Lihat {sisa} lainnya</Link>}
+        {sisa && <Link prefetch={false} className="btn sm line" style={{ alignSelf: "flex-start" }} href="/simpul?tab=network">Lihat {sisa} lainnya</Link>}
       </div>
       <Lompat />
     </>
@@ -137,17 +137,17 @@ async function Samping() {
         {jadwal.map(({ j, p }) => (
           <div className="mini" key={j.id}><div className="av g">{inisial(p.nama)}</div><div className="sp"><b>{p.nama}</b><div className="sub">{fmtJadwal(j.mulai)}</div></div></div>
         ))}
-        <Link href="/121" className="small">Buka 121</Link>
+        <Link prefetch={false} href="/121" className="small">Buka 121</Link>
       </div>
       <div className="card">
         <b>Intro berjalan</b>
         {jalan.length === 0 && <p className="sub">Belum ada.</p>}
         {jalan.map(({ m, a, b }) => (
-          <Link className="mini" key={m.id} href={`/simpul/${m.id}`}>
+          <Link prefetch={false} className="mini" key={m.id} href={`/simpul/${m.id}`}>
             <Pasangan a={a.nama} b={b.nama} /><div className="sp"><b>{a.bisnis} × {b.bisnis}</b></div><span className={`tag ${m.status === "japri" ? "y" : ""}`}>{LABEL_STATUS[m.status] ?? m.status}</span>
           </Link>
         ))}
-        <Link href="/simpul" className="small">Semua simpul</Link>
+        <Link prefetch={false} href="/simpul" className="small">Semua simpul</Link>
       </div>
     </aside>
   );

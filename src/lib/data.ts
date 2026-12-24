@@ -1,4 +1,5 @@
 import "server-only";
+import { bacaSetelan } from "./setelan";
 import { cache } from "react";
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, ne, sql, ilike, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -170,13 +171,15 @@ export async function halamanNetwork(f: FilterNetwork, urut: string, hal: number
   const w = syaratNetwork(f);
   const terakhir = sql`coalesce((select max(tanggal) from sessions_121 x where x.profile_id = ${s.profiles.id}), ${s.profiles.updatedAt}::date)`;
   const order = urut === "nama" ? [asc(s.profiles.nama)] : urut === "lama" ? [asc(terakhir), asc(s.profiles.nama)] : [desc(terakhir), asc(s.profiles.nama)];
-  const [c] = await db.select({ n: sql<number>`count(*)::int` }).from(s.profiles).where(w);
+  const diminta = Math.max(1, Math.floor(hal) || 1);
+  const ambil = (h: number) => db.select({ p: s.profiles, last: sql<string | null>`(select max(tanggal)::text from sessions_121 x where x.profile_id = ${s.profiles.id})` })
+    .from(s.profiles).where(w).orderBy(...order).limit(PER_HALAMAN).offset((h - 1) * PER_HALAMAN);
+  const [[c], awal] = await Promise.all([db.select({ n: sql<number>`count(*)::int` }).from(s.profiles).where(w), ambil(diminta)]);
   const total = c?.n ?? 0;
   const maks = Math.max(1, Math.ceil(total / PER_HALAMAN));
-  const h = Math.min(Math.max(1, Math.floor(hal) || 1), maks);
-  const rows = await db.select().from(s.profiles).where(w).orderBy(...order).limit(PER_HALAMAN).offset((h - 1) * PER_HALAMAN);
-  const last = await sesiTerakhir(rows.map((r) => r.id));
-  return { baris: rows.map((p) => ({ p, last: last.get(p.id) ?? null })), total, halaman: h, maks };
+  // Nomor halaman di luar batas (misalnya setelah disaring): tampilkan halaman terakhir.
+  const h = Math.min(diminta, maks);
+  return { baris: h === diminta ? awal : await ambil(h), total, halaman: h, maks };
 }
 
 export async function daftarChapter() {
@@ -196,8 +199,8 @@ export async function jumlahProfil() {
 
 /** Kapan Coach terakhir menekan "Chat baru". */
 export async function chatMulai(): Promise<string | null> {
-  const [r] = await db.select().from(s.settings).where(eq(s.settings.kunci, "chat_mulai"));
-  return typeof r?.nilai === "string" ? r.nilai : null;
+  const v = await bacaSetelan("chat_mulai");
+  return typeof v === "string" ? v : null;
 }
 
 /** Percakapan Coach dengan asisten. `lama` = berapa pesan lama yang ikut dibuka. */

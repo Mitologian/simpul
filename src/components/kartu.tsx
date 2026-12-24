@@ -45,7 +45,7 @@ export function KartuSimpulBaru({ r }: { r: Simpul }) {
       <div className="row" style={{ marginTop: 10 }}>
         <form action={setujuiSimpul.bind(null, m.id)}><button className="btn sm">{via ? `Setuju, minta ${depan(via.nama)}` : "Setuju, siapkan pesan"}</button></form>
         <TombolLewati id={m.id} />
-        <Link className="btn sm line" href={`/simpul/${m.id}`}>Detail</Link>
+        <Link prefetch={false} className="btn sm line" href={`/simpul/${m.id}`}>Detail</Link>
       </div>
     </div>
   );
@@ -66,7 +66,7 @@ export function KartuMenunggu({ r }: { r: Simpul }) {
       </div>
       <div className="row" style={{ marginTop: 10 }}>
         {siapa.wa && <a className="btn sm wa" target="_blank" rel="noopener" href={waUrl(siapa.wa, `Halo ${depan(siapa.nama)}, mengingatkan soal perkenalan yang saya kirim kemarin. Link-nya masih bisa dibuka.`)}>Ingatkan via WA</a>}
-        <Link className="btn sm line" href={`/simpul/${m.id}`}>Detail</Link>
+        <Link prefetch={false} className="btn sm line" href={`/simpul/${m.id}`}>Detail</Link>
       </div>
     </div>
   );

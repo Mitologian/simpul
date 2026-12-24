@@ -22,7 +22,7 @@ export default async function HalamanBekal({ params, searchParams }: { params: P
   const d = (p.data ?? {}) as Record<string, unknown>;
   return (
     <div style={{ maxWidth: 760 }}>
-      <Link href={`/network/${id}`} className="small">← {p.nama}</Link>
+      <Link prefetch={false} href={`/network/${id}`} className="small">← {p.nama}</Link>
       <h1 style={{ marginTop: 8 }}>Bekal 121: {p.nama}</h1>
       <p className="sub">{p.bisnis}{sesi ? ` · 121 terakhir ${tgl(sesi.tanggal)}` : " · belum pernah 121"}</p>
       {galat && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600, marginTop: 8 }}>{galat}</p>}

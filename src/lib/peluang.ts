@@ -1,4 +1,5 @@
 import "server-only";
+import { bacaSetelan } from "./setelan";
 import { PELUANG_AKTIF, USULAN_LAMA, type Kabar } from "./tahap-peluang";
 import { hariIni } from "./format";
 import { intiSesi, SUMBER_UPDATE } from "./sesi-dasar";
@@ -11,8 +12,8 @@ import { PANDUAN_PELUANG } from "./panduan-peluang";
 import { PENGETAHUAN_BAWAAN } from "./pengetahuan-dasar";
 
 async function teksSetting(kunci: string) {
-  const [r] = await db.select().from(s.settings).where(eq(s.settings.kunci, kunci));
-  return typeof r?.nilai === "string" ? r.nilai.trim() : "";
+  const v = await bacaSetelan(kunci);
+  return typeof v === "string" ? v.trim() : "";
 }
 
 export async function bacaBrief(): Promise<{ teks: string; bawaan: boolean }> {

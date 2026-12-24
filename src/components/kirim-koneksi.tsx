@@ -51,7 +51,7 @@ export async function KirimKoneksi({ p, simpul }: { p: { id: string; nama: strin
       {tanya.length > 0 && (
         <div style={{ marginTop: 12 }}>
           <p className="sub">{n} sebagai penyedia: tanya dulu pihak yang butuh. Kalau dia tertarik, kartunya masuk ke halaman {n}.</p>
-          {tanya.map((x) => <div className="row" key={x.m.id} style={{ marginTop: 6 }}><span className="sp"><b>{x.lain.bisnis}</b></span><Link className="btn sm line" href={`/network/${x.lain.id}#koneksi`}>{x.m.status === "japri" ? `Menunggu ${depan(x.lain.nama)}` : `Tanya ${depan(x.lain.nama)}`}</Link></div>)}
+          {tanya.map((x) => <div className="row" key={x.m.id} style={{ marginTop: 6 }}><span className="sp"><b>{x.lain.bisnis}</b></span><Link prefetch={false} className="btn sm line" href={`/network/${x.lain.id}#koneksi`}>{x.m.status === "japri" ? `Menunggu ${depan(x.lain.nama)}` : `Tanya ${depan(x.lain.nama)}`}</Link></div>)}
         </div>
       )}
     </div>

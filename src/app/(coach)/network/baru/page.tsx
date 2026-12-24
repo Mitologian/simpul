@@ -11,13 +11,11 @@ import { HARI_BERLAKU } from "@/lib/link";
 export default async function Baru({ searchParams }: { searchParams: Promise<{ galat?: string; t?: string; bni?: string }> }) {
   await wajibCoach();
   const sp = await searchParams;
-  const bni = await daftarBni();
-  const h = await headers();
-  const lb = await bacaLink((await tokenBni()) ?? "", "isi");
+  const [bni, h, lb] = await Promise.all([daftarBni(), headers(), tokenBni().then((t) => bacaLink(t ?? "", "isi"))]);
   const app = process.env.NEXT_PUBLIC_APP_URL || `https://${h.get("x-forwarded-host") ?? h.get("host") ?? "simpul.dedydahlan.com"}`;
   return (
     <div style={{ maxWidth: 560 }}>
-      <Link href="/network" className="small">← Network</Link>
+      <Link prefetch={false} href="/network" className="small">← Network</Link>
       <h1 style={{ marginTop: 8 }}>Tambah orang</h1>
       <div className="card" style={{ marginTop: 12 }}>
         <b>Link pribadi</b>

@@ -15,20 +15,23 @@ export default async function CatatSesi({ params, searchParams }: { params: Prom
   await wajibCoach();
   const { id } = await params;
   const sp = await searchParams;
-  const [p] = await db.select().from(s.profiles).where(eq(s.profiles.id, id));
+  const [[p], semua, ditawarkan] = await Promise.all([
+    db.select().from(s.profiles).where(eq(s.profiles.id, id)),
+    db.select().from(s.sessions121).where(and(eq(s.sessions121.profileId, id))).orderBy(desc(s.sessions121.tanggal), desc(s.sessions121.createdAt)),
+    db.select().from(s.peluang).where(and(eq(s.peluang.profileId, id), inArray(s.peluang.status, PELUANG_DITAWARKAN))),
+  ]);
   if (!p) notFound();
-  const semua = await db.select().from(s.sessions121).where(and(eq(s.sessions121.profileId, id))).orderBy(desc(s.sessions121.tanggal), desc(s.sessions121.createdAt));
   const ubah = sp.s ? semua.find((x) => x.id === sp.s) : undefined;
   if (sp.s && !ubah) notFound();
   const ke = semua.filter((x) => x.sumber !== SUMBER_UPDATE).length + 1;
   const luar = ubah ? ubah.sumber === SUMBER_UPDATE : sp.jenis === "luar";
   const akhir = semua[0];
   const kosong = kolomKosong(p);
-  const tawaran = ubah ? [] : await db.select().from(s.peluang).where(and(eq(s.peluang.profileId, id), inArray(s.peluang.status, PELUANG_DITAWARKAN)));
+  const tawaran = ubah ? [] : ditawarkan;
   const c = (ubah?.catatan ?? {}) as Record<string, string>;
   return (
     <div style={{ maxWidth: 560, margin: "0 auto" }}>
-      <Link href={`/network/${id}`} className="small">← {p.nama}</Link>
+      <Link prefetch={false} href={`/network/${id}`} className="small">← {p.nama}</Link>
       <h1 style={{ marginTop: 8 }}>{ubah ? "Ubah catatan" : luar ? "Catat obrolan" : `Catat 121 ke-${ke}`}</h1>
       <p className="sub">{p.nama} · {p.bisnis}</p>
       {sp.profil && <p className="hint" role="status" style={{ marginTop: 8 }}>Profil tersimpan. Sekarang isi pembicaraannya.</p>}
@@ -36,11 +39,11 @@ export default async function CatatSesi({ params, searchParams }: { params: Prom
         <div className="gapb">
           <b>Profil bisnis {KOLOM_INTI.length - kosong.length}/{KOLOM_INTI.length} terisi.</b> Cukup diisi sekali, boleh kapan saja.
           <div className="row" style={{ marginTop: 8, gap: 6 }}>
-            <Link className="btn sm line" href={`/catat?p=${id}&cara=saya&balik=1`}>Lengkapi profil</Link>
-            <Link className="btn sm line" href={`/catat?p=${id}&cara=dia`}>Minta {depan(p.nama)} isi</Link>
+            <Link prefetch={false} className="btn sm line" href={`/catat?p=${id}&cara=saya&balik=1`}>Lengkapi profil</Link>
+            <Link prefetch={false} className="btn sm line" href={`/catat?p=${id}&cara=dia`}>Minta {depan(p.nama)} isi</Link>
           </div>
         </div>
-      ) : <p className="small" style={{ marginTop: 8 }}>Profil bisnis sudah lengkap. <Link href={`/network/${id}/ubah`}>Ubah</Link></p>)}
+      ) : <p className="small" style={{ marginTop: 8 }}>Profil bisnis sudah lengkap. <Link prefetch={false} href={`/network/${id}/ubah`}>Ubah</Link></p>)}
       {!ubah && akhir && (
         <div className="card" style={{ marginTop: 12 }}>
           <b>Terakhir, {tgl(akhir.tanggal)}</b>
@@ -96,7 +99,7 @@ export default async function CatatSesi({ params, searchParams }: { params: Prom
         <button className="btn full" style={{ marginTop: 18 }}>Simpan</button>
         {!ubah && <button className="btn full line" style={{ marginTop: 8 }} name="lanjut" value="jadwal">Simpan dan jadwalkan 121 berikutnya</button>}
       </form>
-      {!ubah && !luar && <p className="small" style={{ marginTop: 14 }}>Punya rekaman, transkrip, atau file? <Link href={`/catat?p=${id}&cara=file`}>Biar AI yang merangkum</Link></p>}
+      {!ubah && !luar && <p className="small" style={{ marginTop: 14 }}>Punya rekaman, transkrip, atau file? <Link prefetch={false} href={`/catat?p=${id}&cara=file`}>Biar AI yang merangkum</Link></p>}
       {ubah && (
         <details className="lw" style={{ marginTop: 16 }}>
           <summary className="btn sm gray">Hapus catatan ini</summary>

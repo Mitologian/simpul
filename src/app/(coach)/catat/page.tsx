@@ -57,13 +57,13 @@ const cari = (x: string) => x.trim().toLowerCase().replace(/\s+/g, " ");
 
 export default async function Catat({ searchParams }: { searchParams: Promise<{ p?: string; nama?: string; cara?: string; t?: string; balik?: string }> }) {
   const sp = await searchParams;
-  const semua = await db.select().from(s.profiles).where(isNull(s.profiles.dihapusAt)).orderBy(asc(s.profiles.nama));
+  const [semua, bniDaftar] = await Promise.all([db.select({ id: s.profiles.id, nama: s.profiles.nama, bisnis: s.profiles.bisnis }).from(s.profiles).where(isNull(s.profiles.dihapusAt)).orderBy(asc(s.profiles.nama)), daftarBni()]);
   const ketik = (sp.nama ?? "").trim();
-  const p = semua.find((x) => x.id === sp.p) ?? (ketik ? semua.find((x) => cari(x.nama) === cari(ketik)) : undefined) ?? null;
+  const pilih = semua.find((x) => x.id === sp.p) ?? (ketik ? semua.find((x) => cari(x.nama) === cari(ketik)) : undefined);
   // Catat 121 = isi pembicaraan dan langkah berikutnya. Halaman ini tinggal untuk memilih orang, melengkapi profil, dan membaca file.
-  if (p && !sp.cara) redirect(`/network/${p.id}/sesi`);
+  if (pilih && !sp.cara) redirect(`/network/${pilih.id}/sesi`);
+  const [p = null] = pilih ? await db.select().from(s.profiles).where(eq(s.profiles.id, pilih.id)) : [];
   const baru = !p && ketik ? ketik : "";
-  const bniDaftar = await daftarBni();
   const chap = p ? labelChapter((p.data as Record<string, unknown>)?.chapter, (p.data as Record<string, unknown>)?.region) : "";
   const cara = sp.cara === "dia" || sp.cara === "file" ? sp.cara : "saya";
   const kosong = p ? kolomKosong(p) : [];
@@ -72,7 +72,7 @@ export default async function Catat({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <div style={{ maxWidth: 560, margin: "0 auto" }}>
-      <div className="row"><h1 className="sp">{!p ? "Catat 121" : cara === "file" ? "Catat 121 dari file atau rekaman" : "Lengkapi profil"}</h1><Link className="ib" href={p ? `/network/${p.id}` : "/"} aria-label="Tutup">✕</Link></div>
+      <div className="row"><h1 className="sp">{!p ? "Catat 121" : cara === "file" ? "Catat 121 dari file atau rekaman" : "Lengkapi profil"}</h1><Link prefetch={false} className="ib" href={p ? `/network/${p.id}` : "/"} aria-label="Tutup">✕</Link></div>
       {!p && <>
       <label className="l" htmlFor="nama">Dengan siapa?</label>
       <form action="/catat" className="row" style={{ flexWrap: "nowrap" }}>
@@ -103,7 +103,7 @@ export default async function Catat({ searchParams }: { searchParams: Promise<{ 
           {cara !== "file" && <>
           <label className="l">Siapa yang mengisi?</label>
           {CARA.map(([k, ic, cl, t, s2]) => (
-            <Link key={k} scroll={false} href={`/catat?p=${p.id}&cara=${k}${sp.balik ? "&balik=1" : ""}`} className={`way${cara === k ? " on" : ""}`} aria-current={cara === k ? "true" : undefined} style={{ textDecoration: "none" }}>
+            <Link prefetch={false} key={k} scroll={false} href={`/catat?p=${p.id}&cara=${k}${sp.balik ? "&balik=1" : ""}`} className={`way${cara === k ? " on" : ""}`} aria-current={cara === k ? "true" : undefined} style={{ textDecoration: "none" }}>
               <span className={`wi ${cl}`}><Ikon n={ic} /></span>
               <span><b>{k === "dia" ? `Minta ${depan(p.nama)} yang isi` : t}</b><br /><span className="sub">{s2}</span></span>
             </Link>

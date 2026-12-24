@@ -12,8 +12,8 @@ export default async function PoolPembeli() {
   const daftar = await db.select().from(s.pembeli).where(isNull(s.pembeli.dihapusAt)).orderBy(desc(s.pembeli.createdAt)).limit(200);
   return (
     <div>
-      <Link href="/network" className="small">← Network</Link>
-      <div className="row" style={{ marginTop: 8 }}><h1 className="sp">Pool pembeli</h1><Link className="btn sm" href="/pembeli/baru">+ Tambah</Link></div>
+      <Link prefetch={false} href="/network" className="small">← Network</Link>
+      <div className="row" style={{ marginTop: 8 }}><h1 className="sp">Pool pembeli</h1><Link prefetch={false} className="btn sm" href="/pembeli/baru">+ Tambah</Link></div>
       <p className="sub" style={{ marginTop: 6 }}>Orang korporat, procurement, HRD, dan klien Coach. Hanya sebagai pembeli, terpisah dari Network pebisnis.</p>
       <p className="sub" style={{ marginTop: 12 }}>{daftar.length} pembeli</p>
       <div className="tblw">

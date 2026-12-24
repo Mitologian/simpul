@@ -1,4 +1,5 @@
 import "server-only";
+import { bacaSetelan } from "./setelan";
 import { and, asc, desc, eq, gte, ilike, isNull, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { aiAktif, bacaJSON, tanya } from "./ai";
@@ -140,9 +141,8 @@ export async function pantauSinyal(p: typeof s.profiles.$inferSelect) {
 }
 
 export async function batasRiset() {
-  const [r] = await db.select().from(s.settings).where(eq(s.settings.kunci, "riset_per_hari"));
-  const batas = Number(r?.nilai ?? 10);
-  const [n] = await db.select({ n: sql<number>`count(*)::int` }).from(s.researchJobs).where(gte(s.researchJobs.createdAt, sql`date_trunc('day', now() at time zone 'Asia/Jakarta') at time zone 'Asia/Jakarta'`));
+  const [atur, [n]] = await Promise.all([bacaSetelan("riset_per_hari"), db.select({ n: sql<number>`count(*)::int` }).from(s.researchJobs).where(gte(s.researchJobs.createdAt, sql`date_trunc('day', now() at time zone 'Asia/Jakarta') at time zone 'Asia/Jakarta'`))]);
+  const batas = Number(atur ?? 10);
   return { batas, terpakai: n?.n ?? 0, sisa: Math.max(0, batas - (n?.n ?? 0)) };
 }
 

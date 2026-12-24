@@ -26,7 +26,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <div className="row"><h1 className="sp">Network</h1><Link className="btn sm line" href="/pembeli">Pool pembeli</Link> <Link className="btn sm" href="/network/baru">+ Tambah</Link></div>
+      <div className="row"><h1 className="sp">Network</h1><Link prefetch={false} className="btn sm line" href="/pembeli">Pool pembeli</Link> <Link prefetch={false} className="btn sm" href="/network/baru">+ Tambah</Link></div>
       <form className="row" style={{ margin: "8px 0" }} action="/network">
         <input type="search" name="q" defaultValue={sp.q} placeholder="Cari nama, bisnis, produk…" aria-label="Cari" style={{ flex: "1 1 220px" }} />
         <select name="ch" defaultValue={sp.ch ?? ""} aria-label="Chapter" style={{ flex: "1 1 120px", maxWidth: 180 }}>
@@ -47,9 +47,9 @@ export default async function Network({ searchParams }: { searchParams: Promise<
         {FILTER_NETWORK.map(([k, l]) => {
           const on = f.includes(k);
           const baru = on ? f.filter((x) => x !== k) : [...f, k];
-          return <Link key={k} scroll={false} href={qs({ ...sp, u: urut }, { f: baru.join(","), h: "1" })} className={on ? "on" : ""} aria-pressed={on}>{l}</Link>;
+          return <Link prefetch={false} key={k} scroll={false} href={qs({ ...sp, u: urut }, { f: baru.join(","), h: "1" })} className={on ? "on" : ""} aria-pressed={on}>{l}</Link>;
         })}
-        {ada && <Link scroll={false} href={qs({ u: urut }, {})}>Reset</Link>}
+        {ada && <Link prefetch={false} scroll={false} href={qs({ u: urut }, {})}>Reset</Link>}
       </div>
 
       <div className="row" style={{ marginTop: 12 }}><p className="sub sp" style={{ margin: 0 }}>{ada ? `${n} dari ${total} profil` : `${total} profil`}</p><Link className="small" prefetch={false} href="/network/rapikan">Rapikan data</Link></div>
@@ -72,9 +72,9 @@ export default async function Network({ searchParams }: { searchParams: Promise<
       </div>
       {maks > 1 && (
         <nav className="hal" aria-label="Halaman">
-          {halaman > 1 ? <Link scroll={false} href={hal(halaman - 1)}>‹ Sebelumnya</Link> : <span />}
+          {halaman > 1 ? <Link prefetch={false} scroll={false} href={hal(halaman - 1)}>‹ Sebelumnya</Link> : <span />}
           <span className="sub">Halaman {halaman} dari {maks}</span>
-          {halaman < maks ? <Link scroll={false} href={hal(halaman + 1)}>Berikutnya ›</Link> : <span />}
+          {halaman < maks ? <Link prefetch={false} scroll={false} href={hal(halaman + 1)}>Berikutnya ›</Link> : <span />}
         </nav>
       )}
     </>

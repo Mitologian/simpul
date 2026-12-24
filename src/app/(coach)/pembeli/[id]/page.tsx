@@ -15,11 +15,13 @@ const teks = (v: unknown) => (Array.isArray(v) ? v.join(", ") : v == null || v =
 export default async function Pembeli({ params }: { params: Promise<{ id: string }> }) {
   await wajibCoach();
   const { id } = await params;
-  const [b] = await db.select().from(s.pembeli).where(and(eq(s.pembeli.id, id), isNull(s.pembeli.dihapusAt)));
+  const [[b], network, jejak] = await Promise.all([
+    db.select().from(s.pembeli).where(and(eq(s.pembeli.id, id), isNull(s.pembeli.dihapusAt))),
+    db.select({ id: s.profiles.id, nama: s.profiles.nama, bisnis: s.profiles.bisnis, industri: s.profiles.industri, subIndustri: s.profiles.subIndustri })
+    .from(s.profiles).where(isNull(s.profiles.dihapusAt)),
+    db.select().from(s.jejak).where(eq(s.jejak.pembeliId, id)).orderBy(desc(s.jejak.createdAt)),
+  ]);
   if (!b) notFound();
-  const network = await db.select({ id: s.profiles.id, nama: s.profiles.nama, bisnis: s.profiles.bisnis, industri: s.profiles.industri, subIndustri: s.profiles.subIndustri })
-    .from(s.profiles).where(isNull(s.profiles.dihapusAt));
-  const jejak = await db.select().from(s.jejak).where(eq(s.jejak.pembeliId, id)).orderBy(desc(s.jejak.createdAt));
   const cocok = penyediaCocok(b.data, network);
   const baris: [string, string | null][] = [
     ["Perusahaan", b.perusahaan],
@@ -31,7 +33,7 @@ export default async function Pembeli({ params }: { params: Promise<{ id: string
   ];
   return (
     <div style={{ maxWidth: 640 }}>
-      <Link href="/pembeli" className="small">← Pool pembeli</Link>
+      <Link prefetch={false} href="/pembeli" className="small">← Pool pembeli</Link>
       <div className="row" style={{ marginTop: 8 }}>
         <h1 className="sp">{b.nama}</h1>
         {b.wa && <a className="btn sm wa" href={waUrl(b.wa, "")} target="_blank" rel="noreferrer">WhatsApp</a>}
@@ -41,7 +43,7 @@ export default async function Pembeli({ params }: { params: Promise<{ id: string
       <div className="sec">Penyedia di Network yang cocok</div>
       {cocok.length === 0 && <p className="sub">Belum ada yang cocok dengan kebutuhannya.</p>}
       {cocok.map(({ p, alasan }) => (
-        <Link key={p.id} href={`/network/${p.id}`} className="li" style={{ display: "block", marginTop: 8 }}>
+        <Link prefetch={false} key={p.id} href={`/network/${p.id}`} className="li" style={{ display: "block", marginTop: 8 }}>
           <b>{p.nama}</b> <span className="sub">{p.bisnis}</span>
           <div className="s">{alasan}</div>
         </Link>

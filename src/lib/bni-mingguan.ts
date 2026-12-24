@@ -1,4 +1,5 @@
 import "server-only";
+import { bacaSetelan } from "./setelan";
 import { ATURAN_JEDA_FEE } from "./fitur";
 import { desc, eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
@@ -10,8 +11,7 @@ export const HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sab
 
 /** Hari pertemuan chapter BNI Coach (0 Minggu sampai 6 Sabtu), null kalau belum diisi. */
 export async function bacaHariBNI(): Promise<number | null> {
-  const [r] = await db.select().from(s.settings).where(eq(s.settings.kunci, "hari_bni"));
-  const n = Number(r?.nilai);
+  const n = Number((await bacaSetelan("hari_bni")) ?? NaN);
   return Number.isInteger(n) && n >= 0 && n <= 6 ? n : null;
 }
 

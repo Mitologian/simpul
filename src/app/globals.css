@@ -419,4 +419,4 @@ details.bub summary{cursor:pointer;min-height:28px}
 .pilbutuh{border:0;padding:0;margin:12px 0 0;min-width:0}.pilbutuh legend{padding:0;margin-bottom:6px}.pilbutuh .opsi{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--bg2);padding:4px;border-radius:14px}
 .pilbutuh label{position:relative;display:grid;place-items:center;min-height:44px;border-radius:11px;font-weight:700;font-size:13px;color:var(--ink2);cursor:pointer;text-align:center}.pilbutuh input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
 .pilbutuh label:has(:checked){background:var(--bg);color:var(--redt);box-shadow:0 1px 3px rgba(0,0,0,.15)}.pilbutuh label:has(:focus-visible){outline:3px solid var(--red);outline-offset:1px}
-.lainbutuh{border-top:1px solid var(--line);margin-top:8px}.lainbutuh summary{cursor:pointer;padding:12px 0;min-height:44px}
+.lainbutuh{border-top:1px solid var(--line);margin-top:8px}.lainbutuh>a{display:block;color:inherit;text-decoration:none;padding:12px 0;min-height:44px}

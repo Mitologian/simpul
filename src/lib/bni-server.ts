@@ -1,11 +1,12 @@
 import "server-only";
+import { bacaSetelan } from "./setelan";
 import { eq, isNull, and, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { CHAPTER_BAWAAN, REGION_BNI, cariChapter, labelChapter, namaChapter, type DaftarBni } from "./bni";
 
 export async function daftarBni(): Promise<DaftarBni> {
-  const [r] = await db.select().from(s.settings).where(eq(s.settings.kunci, "bni"));
-  const v = (r?.nilai ?? {}) as Partial<DaftarBni>;
+  const r = await bacaSetelan("bni");
+  const v = (r ?? {}) as Partial<DaftarBni>;
   return { chapter: r ? v.chapter ?? {} : { ...CHAPTER_BAWAAN }, region: [...new Set([...REGION_BNI, ...(v.region ?? [])])] };
 }
 

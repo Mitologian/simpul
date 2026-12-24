@@ -1,3 +1,4 @@
+import { CekKecepatan } from "@/components/cek-kecepatan";
 import { Fragment } from "react";
 import { desc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -125,21 +126,19 @@ const Status = ({ ok, ya, tidak }: { ok: boolean; ya: string; tidak: string }) =
 
 export default async function Pengaturan({ searchParams }: { searchParams: Promise<{ cocok?: string; disaring?: string; riset?: string; bni?: string; minggu?: string; gcal?: string; impor?: string; rapi?: string; brief?: string; panduan?: string; ilmu?: string }> }) {
   const sp = await searchParams;
-  const [[r], log, bobot, kuota, jobs] = await Promise.all([
-    db.select().from(s.settings).where(eq(s.settings.kunci, "riset_per_hari")),
+  const [log, bobot, kuota, jobs, bni, gk, brief, panduan, ilmu, hariBNI, tes] = await Promise.all([
     db.select().from(s.questionLog).orderBy(desc(s.questionLog.createdAt)).limit(20),
     bacaBobot(),
     batasRiset(),
     db.select().from(s.researchJobs).orderBy(desc(s.researchJobs.createdAt)).limit(8),
+    daftarBni(), bacaKonfigGcal(), bacaBrief(), bacaPanduan(), bacaPengetahuan(), bacaHariBNI(), bacaHasilTes(),
   ]);
-  const bni = await daftarBni();
-  const gk = await bacaKonfigGcal();
-  const [brief, panduan, ilmu, hariBNI] = await Promise.all([bacaBrief(), bacaPanduan(), bacaPengetahuan(), bacaHariBNI()]);
-  const tesGk = gk ? await bacaHasilTes() : null;
+  const tesGk = gk ? tes : null;
   const ai = penyedia();
   return (
     <div style={{ maxWidth: 640 }}>
       <h1>Pengaturan</h1>
+      <CekKecepatan />
 
       <div className="card" style={{ marginTop: 16, display: "grid", gap: 6 }}>
         <Status ok={Boolean(ai)} ya={`Asisten AI: ${ai?.nama} (${ai?.model})`} tidak="Asisten AI: pasang kunci DeepSeek" />
@@ -149,7 +148,7 @@ export default async function Pengaturan({ searchParams }: { searchParams: Promi
 
       <form action={simpan} className="card" style={{ marginTop: 12 }}>
         <label className="l" htmlFor="riset" style={{ marginTop: 0 }}>Batas riset AI per hari</label>
-        <input id="riset" name="riset" type="number" min={0} max={200} defaultValue={Number(r?.nilai ?? 10)} style={{ maxWidth: 140 }} />
+        <input id="riset" name="riset" type="number" min={0} max={200} defaultValue={kuota.batas} style={{ maxWidth: 140 }} />
         <p className="sub" style={{ marginTop: 6 }}>Riset luar paling banyak memakai token. Hari ini terpakai {kuota.terpakai} dari {kuota.batas}.</p>
         <button className="btn sm" style={{ marginTop: 12 }}>Simpan</button>
       </form>

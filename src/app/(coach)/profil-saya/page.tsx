@@ -16,7 +16,7 @@ export default async function ProfilSaya() {
     <>
       <div className="row" style={{ justifyContent: "space-between" }}>
         <h1>Profil saya</h1>
-        <Link className="btn gray sm" href="/profil-saya/kenalan">Kenalan baru</Link>
+        <Link prefetch={false} className="btn gray sm" href="/profil-saya/kenalan">Kenalan baru</Link>
       </div>
       <p className="hint" style={{ marginTop: 6 }}>Isi kartu nama digital dan Biogains Anda. Tamu melihat perubahan setelah Anda menekan Simpan.</p>
       <LinkKartu daftar={[

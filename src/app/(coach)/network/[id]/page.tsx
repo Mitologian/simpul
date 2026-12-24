@@ -52,7 +52,7 @@ export default async function Profil({ params, searchParams }: { params: Promise
   if (d.chapter) baris.push(["Chapter BNI", labelChapter(d.chapter, d.region)]);
   return (
     <div style={{ maxWidth: 760 }}>
-      <Link href="/network" className="small">← Network</Link>
+      <Link prefetch={false} href="/network" className="small">← Network</Link>
       {simpan && <p className="hint" role="status" style={{ marginTop: 8 }}>Catatan tersimpan di riwayat.</p>}
       {diubah && <p className="hint" role="status" style={{ marginTop: 8 }}>Profil diperbarui.</p>}
       {digabung && <p className="hint" role="status" style={{ marginTop: 8 }}>Profil digabung. Semua data pindah ke sini.</p>}
@@ -63,12 +63,12 @@ export default async function Profil({ params, searchParams }: { params: Promise
         <span className="sub">sumber: {p.sumber}</span>
       </div>
       <dl className="kv">{baris.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v ?? <span className="sub">-</span>}</dd></Fragment>)}</dl>
-      {kosong.length > 0 && <div className="gapb"><b>Masih kosong:</b> {kosong.join(" · ")}<div style={{ marginTop: 8 }}><Link className="btn sm line" href={`/catat?p=${p.id}&cara=saya`}>Lengkapi profil</Link></div></div>}
+      {kosong.length > 0 && <div className="gapb"><b>Masih kosong:</b> {kosong.join(" · ")}<div style={{ marginTop: 8 }}><Link prefetch={false} className="btn sm line" href={`/catat?p=${p.id}&cara=saya`}>Lengkapi profil</Link></div></div>}
       <div className="row" style={{ marginTop: 16 }}>
-        <Link className="btn sm" href={`/network/${p.id}/ubah`}>Ubah data</Link>
-        {p.kenalCoach && <Link className="btn sm line" href={`/network/${p.id}/bekal`}>Bekal 121</Link>}
-        {p.kenalCoach && <Link className="btn sm line" href={`/network/${p.id}/sesi`}>Catat 121</Link>}
-        {p.kenalCoach && <Link className="btn sm line" href={`/121?tab=jadwal&p=${p.id}`}>Jadwalkan</Link>}
+        <Link prefetch={false} className="btn sm" href={`/network/${p.id}/ubah`}>Ubah data</Link>
+        {p.kenalCoach && <Link prefetch={false} className="btn sm line" href={`/network/${p.id}/bekal`}>Bekal 121</Link>}
+        {p.kenalCoach && <Link prefetch={false} className="btn sm line" href={`/network/${p.id}/sesi`}>Catat 121</Link>}
+        {p.kenalCoach && <Link prefetch={false} className="btn sm line" href={`/121?tab=jadwal&p=${p.id}`}>Jadwalkan</Link>}
         {p.wa && <a className="btn sm wa" target="_blank" rel="noopener" href={waUrl(p.wa, `Halo ${depan(p.nama)}, apa kabar bisnisnya?`)}>WhatsApp</a>}
       </div>
       {terbuka.length > 0 && <>
@@ -88,7 +88,7 @@ export default async function Profil({ params, searchParams }: { params: Promise
       <KirimKoneksi p={p} simpul={simpul} />
       {simpul.map(({ m, a, b }) => {
         const lain = m.aId === id ? b : a;
-        return <Link className="li" key={m.id} href={`/simpul/${m.id}`} style={{ textDecoration: "none", color: "inherit" }}><div className="av">{depan(lain.nama)[0]}</div><div className="sp"><b>{lain.bisnis}</b><span className="s">{LABEL_STATUS[m.status] ?? m.status} · skor {m.skor}</span></div></Link>;
+        return <Link prefetch={false} className="li" key={m.id} href={`/simpul/${m.id}`} style={{ textDecoration: "none", color: "inherit" }}><div className="av">{depan(lain.nama)[0]}</div><div className="sp"><b>{lain.bisnis}</b><span className="s">{LABEL_STATUS[m.status] ?? m.status} · skor {m.skor}</span></div></Link>;
       })}
       {simpul.length === 0 && <p className="sub">Belum ada.</p>}
       <Riwayat isi={riwayat} pid={p.id} pilih={KELOMPOK.some(([k]) => k === r) ? r : ""} semua={semua === "1"} />

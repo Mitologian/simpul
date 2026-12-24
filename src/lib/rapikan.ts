@@ -1,12 +1,13 @@
 import "server-only";
+import { bacaSetelan } from "./setelan";
 import { desc, eq, isNull } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { butuhRagu, cariGanda } from "./rapikan-dasar";
 
 export const KUNCI_BUKAN_GANDA = "bukan_ganda";
 export async function bacaBukanGanda(): Promise<string[]> {
-  const [r] = await db.select().from(s.settings).where(eq(s.settings.kunci, KUNCI_BUKAN_GANDA));
-  return Array.isArray(r?.nilai) ? (r.nilai as string[]) : [];
+  const v = await bacaSetelan(KUNCI_BUKAN_GANDA);
+  return Array.isArray(v) ? (v as string[]) : [];
 }
 
 /** Semua yang perlu dirapikan di Network. */

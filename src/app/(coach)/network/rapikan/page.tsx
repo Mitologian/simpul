@@ -10,11 +10,11 @@ import type { ButuhRagu, Ganda } from "@/lib/rapikan-dasar";
 
 type P = Awaited<ReturnType<typeof bacaRapikan>>["lain"][number];
 
-export default async function Rapikan({ searchParams }: { searchParams: Promise<{ galat?: string }> }) {
+export default async function Rapikan({ searchParams }: { searchParams: Promise<{ galat?: string; buka?: string }> }) {
   const [{ ganda, ragu, lain }, sp, sisa] = await Promise.all([bacaRapikan(), searchParams, sisaBelumDinilai(), wajibCoach()]);
   return (
     <div style={{ maxWidth: 680 }}>
-      <Link href="/network" className="small">← Network</Link>
+      <Link prefetch={false} href="/network" className="small">← Network</Link>
       <h1 style={{ marginTop: 8 }}>Rapikan data</h1>
       {sp.galat && <p role="alert" style={{ color: "var(--redt)", fontWeight: 600 }}>Profil tidak bisa digabung. Muat ulang halaman, mungkin sudah digabung sebelumnya.</p>}
 
@@ -28,14 +28,14 @@ export default async function Rapikan({ searchParams }: { searchParams: Promise<
       {ragu.map((x) => <KartuButuh key={x.p.id} {...x} />)}
 
       {lain.length > 0 && (
-        <details className="card" style={{ marginTop: 12 }}>
+        <details className="card" style={{ marginTop: 12 }} open={Boolean(sp.buka)}>
           <summary><b>Tidak ada tanda salah paham ({lain.length})</b></summary>
           <p className="sub">Ketuk namanya kalau ternyata ada yang maksudnya mitra.</p>
           {lain.map((p) => (
-            <details key={p.id} className="lainbutuh">
-              <summary><b>{p.nama}</b> <span className="sub">{(p.data.butuh as string[]).join(", ")}</span></summary>
-              <KartuButuh p={p} ragu={(p.data.butuh as string[]).map((item) => ({ item, sebab: "" }))} />
-            </details>
+            <div key={p.id} className="lainbutuh" id={`o-${p.id}`}>
+              <Link prefetch={false} href={`/network/rapikan?buka=${p.id}#o-${p.id}`} scroll={false}><b>{p.nama}</b> <span className="sub">{(p.data.butuh as string[]).join(", ")}</span></Link>
+              {sp.buka === p.id && <KartuButuh p={p} ragu={(p.data.butuh as string[]).map((item) => ({ item, sebab: "" }))} />}
+            </div>
           ))}
         </details>
       )}

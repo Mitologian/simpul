@@ -75,10 +75,10 @@ function Tab({ tab, baru }: { tab: string; baru: JumlahBaru }) {
   const angka = (t: keyof JumlahBaru) => tab !== t && baru[t] > 0 && <em aria-label={`${baru[t]} baru`}>{baru[t]}</em>;
   return (
     <div className="seg2" role="tablist">
-      <Link href="/simpul" scroll={false} className={tab === "coach" ? "on" : ""} role="tab" aria-selected={tab === "coach"}>Untuk Coach{angka("coach")}</Link>
-      <Link href="/simpul?tab=network" scroll={false} className={tab === "network" ? "on" : ""} role="tab" aria-selected={tab === "network"}>Antar network{angka("network")}</Link>
-      <Link href="/simpul?tab=tim" scroll={false} className={tab === "tim" ? "on" : ""} role="tab" aria-selected={tab === "tim"}>Tim</Link>
-      <Link href="/simpul?tab=pembeli" scroll={false} className={tab === "pembeli" ? "on" : ""} role="tab" aria-selected={tab === "pembeli"}>Pembeli{angka("pembeli")}</Link>
+      <Link prefetch={false} href="/simpul" scroll={false} className={tab === "coach" ? "on" : ""} role="tab" aria-selected={tab === "coach"}>Untuk Coach{angka("coach")}</Link>
+      <Link prefetch={false} href="/simpul?tab=network" scroll={false} className={tab === "network" ? "on" : ""} role="tab" aria-selected={tab === "network"}>Antar network{angka("network")}</Link>
+      <Link prefetch={false} href="/simpul?tab=tim" scroll={false} className={tab === "tim" ? "on" : ""} role="tab" aria-selected={tab === "tim"}>Tim</Link>
+      <Link prefetch={false} href="/simpul?tab=pembeli" scroll={false} className={tab === "pembeli" ? "on" : ""} role="tab" aria-selected={tab === "pembeli"}>Pembeli{angka("pembeli")}</Link>
     </div>
   );
 }
@@ -116,7 +116,7 @@ export default async function SimpulPage({ searchParams }: { searchParams: Promi
         <div className="sec">Kirim per orang<span className="c">{perOrang.length}</span></div>
         <p className="sub" style={{ marginBottom: 6 }}>Beberapa simpul untuk orang yang sama dikirim sebagai satu link kartu.</p>
         {perOrang.slice(0, 12).map((x) => (
-          <Link className="li" key={x.p.id} href={`/network/${x.p.id}#koneksi`} style={{ textDecoration: "none", color: "inherit" }}>
+          <Link prefetch={false} className="li" key={x.p.id} href={`/network/${x.p.id}#koneksi`} style={{ textDecoration: "none", color: "inherit" }}>
             <div className="av">{inisial(x.p.nama)}</div>
             <div className="sp"><b>{x.p.nama}</b><span className="s">{[x.usul && `${x.usul} simpul cocok`, x.siap && `${x.siap} kartu menunggu jawabannya`].filter(Boolean).join(" · ")}</span></div>
             <span className="btn sm line">Pilih</span>
@@ -143,7 +143,7 @@ export default async function SimpulPage({ searchParams }: { searchParams: Promi
             <div className="row" style={{ marginTop: 12 }}>
               <form action={setujuiSimpul.bind(null, m.id)}><button className="btn sm">Setuju, siapkan pesan</button></form>
               <TombolLewati id={m.id} />
-              <Link className="btn sm line" href={`/simpul/${m.id}`}>Detail</Link>
+              <Link prefetch={false} className="btn sm line" href={`/simpul/${m.id}`}>Detail</Link>
             </div>
           </div>
         ))}
@@ -153,7 +153,7 @@ export default async function SimpulPage({ searchParams }: { searchParams: Promi
         {berjalan.map(({ m, a, b }) => {
           const k = TAHAP.indexOf(m.status);
           return (
-            <Link className="card" key={m.id} href={`/simpul/${m.id}`} style={{ textDecoration: "none", color: "inherit" }}>
+            <Link prefetch={false} className="card" key={m.id} href={`/simpul/${m.id}`} style={{ textDecoration: "none", color: "inherit" }}>
               <div className="row" style={{ flexWrap: "nowrap" }}>
                 <Pasangan a={a.nama} b={b.nama} />
                 <div className="sp"><b>{a.bisnis} × {b.bisnis}</b>{m.nilai ? <div className="sub">{rp(m.nilai)}</div> : null}</div>

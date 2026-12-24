@@ -26,10 +26,12 @@ export async function middleware(req: NextRequest) {
       },
     },
   });
-  const { data, error } = await sb.auth.getUser();
+  // Tanda tangan sesi diperiksa di tempat (tanpa bolak-balik ke Supabase) kalau proyeknya memakai kunci asimetris;
+  // kalau tidak, getClaims bertanya ke Supabase seperti getUser. wajibCoach() tetap memeriksa ke Supabase.
+  const { data, error } = await sb.auth.getClaims();
   // Supabase tidak terjangkau atau terlalu lama: jangan dianggap keluar. wajibCoach() tetap memeriksa.
   if (error?.name === "AuthRetryableFetchError") return res;
-  if (!data.user) return NextResponse.redirect(new URL("/login", req.url));
+  if (!data?.claims) return NextResponse.redirect(new URL("/login", req.url));
   return res;
 }
 

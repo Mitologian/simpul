@@ -17,15 +17,17 @@ export default async function Ubah({ params, searchParams }: { params: Promise<{
   await wajibCoach();
   const { id } = await params;
   const sp = await searchParams;
-  const [p] = await db.select().from(s.profiles).where(eq(s.profiles.id, id));
+  const [[p], bni, lain] = await Promise.all([
+    db.select().from(s.profiles).where(eq(s.profiles.id, id)),
+    daftarBni(),
+    db.select({ nama: s.profiles.nama, bisnis: s.profiles.bisnis }).from(s.profiles).where(and(isNull(s.profiles.dihapusAt), sql`${s.profiles.id} <> ${id}`)).orderBy(asc(s.profiles.nama)).limit(2000),
+  ]);
   if (!p) notFound();
-  const bni = await daftarBni();
   const d = (p.data ?? {}) as Record<string, unknown>;
-  const lain = await db.select({ nama: s.profiles.nama, bisnis: s.profiles.bisnis }).from(s.profiles).where(and(isNull(s.profiles.dihapusAt), sql`${s.profiles.id} <> ${id}`)).orderBy(asc(s.profiles.nama)).limit(2000);
   const nilai = p as unknown as Record<string, string | null>;
   return (
     <div style={{ maxWidth: 640 }}>
-      <Link href={`/network/${id}`} className="small">← Detail</Link>
+      <Link prefetch={false} href={`/network/${id}`} className="small">← Detail</Link>
       <h1 style={{ marginTop: 8 }}>Ubah profil</h1>
       <form action={ubahProfil} className="card" style={{ marginTop: 12 }}>
         <input type="hidden" name="id" value={id} />

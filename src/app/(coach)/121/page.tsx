@@ -26,17 +26,27 @@ function statistik(w: number[]) {
   return { rata, kena, best, streak };
 }
 
+/** Data tab yang dibuka, diambil bersamaan dengan angka di atasnya. */
+async function dataTab(tab: string, p?: string): Promise<{
+  kenal?: { id: string; nama: string }[]; refs?: Awaited<ReturnType<typeof referralList>>; catatan?: Awaited<ReturnType<typeof catatanTerakhir>>;
+  lanjut?: [Awaited<ReturnType<typeof lamaTidakDisapa>>, Awaited<ReturnType<typeof langkahTerbuka>>, Awaited<ReturnType<typeof jadwalBelumDicatat>>, Awaited<ReturnType<typeof janjiTerbuka>>];
+}> {
+  if (tab === "jadwal") return { kenal: await db.select({ id: s.profiles.id, nama: s.profiles.nama }).from(s.profiles).where(p ? or(eq(s.profiles.kenalCoach, true), sql`${s.profiles.id}::text = ${p}`) : eq(s.profiles.kenalCoach, true)).orderBy(asc(s.profiles.nama)) };
+  if (tab === "referral") return { refs: await referralList() };
+  if (tab === "catatan") return { catatan: await catatanTerakhir() };
+  return { lanjut: await Promise.all([lamaTidakDisapa(20), langkahTerbuka(), jadwalBelumDicatat(), janjiTerbuka()]) };
+}
+
 export default async function Halaman121({ searchParams }: { searchParams: Promise<{ tab?: string; p?: string }> }) {
   const { tab = "lanjut", p } = await searchParams;
-  const w = await per121Mingguan(26);
+  const [w, jadwal, isiData] = await Promise.all([per121Mingguan(26), jadwalMendatang(20), dataTab(tab, p)]);
   const n = w[25];
   const w8 = w.slice(-8);
   const st = statistik(w);
-  const jadwal = await jadwalMendatang(20);
 
   let isi: React.ReactNode = null;
   if (tab === "jadwal") {
-    const kenal = await db.select({ id: s.profiles.id, nama: s.profiles.nama }).from(s.profiles).where(p ? or(eq(s.profiles.kenalCoach, true), sql`${s.profiles.id}::text = ${p}`) : eq(s.profiles.kenalCoach, true)).orderBy(asc(s.profiles.nama));
+    const kenal = isiData.kenal ?? [];
     isi = (
       <div className="grid2" style={{ marginTop: 10, alignItems: "start" }}>
         <div>
@@ -67,13 +77,13 @@ export default async function Halaman121({ searchParams }: { searchParams: Promi
           </div>
           <label className="l" htmlFor="jp">Tempat</label><input type="text" id="jp" name="tempat" placeholder="Zoom, kafe, kantor…" />
           <label className="l" htmlFor="ja">Agenda</label><input type="text" id="ja" name="agenda" />
-          <p className="sub" style={{ marginTop: 10 }}>Masuk otomatis ke Google Calendar kalau sudah disambungkan di <Link href="/pengaturan">Pengaturan</Link>. Kalau belum, pakai tombol &quot;Tambah ke Google Calendar&quot; di jadwalnya.</p>
+          <p className="sub" style={{ marginTop: 10 }}>Masuk otomatis ke Google Calendar kalau sudah disambungkan di <Link prefetch={false} href="/pengaturan">Pengaturan</Link>. Kalau belum, pakai tombol &quot;Tambah ke Google Calendar&quot; di jadwalnya.</p>
           <button className="btn full" style={{ marginTop: 14 }}>Simpan jadwal</button>
         </form>
       </div>
     );
   } else if (tab === "referral") {
-    const refs = await referralList();
+    const refs = isiData.refs ?? [];
     const nilai = refs.filter((x) => x.r.status === "jadi").reduce((a, x) => a + (x.r.nilai ?? 0), 0);
     // Tombol tingkat dan terima kasih hanya untuk rujukan 30 hari terakhir, bukan data impor lama.
     const baru = geserHari(hariIni(), -30);
@@ -89,7 +99,7 @@ export default async function Halaman121({ searchParams }: { searchParams: Promi
         {champ.length > 0 && <>
           <div className="lab" style={{ marginTop: 14 }}>Champion: paling sering dan paling hangat merujuk</div>
           {champ.map((c) => (
-            <Link className="li" key={c.profileId} href={`/network/${c.profileId}`} style={{ textDecoration: "none", color: "inherit" }}>
+            <Link prefetch={false} className="li" key={c.profileId} href={`/network/${c.profileId}`} style={{ textDecoration: "none", color: "inherit" }}>
               <div className="av gr">{inisial(c.nama)}</div>
               <div className="sp"><b>{c.nama}</b><span className="s">{c.bisnis} · {c.jumlah} rujukan{c.jadi ? `, ${c.jadi} jadi` : ""}</span></div>
             </Link>
@@ -121,12 +131,12 @@ export default async function Halaman121({ searchParams }: { searchParams: Promi
       </>
     );
   } else if (tab === "catatan") {
-    const c = await catatanTerakhir();
+    const c = isiData.catatan ?? [];
     isi = (
       <div style={{ marginTop: 10 }}>
         {c.length === 0 && <p className="empty-note">Belum ada catatan 121.</p>}
         {c.map(({ c, p }) => (
-          <Link className="li" key={c.id} href={`/network/${p.id}#riwayat`} style={{ textDecoration: "none", color: "inherit" }}>
+          <Link prefetch={false} className="li" key={c.id} href={`/network/${p.id}#riwayat`} style={{ textDecoration: "none", color: "inherit" }}>
             <div className="av">{inisial(p.nama)}</div>
             <div className="sp"><b>{p.nama}</b><span className="s">{c.sumber === SUMBER_UPDATE ? "Di luar 121" : "121"} · {intiSesi(c.catatan) || c.nextStep || p.bisnis}</span></div>
             <span className="s">{tgl(c.tanggal)}</span>
@@ -135,15 +145,15 @@ export default async function Halaman121({ searchParams }: { searchParams: Promi
       </div>
     );
   } else {
-    const [lamaSemua, nx, belum, janji] = await Promise.all([lamaTidakDisapa(20), langkahTerbuka(), jadwalBelumDicatat(), janjiTerbuka()]);
+    const [lamaSemua, nx, belum, janji] = isiData.lanjut!;
     const ada = new Set([...nx, ...belum].map((x) => x.p.id));
     const lama = lamaSemua.filter(({ p }) => !ada.has(p.id)).slice(0, 6);
     const aksi = (id: string, utama = true) => (
       <>
-        <Link className={`btn sm${utama ? "" : " line"}`} href={`/network/${id}/sesi?jenis=luar`}>Catat perkembangan</Link>
-        <Link className="btn sm line" scroll={false} href={`/121?tab=jadwal&p=${id}`}>Jadwalkan 121</Link>
-        <Link className="btn sm line" href={`/network/${id}#riwayat`}>Riwayat</Link>
-        <Link className="btn sm line" href={`/network/${id}/ubah`}>Ubah data</Link>
+        <Link prefetch={false} className={`btn sm${utama ? "" : " line"}`} href={`/network/${id}/sesi?jenis=luar`}>Catat perkembangan</Link>
+        <Link prefetch={false} className="btn sm line" scroll={false} href={`/121?tab=jadwal&p=${id}`}>Jadwalkan 121</Link>
+        <Link prefetch={false} className="btn sm line" href={`/network/${id}#riwayat`}>Riwayat</Link>
+        <Link prefetch={false} className="btn sm line" href={`/network/${id}/ubah`}>Ubah data</Link>
       </>
     );
     const kepala = (p: { nama: string }, s2: string) => <div className="row" style={{ flexWrap: "nowrap" }}><div className="av">{inisial(p.nama)}</div><div className="sp"><b>{p.nama}</b><div className="sub">{s2}</div></div></div>;
@@ -155,7 +165,7 @@ export default async function Halaman121({ searchParams }: { searchParams: Promi
             <div className="card" key={j.id}>
               {kepala(p, `${p.bisnis} · dijadwalkan ${fmtJadwal(j.mulai)}`)}
               <div className="row" style={{ marginTop: 10, gap: 6 }}>
-                <Link className="btn sm" href={`/network/${p.id}/sesi`}>Catat 121 ini</Link>
+                <Link prefetch={false} className="btn sm" href={`/network/${p.id}/sesi`}>Catat 121 ini</Link>
                 <form action={batalkanJadwal.bind(null, j.id)}><button className="btn sm gray">Tidak jadi ketemu</button></form>
               </div>
             </div>
@@ -202,7 +212,7 @@ export default async function Halaman121({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <div className="row"><h1 className="sp">121</h1><Link className="btn" href="/catat">● Catat 121</Link></div>
+      <div className="row"><h1 className="sp">121</h1><Link prefetch={false} className="btn" href="/catat">● Catat 121</Link></div>
       <div className="grid2" style={{ marginTop: 16, alignItems: "stretch" }}>
         <div className="hero" style={{ flexDirection: "column", alignItems: "stretch" }}>
           <div className="row" style={{ flexWrap: "nowrap", gap: 14 }}>
@@ -228,7 +238,7 @@ export default async function Halaman121({ searchParams }: { searchParams: Promi
         </div>
       </div>
       <nav className="seg2" aria-label="Bagian 121">
-        {TAB.map(([k, l]) => <Link key={k} scroll={false} href={`/121?tab=${k}`} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined}>{l}</Link>)}
+        {TAB.map(([k, l]) => <Link prefetch={false} key={k} scroll={false} href={`/121?tab=${k}`} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined}>{l}</Link>)}
       </nav>
       {isi}
     </>
